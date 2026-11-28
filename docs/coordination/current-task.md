@@ -14,11 +14,26 @@
   - «I miei dati»: section «Conti in Banche» on each card (accounts whose intestatario matches the card name or ragione sociale; personal accounts without intestatario on a persona card), with Copia and «Metti nella scheda» (first empty IBAN field, else a new «IBAN <banca>» field).
   - Phone Home «Aggiunte»: Banche (13 apps). App a sé `/poliedron/banche/` and `/banche/` (manifest, icons `public/banche-*`, vercel rewrites, Studio SW denylist, `appCose.js`, `AppSola.jsx`); `scripts/icone-app-cose.mjs` takes app ids as arguments (only banche regenerated).
   - Passo 2 (PSD2 open banking): NOT DONE — PRODUCT_OWNER_DECISION_REQUIRED: needs a contract/account with an authorised provider (AISP aggregator) and its API keys, which only the PO can create.
-- DB 2: migration `20261128110000_banche_da_fare.sql` (column `origine` + unique + length check on `promemoria_azioni`, additive). APPLIED to `archivio-documenti` (constraints verified, 89 existing rows untouched, origine null).
-- DB: migration `supabase/archivio/migrations/20261128100000_banche.sql` (new table `banche`, owner RLS via `e_proprietario()`, anon revoked, check that `cassaforte` holds only v/iv/cipher, additive only). APPLIED to `archivio-documenti` with the Supabase MCP after the PO's "Ok crea" (RLS on, 1 owner policy, anon has no select, trigger present). No data inserted.
+- DB 2: migration `20261128130000_banche_da_fare.sql` (column `origine` + unique + length check on `promemoria_azioni`, additive). APPLIED to `archivio-documenti` (constraints verified, 89 existing rows untouched, origine null).
+- DB: migration `supabase/archivio/migrations/20261128120000_banche.sql` (new table `banche`, owner RLS via `e_proprietario()`, anon revoked, check that `cassaforte` holds only v/iv/cipher, additive only). APPLIED to `archivio-documenti` with the Supabase MCP after the PO's "Ok crea" (RLS on, 1 owner policy, anon has no select, trigger present). No data inserted.
 - VALIDATION (after «tutti i punti»): npm test 2036/2036; visual personal-banche (with password change and Da fare), personal-miei-dati, personal-app-cose, personal-barra, personal-home-telefono (13 apps), personal-personale, personal-rubrica PASS; build + build:personal PASS.
 - VALIDATION (first part): npm test 2031/2031 (new tests/banche.test.mjs; personalSezioni, archivioPersonale, iconeStart updated); build + build:personal PASS; visual tests/visual/personal-banche.mjs PASS (Pixel 7 light/dark, desktop), personal-barra, personal-home-telefono, personal-rubrica PASS.
 - NOT VERIFIED: real phone, real data. ROLLBACK: revert the PR; the table can stay unused.
+
+# Current task — SPESA-REGALI (2026-11-28)
+- OWNER Claude Code; branch `ccr-9186042b-pbg5v6`, from master 630be9a (= PR #360 AGENDA-TASTI merged).
+- REQUEST PO 2026-11-28 (verbatim): "Metti anche sezione spesa e regali dove ci saranno le sottosezioni dove possa scrivere le cose che servono per regali Giulia e Martina (che si possa aggiungere persone compreso me ) e dove io possa segnare man mano le cose da prendere , con la spunta , sempre coordinata con icone personal, 3 proposte grafiche" → mockup (artifact, A Liste / B Tessere / C Blocco e cartelle) → PO: "C".
+- DONE: new Personal app «Spesa e regali» (id `liste`; `personal/src/liste/AppListe.jsx`, logic `personal/src/lib/liste.js`, style `liste.css`), proposal C in the style of Esplora file:
+  - Breadcrumb «Spesa e regali › Spesa/Regali › persona», two folder tabs Spesa | Regali.
+  - Spesa: yellow note (like the Note icon) with ticks; tap = in the cart (struck through, goes to the bottom), new line with Enter, «Togli spuntati (n)» (archives), «Condividi» (share sheet or copy, only what is still to buy), «Modifica» (text, quantity, Togli).
+  - Regali: one yellow folder per person with a coloured initial (Nuova persona; «La mia lista» creates «Io» = own wish list, stato «Vorrei»); inside, a details table Nome / Prezzo / Stato (Idea → Preso by tapping), new idea with Enter, summary (presi, spesi, total of ideas), «Modifica» (name, price, Togli; rename folder, «Archivia cartella» with confirmation).
+  - Never deletes: «Togli», «Togli spuntati», «Archivia cartella» set `archiviato_il`.
+  - New colour icons (Esplora style): `liste` (bag + gift: app), `listaSpesa`, `regali` in `lib/iconeColore.js`.
+- Entry points: Start (AGGIUNTE, group «Le mie cose»), phone Home «Aggiunte» (13 apps now), computer Home «Il tuo spazio», PER_TE search, window icon, section/page `liste` (opens as a window). App a sé on the phone Home: `/poliedron/liste/` (and `/liste/` on the personal domain) with manifest and icons (`public/liste*`, `scripts/icone-app-cose.mjs`), vercel rewrites, Studio SW denylist.
+- DB: migration `supabase/archivio/migrations/20261128100000_spesa_regali.sql` (new tables `regali_persone` and `liste_voci`, owner RLS via `e_proprietario()`, anon revoked, additive only). APPLIED to `archivio-documenti` with the Supabase MCP after the PO's "Si tutto vai e poi mergia" / "Riprova" (first attempt timed out on the confirmation, nothing applied; verified: RLS on, 1 owner policy each, anon has no select, triggers present). Data: folders Giulia, Martina, Io (io) inserted directly in the DB (not in the repo).
+- PR #362; PO "mergia" given.
+- VALIDATION: see the latest handoff.
+- NOT VERIFIED: real phone, Home-screen install, use with real data. ROLLBACK: revert the PR; tables can stay unused.
 
 # Current task — AGENDA-TASTI (2026-11-27)
 - OWNER Claude Code; branch `ccr-4f63f466-ntk6g0` (PR #360), from master b2d0792 (= PR #359 HOME-TELEFONO merged).

@@ -30,10 +30,11 @@ const SPAZIO = [
   ['personali', 'Identità', 'personali', 'verde'], ['dati', 'I miei dati', 'pdf', 'blu'], ['foto', 'Foto', 'foto', 'cielo'], ['note', 'Note', 'nota', 'ambra'],
   ['legal', 'Pratiche', 'pratiche', 'viola'], ['concordato', 'Concordato', 'controllo', 'ambra'], ['diario', 'Diario', 'diario', 'blu'], ['didattica', 'Biblioteca', 'biblioteca', 'smeraldo'],
   ['password', 'Password', 'password', 'oro'], ['oggi', 'Oggi', 'oggi', 'lilla'], ['riordino', 'Riordino', 'documenti', 'blu'],
+  ['liste', 'Spesa e regali', 'liste', 'verde'], // SPESA-REGALI
 ];
 
 // ICONE-START (PO 2026-11-26): le tessere usano le stesse icone a colori di Start (Biblioteca resta col suo disegno).
-const COLORE_SPAZIO = { personali: 'portafoglio', dati: 'dati', foto: 'foto', note: 'note', legal: 'pratiche', concordato: 'concordato', diario: 'diario', password: 'password', oggi: 'oggi', riordino: 'documenti' };
+const COLORE_SPAZIO = { personali: 'portafoglio', dati: 'dati', foto: 'foto', note: 'note', legal: 'pratiche', concordato: 'concordato', diario: 'diario', password: 'password', oggi: 'oggi', riordino: 'documenti', liste: 'liste' };
 
 function Icona({ d, tono, grande = false }) {
   return (
@@ -79,7 +80,7 @@ function HomeComputer({ ctx }) {
   }, [cerca, versione]);
 
   const appCosa = Object.fromEntries(APP_COSE);
-  const apriSezione = (id) => (id === 'personali' ? vai('documenti', 'personali') : appCosa[id] ? apri({ tipo: appCosa[id] }) : vai(id));
+  const apriSezione = (id) => (id === 'personali' ? vai('documenti', 'personali') : id === 'liste' ? apri({ tipo: 'liste' }) : appCosa[id] ? apri({ tipo: appCosa[id] }) : vai(id));
   const [cose, setCose] = useState(null);
   useEffect(() => { let vivo = true; scadenzeHome(archivioDb).then((r) => { if (vivo) setCose(r); }).catch(() => { if (vivo) setCose(undefined); }); return () => { vivo = false; }; }, [versione]);
   const [rub, setRub] = useState(null);

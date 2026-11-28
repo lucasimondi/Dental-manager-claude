@@ -6,9 +6,10 @@ export const APP_COSE = {
   casa: { titolo: 'Poliedron Casa', breve: 'Casa', colore: '#1F56B8' },
   salute: { titolo: 'Poliedron Salute', breve: 'Salute', colore: '#A3194B' },
   rubrica: { titolo: 'Poliedron Rubrica', breve: 'Rubrica', colore: '#0B6F66' }, // RUBRICA (PO 2026-11-26)
+  liste: { titolo: 'Poliedron Spesa e regali', breve: 'Spesa e regali', colore: '#0E700E' }, // SPESA-REGALI (PO 2026-11-28)
   banche: { titolo: 'Poliedron Banche', breve: 'Banche', colore: '#1E4E9C' }, // BANCHE (PO 2026-11-28)
 };
-const PERCORSO = /^\/(poliedron\/)?(auto|casa|salute|rubrica|banche)(\/|$)/;
+const PERCORSO = /^\/(poliedron\/)?(auto|casa|salute|rubrica|liste|banche)(\/|$)/;
 
 export function appCosaDaIndirizzo(path = globalThis.location?.pathname || '') {
   return path.match(PERCORSO)?.[2] || null;

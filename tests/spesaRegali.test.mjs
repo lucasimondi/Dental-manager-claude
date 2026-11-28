@@ -1,0 +1,113 @@
+// SPESA-REGALI (PO 2026-11-28): lista della spesa da spuntare e idee regalo per persona (anche «io»).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  campiPersona, campiVoce, coloreNuovo, COLORI, euro, iniziale, nomeCartella, ordinaPersone, ordinaSpesa, prezzo, riepilogoPersona, statoVoce, testoConta,
+  testoSpesa, togliSpuntati,
+} from '../personal/src/lib/liste.js';
+import { appCosaDaIndirizzo, indirizzoAppCosa } from '../personal/src/lib/appCose.js';
+import { AGGIUNTE } from '../personal/src/lib/barra.js';
+import { idIconaColore } from '../personal/src/lib/iconeColore.js';
+
+const PERSONE = [
+  { id: 'io', nome: 'Io', io: true, ordine: 0 },
+  { id: 'm', nome: 'Martina', ordine: 1, colore: COLORI[1] },
+  { id: 'g', nome: 'Giulia', ordine: 0, colore: COLORI[0] },
+];
+const VOCI = [
+  { id: 1, lista: 'regali', persona_id: 'g', testo: 'Sciarpa', prezzo: 35, preso: false },
+  { id: 2, lista: 'regali', persona_id: 'g', testo: 'Profumo', prezzo: 60, preso: true },
+  { id: 3, lista: 'regali', persona_id: 'g', testo: 'Libro', prezzo: null, preso: false },
+  { id: 4, lista: 'regali', persona_id: 'io', testo: 'Zaino', prezzo: 90, preso: false },
+];
+
+test('spesa: prima le cose da prendere nell’ordine scritto, poi quelle nel carrello; testo da condividere', () => {
+  const s = [
+    { id: 'a', testo: 'Pane', preso: true, creato_il: '2026-11-28T08:00:00Z' },
+    { id: 'b', testo: 'Latte', quantita: '2 l', preso: false, creato_il: '2026-11-28T09:00:00Z' },
+    { id: 'c', testo: 'Mele', preso: false, creato_il: '2026-11-28T07:00:00Z' },
+  ];
+  assert.deepEqual(ordinaSpesa(s).map((v) => v.id), ['c', 'b', 'a']);
+  assert.equal(testoSpesa(s), 'Lista della spesa\n- Mele\n- Latte (2 l)');
+  assert.equal(testoSpesa([{ testo: 'Pane', preso: true }]), '');
+});
+
+test('persone: gli altri per ordine e nome, «io» per ultimo; colori in giro; iniziale', () => {
+  assert.deepEqual(ordinaPersone(PERSONE).map((p) => p.id), ['g', 'm', 'io']);
+  assert.equal(coloreNuovo(PERSONE), COLORI[2]);
+  assert.equal(coloreNuovo([]), COLORI[0]);
+  assert.equal(iniziale('  giulia '), 'G');
+  assert.equal(iniziale(''), '?');
+  assert.equal(nomeCartella(PERSONE[0]), 'Io (desideri)');
+  assert.equal(nomeCartella(PERSONE[2]), 'Giulia');
+});
+
+test('regali: riepilogo per persona, stato Idea / Vorrei / Preso', () => {
+  const g = PERSONE[2], io = PERSONE[0];
+  assert.deepEqual(riepilogoPersona(g, VOCI), { n: 3, presi: 1, spesi: 60, totale: 95, mancano: 2 });
+  assert.equal(testoConta(g, riepilogoPersona(g, VOCI)), '1/3 presi');
+  assert.equal(testoConta(io, riepilogoPersona(io, VOCI)), '1 desiderio');
+  assert.equal(statoVoce(VOCI[0], g), 'Idea');
+  assert.equal(statoVoce(VOCI[3], io), 'Vorrei');
+  assert.equal(statoVoce(VOCI[1], g), 'Preso');
+});
+
+test('prezzo scritto in italiano o con l’euro', () => {
+  assert.equal(prezzo('35'), 35);
+  assert.equal(prezzo('35,50'), 35.5);
+  assert.equal(prezzo('€ 1.234,5'), 1234.5);
+  assert.equal(prezzo('12.9'), 12.9);
+  assert.equal(prezzo(''), null);
+  assert.equal(prezzo('abc'), null);
+  assert.equal(prezzo(-3), null);
+  assert.match(euro(35), /35/);
+});
+
+test('campi: testo pulito, regalo senza persona rifiutato, spesa senza persona', () => {
+  assert.deepEqual(campiVoce({ lista: 'spesa', testo: '  latte   intero ', persona_id: 'x' }), { lista: 'spesa', testo: 'latte intero', persona_id: null });
+  assert.throws(() => campiVoce({ lista: 'regali', testo: 'Libro' }), /persona/);
+  assert.throws(() => campiVoce({ lista: 'spesa', testo: '   ' }), /Scrivi/);
+  assert.throws(() => campiVoce({ lista: 'altro', testo: 'x' }), /Lista/);
+  assert.deepEqual(campiVoce({ prezzo: '20,00', preso: 1 }), { prezzo: 20, preso: true });
+  assert.deepEqual(campiPersona({ nome: ' Mamma ', colore: 'rosso' }), { nome: 'Mamma', colore: COLORI[0] });
+  assert.throws(() => campiPersona({ nome: '' }), /nome/);
+});
+
+test('«Togli spuntati» archivia solo le righe della spesa già prese, mai cancella', async () => {
+  const chiamate = [];
+  const q = { update: (x) => { chiamate.push(['update', x]); return q; }, in: (...a) => { chiamate.push(['in', ...a]); return q; }, eq: (...a) => { chiamate.push(['eq', ...a]); return q; },
+    select: () => Promise.resolve({ data: [{ id: 1 }], error: null }), delete: () => { throw new Error('mai delete'); } };
+  const db = { from: (t) => { chiamate.push(['from', t]); return q; } };
+  assert.deepEqual(await togliSpuntati(db, []), []);
+  assert.equal(chiamate.length, 0);
+  await togliSpuntati(db, [1, 2]);
+  assert.deepEqual(chiamate[0], ['from', 'liste_voci']);
+  assert.ok(chiamate[1][1].archiviato_il);
+  assert.deepEqual(chiamate.slice(2), [['in', 'id', [1, 2]], ['eq', 'lista', 'spesa'], ['eq', 'preso', true]]);
+});
+
+test('migrazione: tabelle del proprietario, solo aggiunte, nessuna cancellazione né dato vero', () => {
+  const sql = readFileSync('supabase/archivio/migrations/20261128100000_spesa_regali.sql', 'utf8');
+  const codice = sql.split('\n').filter((r) => !r.trim().startsWith('--')).join('\n');
+  for (const t of ['regali_persone', 'liste_voci']) {
+    assert.match(codice, new RegExp(`create table if not exists ${t}`));
+    assert.match(codice, new RegExp(`alter table ${t} enable row level security`));
+    assert.match(codice, new RegExp(`create policy proprietario on ${t} for all to authenticated\\s+using \\(\\(select e_proprietario\\(\\)\\)\\) with check \\(\\(select e_proprietario\\(\\)\\)\\)`));
+  }
+  assert.match(codice, /revoke all on regali_persone, liste_voci from anon/);
+  assert.doesNotMatch(codice, /\b(drop table|delete from|insert into|alter table \w+ drop)\b|^\s*truncate/im);
+  assert.match(codice, /on delete restrict/);
+});
+
+test('app: in Start, Home del telefono, finestra e app a sé /poliedron/liste/', () => {
+  assert.ok(AGGIUNTE.some((a) => a.id === 'liste' && a.azione.apri.tipo === 'liste'));
+  for (const id of ['liste', 'listaSpesa', 'regali']) assert.equal(idIconaColore(id), id);
+  assert.match(readFileSync('personal/src/sezioni/altro/HomeTelefono.jsx', 'utf8'), /\['liste', 'Spesa e regali', 'liste', \{ apri: 'liste' \}\]/);
+  assert.match(readFileSync('personal/src/IconeFinestre.jsx', 'utf8'), /liste: 'liste'/);
+  assert.equal(appCosaDaIndirizzo('/poliedron/liste/'), 'liste');
+  assert.equal(appCosaDaIndirizzo('/liste'), 'liste');
+  assert.equal(indirizzoAppCosa('liste', { hostname: 'personal.poliedrasoft.it' }), '/liste/');
+  const app = readFileSync('personal/src/liste/AppListe.jsx', 'utf8') + readFileSync('personal/src/lib/liste.js', 'utf8');
+  assert.doesNotMatch(app, /\.delete\(/);
+});

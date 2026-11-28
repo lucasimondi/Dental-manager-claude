@@ -106,7 +106,7 @@ test('Cassaforte: salvare i codici della carta manda solo il blocco cifrato e le
 });
 
 test('migrazione: tabella del proprietario, solo blocchi cifrati nella Cassaforte, niente anon', () => {
-  const sql = readFileSync('supabase/archivio/migrations/20261128100000_banche.sql', 'utf8');
+  const sql = readFileSync('supabase/archivio/migrations/20261128120000_banche.sql', 'utf8');
   assert.match(sql, /create table if not exists banche/);
   assert.match(sql, /alter table banche enable row level security/);
   assert.match(sql, /create policy proprietario on banche for all to authenticated\s+using \(\(select e_proprietario\(\)\)\) with check \(\(select e_proprietario\(\)\)\)/);
@@ -186,7 +186,7 @@ test('Da fare: un promemoria per carta e scadenza, solo per quelle vicine o scad
   await sincronizzaScadenzeCarte(db, OGGI);
   assert.deepEqual(chiamate, [['banche', 'id, tipo, banca, nome, ultime4, scadenza'], ['promemoria_azioni', 2, { onConflict: 'origine', ignoreDuplicates: true }]], 'mai la Cassaforte, mai doppioni');
   assert.deepEqual(await scadenzeInDaFare(db, [], OGGI), [], 'niente da scrivere');
-  const sql = readFileSync('supabase/archivio/migrations/20261128110000_banche_da_fare.sql', 'utf8');
+  const sql = readFileSync('supabase/archivio/migrations/20261128130000_banche_da_fare.sql', 'utf8');
   assert.match(sql, /add column if not exists origine text/);
   assert.match(sql, /unique \(origine\)/);
   assert.doesNotMatch(sql, /drop |delete from|truncate /i);
