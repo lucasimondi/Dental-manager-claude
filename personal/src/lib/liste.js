@@ -1,0 +1,106 @@
+// SPESA-REGALI (PO 2026-11-28, mockup C «Blocco e cartelle» approvato): la lista della spesa da spuntare man mano e
+// le idee regalo per persona (Giulia, Martina…, si aggiungono; «io» = la propria lista desideri). Tabelle
+// `regali_persone` e `liste_voci`. Qui solo dati e testo, senza React: l'app e i test usano le stesse funzioni.
+// Mai cancellazioni: «Togli» e «Togli spuntati» archiviano.
+
+const esito = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+const pulito = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+
+// Colori delle cartelle-persona (l'iniziale sulla cartella gialla), in giro; «io» è sempre blu.
+export const COLORI = ['#E0507F', '#8764B8', '#E2852F', '#13A10E', '#038387', '#C42B1C', '#4A8BEA', '#8E562E'];
+export const COLORE_IO = '#0F6CBD';
+export const coloreNuovo = (persone = []) => {
+  const usati = persone.filter((p) => !p.io).map((p) => p.colore);
+  return COLORI.find((c) => !usati.includes(c)) || COLORI[usati.length % COLORI.length];
+};
+export const iniziale = (nome) => (pulito(nome).match(/[\p{L}\d]/u)?.[0] || '?').toUpperCase();
+
+// Un prezzo scritto («35», «35,50», «€ 12.9») → numero con due decimali, o null.
+export function prezzo(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null;
+  let t = String(v).replace(/[€\s]/g, '');
+  if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(/,/g, '');
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+export const euro = (n) => Number(n || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n || 0)) ? 0 : 2 });
+
+/* ---------- campi da salvare ---------- */
+export function campiPersona(s) {
+  const out = {};
+  if ('nome' in s) { out.nome = pulito(s.nome).slice(0, 80); if (!out.nome) throw new Error('Scrivi il nome'); }
+  if ('colore' in s) out.colore = /^#[0-9A-Fa-f]{6}$/.test(s.colore || '') ? s.colore : COLORI[0];
+  if ('io' in s) out.io = Boolean(s.io);
+  if ('note' in s) out.note = pulito(s.note) || null;
+  if ('ordine' in s) out.ordine = Number.isFinite(Number(s.ordine)) ? Math.round(Number(s.ordine)) : 0;
+  return out;
+}
+export function campiVoce(s) {
+  const out = {};
+  if ('lista' in s) { if (!['spesa', 'regali'].includes(s.lista)) throw new Error('Lista non valida'); out.lista = s.lista; }
+  if ('persona_id' in s) out.persona_id = s.persona_id || null;
+  if ('testo' in s) { out.testo = pulito(s.testo).slice(0, 200); if (!out.testo) throw new Error('Scrivi cosa'); }
+  if ('quantita' in s) out.quantita = pulito(s.quantita).slice(0, 40) || null;
+  if ('prezzo' in s) out.prezzo = prezzo(s.prezzo);
+  if ('preso' in s) out.preso = Boolean(s.preso);
+  if ('note' in s) out.note = pulito(s.note) || null;
+  if (out.lista === 'regali' && !out.persona_id) throw new Error('Scegli la persona');
+  if (out.lista === 'spesa') out.persona_id = null;
+  return out;
+}
+
+/* ---------- viste ---------- */
+// La spesa: prima le cose da prendere (nell'ordine in cui sono state scritte), poi quelle già nel carrello.
+export const ordinaSpesa = (voci = []) => {
+  const per = (a, b) => String(a.creato_il || '').localeCompare(String(b.creato_il || ''));
+  return [...voci.filter((v) => !v.preso).sort(per), ...voci.filter((v) => v.preso).sort(per)];
+};
+// Le persone: prima gli altri (nell'ordine, poi per nome), «io» per ultimo.
+export const ordinaPersone = (persone = []) => [...persone].sort((a, b) => Number(Boolean(a.io)) - Number(Boolean(b.io)) || (a.ordine || 0) - (b.ordine || 0) || a.nome.localeCompare(b.nome));
+export function riepilogoPersona(persona, voci = []) {
+  const mie = voci.filter((v) => v.persona_id === persona.id);
+  const presi = mie.filter((v) => v.preso);
+  const somma = (l) => l.reduce((t, v) => t + (Number(v.prezzo) || 0), 0);
+  return { n: mie.length, presi: presi.length, spesi: somma(presi), totale: somma(mie), mancano: mie.length - presi.length };
+}
+export const testoConta = (persona, r) => (persona.io ? `${r.n} ${r.n === 1 ? 'desiderio' : 'desideri'}` : `${r.presi}/${r.n} presi`);
+export const statoVoce = (v, persona) => (v.preso ? 'Preso' : persona?.io ? 'Vorrei' : 'Idea');
+export const nomeCartella = (p) => (p.io ? 'Io (desideri)' : p.nome);
+
+// Il testo da condividere della spesa (solo le cose ancora da prendere).
+export function testoSpesa(voci = []) {
+  const da = ordinaSpesa(voci).filter((v) => !v.preso);
+  return da.length ? ['Lista della spesa', ...da.map((v) => `- ${v.testo}${v.quantita ? ` (${v.quantita})` : ''}`)].join('\n') : '';
+}
+
+/* ---------- database ---------- */
+const COL_P = 'id, nome, colore, io, note, ordine, creato_il, modificato_il';
+const COL_V = 'id, lista, persona_id, testo, quantita, prezzo, preso, preso_il, note, creato_il, modificato_il';
+export async function caricaListe(db) {
+  const [persone, voci] = await Promise.all([
+    db.from('regali_persone').select(COL_P).is('archiviato_il', null).order('ordine').order('nome').then(esito),
+    db.from('liste_voci').select(COL_V).is('archiviato_il', null).order('creato_il').then(esito),
+  ]);
+  return { persone: ordinaPersone(persone), voci: voci.map((v) => ({ ...v, prezzo: v.prezzo === null ? null : Number(v.prezzo) })) };
+}
+const numerico = (v) => (v ? { ...v, prezzo: v.prezzo === null || v.prezzo === undefined ? null : Number(v.prezzo) } : v);
+export const creaVoce = async (db, v) => numerico(esito(await db.from('liste_voci').insert(campiVoce(v)).select(COL_V).single()));
+export const salvaVoce = async (db, id, patch) => numerico(esito(await db.from('liste_voci').update(campiVoce(patch)).eq('id', id).select(COL_V).single()));
+const adesso = () => new Date().toISOString();
+export const togliVoce = async (db, id) => esito(await db.from('liste_voci').update({ archiviato_il: adesso() }).eq('id', id).select('id').single());
+// «Togli spuntati»: archivia le cose della spesa già nel carrello (gli id passati, per non toccare altro).
+export async function togliSpuntati(db, ids) {
+  if (!ids?.length) return [];
+  return esito(await db.from('liste_voci').update({ archiviato_il: adesso() }).in('id', ids).eq('lista', 'spesa').eq('preso', true).select('id'));
+}
+export const creaPersona = async (db, p) => esito(await db.from('regali_persone').insert(campiPersona(p)).select(COL_P).single());
+export const salvaPersona = async (db, id, patch) => esito(await db.from('regali_persone').update(campiPersona(patch)).eq('id', id).select(COL_P).single());
+export const archiviaPersona = async (db, id) => esito(await db.from('regali_persone').update({ archiviato_il: adesso() }).eq('id', id).select('id').single());
+
+// Per la Home del telefono e Start: quante cose da prendere (lettura leggera).
+export async function listeHome(db) {
+  const r = await db.from('liste_voci').select('id', { count: 'exact', head: true }).is('archiviato_il', null).eq('lista', 'spesa').eq('preso', false);
+  if (r.error) throw new Error(r.error.message);
+  return { daPrendere: r.count || 0 };
+}

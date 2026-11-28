@@ -105,6 +105,22 @@
       "destination": "/personal/index.html"
     },
     {
+      "source": "/poliedron/liste",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/poliedron/liste/",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/liste",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/liste/",
+      "destination": "/personal/index.html"
+    },
+    {
       "source": "/poliedron/archivio",
       "destination": "/archivio/index.html"
     },
