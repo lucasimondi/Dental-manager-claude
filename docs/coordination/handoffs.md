@@ -5144,4 +5144,4 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2031/2031; build and build:personal PASS; visual personal-banche, personal-barra, personal-home-telefono, personal-rubrica PASS.
 - Risks: codes are lost if the PO forgets the Cassaforte password (by design, stated in the app); the clipboard keeps a copied code until something else is copied (browsers give no reliable way to clear it); real phone not checked.
 - Next action: PO tries the preview; "Mergia" or feedback; then the items in NOT DONE only on PO request.
-
+- Addendum BANCHE: migration APPLIED to `archivio-documenti` with the Supabase MCP after the PO's "Ok crea" (verified: RLS on, 1 owner policy, anon has no select, trigger present, 0 rows). No data inserted.

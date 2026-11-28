@@ -9,7 +9,7 @@
   - Modifica: fields saved when leaving the field (invalid IBAN/BIC/scadenza refused with a message); colour of the card; «Archivia» (no delete, archive rules).
   - Colour icons in the Personal set (`lib/iconeColore.js`): banche, conto, carta, societa, blocca, scade. Entry points: Start («Le mie cose»), window icon, Personale search (PER_TE), section/page `banche`.
 - NOT DONE (on PO request): fingerprint unlock (WebAuthn), change of Cassaforte password, IBANs of «I miei dati» read from Banche, card expiry in «Da fare», icon on the phone Home / app a sé, passo 2 (PSD2 open banking).
-- DB: migration `supabase/archivio/migrations/20261128100000_banche.sql` (new table `banche`, owner RLS via `e_proprietario()`, anon revoked, check that `cassaforte` holds only v/iv/cipher, additive only).
+- DB: migration `supabase/archivio/migrations/20261128100000_banche.sql` (new table `banche`, owner RLS via `e_proprietario()`, anon revoked, check that `cassaforte` holds only v/iv/cipher, additive only). APPLIED to `archivio-documenti` with the Supabase MCP after the PO's "Ok crea" (RLS on, 1 owner policy, anon has no select, trigger present). No data inserted.
 - VALIDATION: npm test 2031/2031 (new tests/banche.test.mjs; personalSezioni, archivioPersonale, iconeStart updated); build + build:personal PASS; visual tests/visual/personal-banche.mjs PASS (Pixel 7 light/dark, desktop), personal-barra, personal-home-telefono, personal-rubrica PASS.
 - NOT VERIFIED: real phone, real data. ROLLBACK: revert the PR; the table can stay unused.
 
