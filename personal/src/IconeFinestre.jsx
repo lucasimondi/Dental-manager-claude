@@ -6,7 +6,7 @@ const PER_TIPO = {
   esplora: 'esplora', 'cartella-mia': 'esplora', firmati: 'esplora', cosa: 'documenti', documento: 'documenti', 'documento-intero': 'documenti', pratica: 'pratiche', elenco: 'documenti', ricerca: 'documenti', 'senza-cartella': 'documenti',
   pdf: 'pdf', pdfStrumento: 'pdf', scansione: 'scan', scan: 'scan', scanner: 'scan', tessera: 'scan', testo: 'scan', carica: 'documenti', 'modifica-immagine': 'foto',
   impostazioni: 'impostazioni', evento: 'agenda', impegno: 'agenda', spesa: 'conti', pagamento: 'conti', nota: 'note', password: 'password', salute: 'salute', foto: 'foto',
-  auto: 'auto', casa: 'casa', saluteApp: 'salute', rubrica: 'rubrica', dati: 'dati',
+  auto: 'auto', casa: 'casa', saluteApp: 'salute', rubrica: 'rubrica', banche: 'banche', dati: 'dati',
 };
 export function IconaFinestra({ tipo, size = 18 }) {
   const k = PER_TIPO[tipo] || 'personale';

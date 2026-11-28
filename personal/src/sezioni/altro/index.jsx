@@ -19,6 +19,8 @@ export const PER_TE = [
   ['salute', 'Salute', 'salute', 'media', 'Medico, tessera, allergie, controlli, esami'],
   // RUBRICA (2026-11-26): chi chiamare (idraulico, stufa, gommista…), note e promemoria.
   ['rubrica', 'Rubrica', 'rubrica', 'media', 'Idraulico, elettricista, stufa, gommista: chi chiamare, promemoria'],
+  // BANCHE (2026-11-28): conti, IBAN e carte da copiare, con la Cassaforte dei codici.
+  ['banche', 'Banche', 'banche', 'media', 'Conti, IBAN, carte e codici da copiare'],
   ['personali', 'Documenti personali', 'personali', 'media', "Carta d'identità, patente, codice fiscale"],
   ['foto', 'Foto', 'foto', 'media'],
   ['note', 'Note', 'nota', 'piccola'], ['diario', 'Diario', 'diario', 'piccola'], ['legal', 'Pratiche', 'pratiche', 'piccola'],

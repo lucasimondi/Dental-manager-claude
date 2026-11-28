@@ -5135,3 +5135,13 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Addendum AGENDA-TASTI: PO "Togli le scritte deve essere più pulito solo con icone" → Agenda buttons are icons only (names kept as aria-label), compact bar. Visual studio-agenda-tasti asserts no text.
 - Addendum AGENDA-TASTI: PO "L'icona dente era più bella nelle altre, e anche personal proponi come schermata" → mockup with 4 proposals → "Fammi la C": Personale = house, Studio = filled tooth, each on a white tile with shadow.
 - Addendum AGENDA-TASTI: PO "Le due icone sono da impaginare bene, non sono centrate verticalmente" → the empty Poliedron slot (64 px) pushed the row 5 px down; on the Agenda it is 52 px now. Visual studio-agenda-tasti asserts each tile is vertically centred in the bar (±1 px).
+
+## Handoff — BANCHE: app Banche con Cassaforte dei codici (2026-11-28, Claude Code)
+- Task BANCHE; previous agent: none (new task on PO request, mockup approved «Ok crea»); branch `ccr-c28cdfe4-93gxj8` from master 630be9a.
+- Objective: one place for accounts (IBAN, BIC, filiale, gestore) and cards (scadenza, blocco) with everything copyable, plus all codes (card number, CVV, PIN, home banking access) so the PO no longer opens the bank apps.
+- Files: `personal/src/banche/{AppBanche.jsx,banche.css}`, `personal/src/lib/{banche.js,cassaforte.js}`, `personal/src/sezioni/banche/index.jsx` (new); `personal/src/sezioni/index.js`, `personal/src/sezioni/altro/index.jsx`, `personal/src/lib/barra.js`, `personal/src/lib/iconeColore.js`, `personal/src/IconeFinestre.jsx`, `personal/src/cose/IconeCose.jsx`; migration `supabase/archivio/migrations/20261128100000_banche.sql`; tests `tests/banche.test.mjs`, `tests/visual/personal-banche.{html,fixture.jsx,mjs}`, updated `tests/{personalSezioni,archivioPersonale,iconeStart}.test.mjs`; docs (`current-task.md`, `poliedron/archivio/CLAUDE.md` architecture row).
+- DB: new table `banche` (additive, owner RLS). Applied state: see the addendum below.
+- Tests: npm test 2031/2031; build and build:personal PASS; visual personal-banche, personal-barra, personal-home-telefono, personal-rubrica PASS.
+- Risks: codes are lost if the PO forgets the Cassaforte password (by design, stated in the app); the clipboard keeps a copied code until something else is copied (browsers give no reliable way to clear it); real phone not checked.
+- Next action: PO tries the preview; "Mergia" or feedback; then the items in NOT DONE only on PO request.
+
