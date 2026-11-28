@@ -6,10 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { archivioDb } from '../lib/supabasePersonal.js';
 import {
   archiviaVoce, campiDaModificare, campiVoce, carteInScadenza, carteOrdinate, caricaBanche, CIRCUITI, COLORI, coloreDi, contiPerBanca, creaVoce, cerca,
-  datiIbanItaliano, ETICHETTA_NUMERO, ibanGruppi, ibanLeggibile, ibanPulito, ibanValido, leggiCodici, numeroCarta, numeroLeggibile, salvaCodici, salvaVoce,
+  datiIbanItaliano, ETICHETTA_NUMERO, ibanGruppi, ibanLeggibile, ibanPulito, ibanValido, leggiCodici, numeroCarta, numeroLeggibile, salvaCodici, salvaVoce, scadenzeInDaFare,
   sigla, statoScadenza, telefonoChiamabile, testoBonifico, testoPagamento, testoScadenza, TIPI_CARTA, valoreCodice,
 } from '../lib/banche.js';
-import { apriCassaforte, creaCassaforte, leggiCassaforte, MINIMO } from '../lib/cassaforte.js';
+import { apriCassaforte, apriConImpronta, attivaImpronta, cambiaPassword, creaCassaforte, dimentica, improntaDisponibile, leggiCassaforte, MINIMO, salvaCassaforte, togliImpronta } from '../lib/cassaforte.js';
 import { IconaColore } from '../IconeColore.jsx';
 import { Conferma, Vuoto } from '../ui.jsx';
 import './banche.css';
@@ -26,23 +26,29 @@ const Sigla = ({ v }) => <span className={`pp-bk-sigla c-${coloreDi(v)}`} aria-h
 
 /* ---------- Cassaforte: una per tutta l'app, si chiude da sola ---------- */
 function useCassaforte(mostra) {
-  const [valore, setValore] = useState(undefined), [chiave, setChiave] = useState(null), [resta, setResta] = useState(0);
-  const scade = useRef(0);
+  const [valore, setValore] = useState(undefined), [aperta, setAperta] = useState(null), [resta, setResta] = useState(0);
+  const scade = useRef(0), corrente = useRef(null);
   useEffect(() => { let vivo = true; leggiCassaforte(archivioDb).then((v) => { if (vivo) setValore(v); }).catch(() => { if (vivo) setValore(undefined); mostra?.('Cassaforte non raggiungibile'); }); return () => { vivo = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const chiudi = useCallback(() => { setChiave(null); setResta(0); scade.current = 0; }, []);
+  const chiudi = useCallback(() => { dimentica(corrente.current); corrente.current = null; setAperta(null); setResta(0); scade.current = 0; }, []);
   const tocca = useCallback(() => { if (scade.current) { scade.current = Date.now() + DURATA * 1000; setResta(DURATA); } }, []);
-  const aperta = (k) => { setChiave(k); scade.current = Date.now() + DURATA * 1000; setResta(DURATA); };
+  const apriCon = (a) => { dimentica(corrente.current); corrente.current = a; setAperta(a); scade.current = Date.now() + DURATA * 1000; setResta(DURATA); };
   useEffect(() => {
-    if (!chiave) return undefined;
+    if (!aperta) return undefined;
     const t = setInterval(() => { const r = Math.ceil((scade.current - Date.now()) / 1000); if (r <= 0) chiudi(); else setResta(r); }, 1000);
     const nascosta = () => { if (document.hidden) chiudi(); };
     document.addEventListener('visibilitychange', nascosta); window.addEventListener('pagehide', chiudi);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', nascosta); window.removeEventListener('pagehide', chiudi); };
-  }, [chiave, chiudi]);
+  }, [aperta, chiudi]);
+  useEffect(() => () => dimentica(corrente.current), []);
+  const salva = async (nuovo) => setValore(await salvaCassaforte(archivioDb, nuovo));
   return {
-    valore, chiave, resta, chiudi, tocca,
-    apri: async (password) => aperta(await apriCassaforte(valore, password)),
-    crea: async (password) => { const r = await creaCassaforte(archivioDb, password); setValore(r.valore); aperta(r.chiave); },
+    valore, chiave: aperta?.chiave || null, resta, chiudi, tocca,
+    apri: async (password) => apriCon(await apriCassaforte(valore, password)),
+    apriImpronta: async () => apriCon(await apriConImpronta(valore)),
+    crea: async (password) => { const r = await creaCassaforte(archivioDb, password); setValore(r.valore); apriCon({ chiave: r.chiave, grezza: r.grezza }); },
+    cambiaPassword: async (nuova) => salva(await cambiaPassword(valore, corrente.current?.grezza, nuova)),
+    attivaImpronta: async (nome) => salva(await attivaImpronta(valore, corrente.current?.grezza, nome)),
+    togliImpronta: async (id) => salva(togliImpronta(valore, id)),
   };
 }
 
@@ -50,7 +56,7 @@ export function AppBanche({ ctx }) {
   const [voci, setVoci] = useState(null), [vista, setVista] = useState({});
   const [stato, setStato] = useState('');
   const cassa = useCassaforte(ctx.mostra);
-  useEffect(() => { let vivo = true; ctx.esegui(async () => { const d = await caricaBanche(archivioDb); if (vivo) setVoci(d); }); return () => { vivo = false; }; }, [ctx.esegui, ctx.versione]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { let vivo = true; ctx.esegui(async () => { const d = await caricaBanche(archivioDb); if (vivo) setVoci(d); scadenzeInDaFare(archivioDb, d).catch(() => {}); }); return () => { vivo = false; }; }, [ctx.esegui, ctx.versione]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const aggiorna = useCallback((id, patch) => setVoci((l) => l.map((v) => (v.id === id ? { ...v, ...patch } : v))), []);
   const cambia = useCallback(async (id, patch) => {
@@ -280,12 +286,12 @@ function Scheda({ v, voci, cambia, aggiorna, cassa, mostra, indietro, apri, arch
 /* ---------- la Cassaforte di una voce ---------- */
 function Cassaforte({ v, cassa, mostra, codici, setCodici, aggiorna }) {
   const [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [capito, setCapito] = useState(false), [errore, setErrore] = useState(''), [lavoro, setLavoro] = useState(false);
-  const [modifica, setModifica] = useState(null), [svelati, setSvelati] = useState({});
-  const titolo = v.tipo === 'carta' ? 'Cassaforte' : 'Cassaforte · accessi home banking';
+  const [modifica, setModifica] = useState(null), [svelati, setSvelati] = useState({}), [impostazioni, setImpostazioni] = useState(false);
+  const titolo = 'Cassaforte';
   useEffect(() => {
     let vivo = true; setErrore('');
     if (cassa.chiave && !codici) leggiCodici(cassa.chiave, v).then((c) => { if (vivo) setCodici(c); }).catch((e) => { if (vivo) setErrore(e.message); });
-    if (!cassa.chiave) { setModifica(null); setSvelati({}); }
+    if (!cassa.chiave) { setModifica(null); setSvelati({}); setImpostazioni(false); }
     return () => { vivo = false; };
   }, [cassa.chiave, v.cassaforte]); // eslint-disable-line react-hooks/exhaustive-deps
   const fai = async (fn) => { setLavoro(true); setErrore(''); try { await fn(); setPw(''); setPw2(''); } catch (e) { setErrore(e.message); } finally { setLavoro(false); } };
@@ -308,6 +314,7 @@ function Cassaforte({ v, cassa, mostra, codici, setCodici, aggiorna }) {
           <p>{v.cassaforte ? 'Inserisci la password della Cassaforte per vedere e copiare i codici.' : 'Apri la Cassaforte per aggiungere numero intero, CVV, PIN e codici di accesso.'}</p>
           <input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Password della Cassaforte" aria-label="Password della Cassaforte" />
           <button type="submit" className="pp-bottone pp-bk-largo" disabled={!ok || lavoro}>{lavoro ? 'Apro…' : 'Apri'}</button>
+          {cassa.valore?.impronte?.length > 0 && improntaDisponibile() && <button type="button" className="pp-bottone pp-bottone-chiaro pp-bk-largo" disabled={lavoro} onClick={() => fai(cassa.apriImpronta)}>Apri con l'impronta</button>}
         </>}
         {errore && <p className="pp-bk-attenzione" role="alert">{errore}</p>}
       </form>
@@ -322,7 +329,9 @@ function Cassaforte({ v, cassa, mostra, codici, setCodici, aggiorna }) {
   return <section className="pp-bk-cassa aperta">
     <div className="pp-bk-cassa-testa"><Icona id="password" size={24} /><strong>{titolo}</strong>
       <span className="pp-bk-timer" aria-label={`Si chiude tra ${cassa.resta} secondi`}>{Math.floor(cassa.resta / 60)}:{String(cassa.resta % 60).padStart(2, '0')}</span>
+      <button type="button" className="pp-bk-link" aria-pressed={impostazioni} onClick={() => setImpostazioni(!impostazioni)}>Impostazioni</button>
       <button type="button" className="pp-bk-link" onClick={cassa.chiudi}>Chiudi</button></div>
+    {impostazioni && <ImpostazioniCassaforte cassa={cassa} mostra={mostra} />}
     {errore && <p className="pp-bk-attenzione pp-bk-pad" role="alert">{errore}</p>}
     {!codici && !errore && <p className="pp-bk-aiuto pp-bk-pad">Apro…</p>}
     {codici && !modifica && <>
@@ -346,6 +355,29 @@ function Cassaforte({ v, cassa, mostra, codici, setCodici, aggiorna }) {
       <div className="pp-bk-riga-bottoni"><button type="button" className="pp-bottone" disabled={lavoro} onClick={salva}>{lavoro ? 'Cifro…' : 'Salva codici'}</button><button type="button" className="pp-bottone pp-bottone-chiaro" onClick={() => setModifica(null)}>Annulla</button></div>
     </div>}
   </section>;
+}
+
+/* ---------- impostazioni della Cassaforte: impronta e password ---------- */
+function ImpostazioniCassaforte({ cassa, mostra }) {
+  const [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [nome, setNome] = useState('Questo telefono'), [errore, setErrore] = useState(''), [lavoro, setLavoro] = useState(false);
+  const impronte = cassa.valore?.impronte || [];
+  const fai = async (fn, ok) => { setLavoro(true); setErrore(''); try { await fn(); mostra?.(ok); setPw(''); setPw2(''); } catch (e) { setErrore(e?.name === 'NotAllowedError' ? 'Impronta annullata.' : e.message); } finally { setLavoro(false); } };
+  return <div className="pp-bk-pad pp-bk-impostazioni">
+    <h5>Apri con l'impronta</h5>
+    {impronte.map((x) => <div key={x.id} className="pp-bk-dato"><span className="pp-bk-dato-testo"><span>Attiva dal {new Date(x.creata_il).toLocaleDateString('it-IT')}</span><strong>{x.nome}</strong></span>
+      <button type="button" className="pp-bk-link" disabled={lavoro} onClick={() => fai(() => cassa.togliImpronta(x.id), 'Impronta tolta')}>Togli</button></div>)}
+    {improntaDisponibile() ? <div className="pp-bk-riga-campi">
+      <input value={nome} onChange={(e) => setNome(e.target.value)} aria-label="Nome del telefono" />
+      <button type="button" className="pp-bottone" disabled={lavoro} onClick={() => fai(() => cassa.attivaImpronta(nome), 'Impronta attivata')}>Attiva su questo telefono</button>
+    </div> : <p className="pp-bk-aiuto">Questo browser non permette l'impronta: usa la password.</p>}
+    <p className="pp-bk-aiuto">Il telefono chiede impronta, volto o PIN e solo allora apre la Cassaforte. La password resta valida.</p>
+    <h5>Cambia la password</h5>
+    <input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={`Nuova password (almeno ${MINIMO} caratteri)`} aria-label="Nuova password" />
+    <input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="Ripeti la nuova password" aria-label="Ripeti la nuova password" />
+    {pw2 && pw !== pw2 && <p className="pp-bk-attenzione">Le due password non sono uguali.</p>}
+    <button type="button" className="pp-bottone pp-bottone-chiaro pp-bk-largo" disabled={lavoro || pw.length < MINIMO || pw !== pw2} onClick={() => fai(() => cassa.cambiaPassword(pw), 'Password della Cassaforte cambiata')}>Cambia password</button>
+    {errore && <p className="pp-bk-attenzione" role="alert">{errore}</p>}
+  </div>;
 }
 
 /* ---------- nuovo conto o nuova carta ---------- */

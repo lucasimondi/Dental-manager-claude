@@ -20,7 +20,7 @@ export const AGGIUNTE_TELEFONO = [
   ['conti', 'Conti', 'conti', { vai: 'conti' }], ['documenti', 'Documenti', 'documenti', { vai: 'documenti' }],
   ['scan', 'Scan', 'scan', { apri: 'scan' }], ['poliedron', 'Assistente', 'assistente', { vai: 'poliedron' }],
   ['auto', 'Auto', 'auto', { apri: 'auto' }], ['casa', 'Casa', 'casa', { apri: 'casa' }],
-  ['salute', 'Salute', 'salute', { apri: 'saluteApp' }], ['rubrica', 'Rubrica', 'rubrica', { apri: 'rubrica' }],
+  ['salute', 'Salute', 'salute', { apri: 'saluteApp' }], ['rubrica', 'Rubrica', 'rubrica', { apri: 'rubrica' }], ['banche', 'Banche', 'banche', { apri: 'banche' }],
   ['dati', 'I miei dati', 'dati', { vai: 'dati' }], ['personali', 'Identità', 'portafoglio', { vai: 'documenti', sotto: 'personali' }],
   ['note', 'Note', 'note', { vai: 'note' }], ['legal', 'Pratiche', 'pratiche', { vai: 'legal' }],
 ];

@@ -37,7 +37,8 @@ try {
         const body = req.postData() ? JSON.parse(req.postData()) : null;
         const t = u.pathname.split('/').pop();
         if (!['GET', 'HEAD'].includes(req.method())) scritture.push({ metodo: req.method(), tabella: t, q: u.search, body, testo: req.postData() || '' });
-        if (t === 'impostazioni_app') return req.method() === 'POST' ? route.fulfill({ status: 201, json: [] }) : route.fulfill({ json: null });
+        if (t === 'impostazioni_app') return req.method() === 'POST' ? route.fulfill({ status: 201, json: [] }) : req.method() === 'PATCH' ? route.fulfill({ json: { aggiornato_il: new Date().toISOString() } }) : route.fulfill({ json: null });
+        if (t === 'promemoria_azioni') return route.fulfill({ status: 201, json: body || [] });
         if (t === 'banche') {
           if (req.method() === 'PATCH') { const id = (u.searchParams.get('id') || '').replace('eq.', ''); const v = voci.find((x) => x.id === id); Object.assign(v, body); return route.fulfill({ json: { ...v } }); }
           if (req.method() === 'POST') { const n = { id: `n${scritture.length}`, cassaforte: null, ...body }; voci.push(n); return route.fulfill({ status: 201, json: n }); }
@@ -57,6 +58,10 @@ try {
     assert.match(await page.locator('.pp-bk-avviso').first().innerText(), /Carta di credito[\s\S]*scade tra/, `${nome}: avviso della carta che scade`);
     assert.deepEqual((await page.locator('.pp-bk-gruppo h4').allInnerTexts()).map((t) => t.split('\n').pop()), ['Altra banca', 'Banca di prova', 'Società Esempio Srl'], `${nome}: conti per banca, società in fondo`);
     await page.screenshot({ path: `${out}/${nome}-elenco.png`, fullPage: true });
+    await page.waitForTimeout(300);
+    const df = scritture.find((w) => w.tabella === 'promemoria_azioni');
+    assert.ok(df && df.metodo === 'POST' && /on_conflict=origine/.test(df.q), `${nome}: carta in scadenza scritta in Da fare senza doppioni`);
+    assert.deepEqual(df.body.map((r) => r.origine), [`banche:k1:${fineMese(20)}`]);
     // Copia IBAN dall'elenco (senza spazi)
     await page.getByRole('button', { name: 'Copia IBAN Conto personale' }).click();
     assert.equal(await appunti(), IBAN, `${nome}: IBAN copiato senza spazi`);
@@ -85,7 +90,7 @@ try {
     await scheda.getByRole('button', { name: 'Aggiungi i codici' }).waitFor({ timeout: 15000 });
     const creata = scritture.find((w) => w.tabella === 'impostazioni_app' && w.metodo === 'POST');
     assert.equal(creata.body.chiave, 'personal:banche-cassaforte');
-    assert.deepEqual(Object.keys(creata.body.valore).sort(), ['sale', 'v', 'verifica']);
+    assert.deepEqual(Object.keys(creata.body.valore).sort(), ['chiave', 'impronte', 'sale', 'v']);
     assert.ok(!creata.testo.includes(PASSWORD), `${nome}: la password non parte mai`);
     await scheda.getByRole('button', { name: 'Aggiungi i codici' }).click();
     await scheda.getByLabel('Codice cliente', { exact: true }).fill('CLIENTE-PROVA-77');
@@ -107,6 +112,23 @@ try {
     await scheda.getByRole('button', { name: 'Apri', exact: true }).click();
     await scheda.getByText('Password della Cassaforte non corretta.').waitFor({ timeout: 15000 });
     await scheda.getByLabel('Password della Cassaforte').fill(PASSWORD);
+    await scheda.getByRole('button', { name: 'Apri', exact: true }).click();
+    await scheda.getByText('CLIENTE-PROVA-77').waitFor({ timeout: 15000 });
+    // cambio password: un solo salvataggio della Cassaforte, i codici restano
+    await scheda.getByRole('button', { name: 'Impostazioni' }).click();
+    await scheda.getByLabel('Nuova password', { exact: true }).fill('nuova password di prova');
+    await scheda.getByLabel('Ripeti la nuova password').fill('nuova password di prova');
+    await page.screenshot({ path: `${out}/${nome}-impostazioni.png`, fullPage: true });
+    await scheda.getByRole('button', { name: 'Cambia password' }).click();
+    await page.waitForFunction(() => window.bkTest.toast.includes('Password della Cassaforte cambiata'), null, { timeout: 15000 });
+    const cambio = scritture.findLast((w) => w.tabella === 'impostazioni_app' && w.metodo === 'PATCH');
+    assert.ok(cambio && !/nuova password di prova/.test(cambio.testo), `${nome}: la nuova password non parte`);
+    assert.notEqual(cambio.body.valore.sale, creata.body.valore.sale);
+    await scheda.getByRole('button', { name: 'Chiudi' }).click();
+    await scheda.getByLabel('Password della Cassaforte').fill(PASSWORD);
+    await scheda.getByRole('button', { name: 'Apri', exact: true }).click();
+    await scheda.getByText('Password della Cassaforte non corretta.').waitFor({ timeout: 15000 });
+    await scheda.getByLabel('Password della Cassaforte').fill('nuova password di prova');
     await scheda.getByRole('button', { name: 'Apri', exact: true }).click();
     await scheda.getByText('CLIENTE-PROVA-77').waitFor({ timeout: 15000 });
     // carta: dal conto alla carta collegata, codici con numero intero

@@ -84,6 +84,54 @@ export function contiPerBanca(voci) {
 export const carteOrdinate = (voci, oggi = new Date()) => voci.filter((v) => v.tipo === 'carta')
   .sort((a, b) => ((statoScadenza(a.scadenza, oggi)?.stato === 'ok') - (statoScadenza(b.scadenza, oggi)?.stato === 'ok')) || a.banca.localeCompare(b.banca, 'it') || a.nome.localeCompare(b.nome, 'it'));
 
+/* ---------- carte in scadenza in «Da fare» ---------- */
+// Un promemoria per carta e scadenza (origine unica): segnato «risolto» non torna; con la carta nuova
+// (scadenza aggiornata) ne nascerà un altro quando sarà il momento.
+export function promemoriaCarte(voci, oggi = new Date()) {
+  return carteInScadenza(voci, oggi).map(({ v, stato, quando }) => ({
+    origine: `banche:${v.id}:${v.scadenza}`,
+    titolo: `${stato === 'scaduta' ? 'Carta scaduta' : 'Carta in scadenza'}: ${pulito(v.nome)}${v.ultime4 ? ` •••• ${v.ultime4}` : ''}`,
+    ente: pulito(v.banca),
+    spiegazione: `La carta ${pulito(v.nome)} di ${pulito(v.banca)} vale fino a fine ${testoScadenza(v.scadenza)} (${quando}).`,
+    cosa_fare: 'Controlla che sia arrivata la carta nuova (o chiedila alla banca), poi aggiorna scadenza e codici in Banche.',
+    scadenza: v.scadenza, priorita: stato === 'scaduta' ? 'alta' : 'media', categoria: 'soldi', stato: 'aperto',
+  }));
+}
+export async function scadenzeInDaFare(db, voci, oggi = new Date()) {
+  const righe = promemoriaCarte(voci, oggi);
+  if (!righe.length) return [];
+  return esito(await db.from('promemoria_azioni').upsert(righe, { onConflict: 'origine', ignoreDuplicates: true }).select('id'));
+}
+// Da «Da fare»: legge solo le carte (niente Cassaforte) e scrive i promemoria che mancano.
+export async function sincronizzaScadenzeCarte(db, oggi = new Date()) {
+  const carte = esito(await db.from('banche').select('id, tipo, banca, nome, ultime4, scadenza').eq('tipo', 'carta').is('archiviato_il', null).not('scadenza', 'is', null));
+  return scadenzeInDaFare(db, carte, oggi);
+}
+
+/* ---------- «I miei dati»: gli IBAN vengono da Banche ---------- */
+export const contiPerDati = async (db) => esito(await db.from('banche').select('id, banca, nome, intestatario, societa, iban, bic').eq('tipo', 'conto').is('archiviato_il', null).order('banca').order('nome'));
+const compatto = (t) => norm(t).replace(/[^a-z0-9]/g, '');
+// I conti di una scheda: intestatario uguale (o contenuto) al nome della scheda o alla sua intestazione/ragione sociale;
+// per una persona anche i conti personali senza intestatario.
+export function contiDellaScheda(conti, scheda) {
+  const nomi = [scheda.nome, ...(scheda.campi || []).filter((c) => /^(intestazione|ragione sociale|denominazione)$/i.test(pulito(c.etichetta))).map((c) => c.valore)]
+    .map(compatto).filter((x) => x.length > 2);
+  return conti.filter((c) => {
+    if (!c.iban) return false;
+    const i = compatto(c.intestatario);
+    if (!i) return scheda.tipo === 'persona' && !c.societa;
+    return nomi.some((n) => i.includes(n) || n.includes(i));
+  });
+}
+// Mette l'IBAN nella scheda: nel primo campo IBAN vuoto, se no in un campo nuovo del gruppo Banca.
+export function campiConIban(campi, conto) {
+  const valore = ibanLeggibile(conto.iban);
+  if ((campi || []).some((c) => ibanPulito(c.valore) === conto.iban)) return campi;
+  const i = (campi || []).findIndex((c) => /iban/i.test(c.etichetta) && !pulito(c.valore));
+  if (i >= 0) return campi.map((c, j) => (j === i ? { ...c, valore } : c));
+  return [...(campi || []), { gruppo: 'banca', etichetta: `IBAN ${pulito(conto.banca)}`, valore }];
+}
+
 /* ---------- testi da copiare ---------- */
 export function testoBonifico(c) {
   return [c.intestatario && `Intestatario: ${pulito(c.intestatario)}`, c.iban && `IBAN: ${ibanLeggibile(c.iban)}`, c.bic && `BIC/SWIFT: ${c.bic}`,

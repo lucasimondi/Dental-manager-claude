@@ -145,3 +145,9 @@
 .pp-bk-tab button { min-height: 40px; border: 0; border-radius: 9px; background: none; color: var(--pp-grigio); font-weight: 600; font-size: 14.5px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .pp-bk-tab button[aria-selected="true"] { background: var(--bk-tenue); color: var(--pp-inchiostro); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bk) 35%, transparent); }
 @media (max-width: 420px) { .pp-bk-due { grid-template-columns: minmax(0, 1fr); } .pp-bk-conto .pp-bk-due { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pp-bk-impostazioni { display: grid; gap: 10px; border-bottom: 1px solid var(--pp-linea); background: color-mix(in srgb, var(--bk) 5%, var(--pp-superficie)); }
+.pp-bk-impostazioni h5 { margin: 4px 0 0; font-size: 12.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--pp-grigio); }
+.pp-bk-impostazioni .pp-bk-dato { padding-inline: 0; }
+.pp-bk-riga-campi { display: flex; gap: 8px; flex-wrap: wrap; }
+.pp-bk-riga-campi input { flex: 1 1 160px; }
+.pp-bk-riga-campi .pp-bottone { flex: none; min-height: 42px; }

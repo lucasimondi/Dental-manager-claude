@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { archivioDb } from '../../lib/supabasePersonal.js';
 import { archiviaScheda, bloccoFatturazione, caricaSchede, campiDi, CAMPI_PERSONA, COLORI, creaScheda, daCompilare, filtra, GRUPPI, iniziali, nuovaScheda, salvaScheda, testoPersona, testoScheda, TIPI } from '../../lib/mieiDati.js';
 import { Conferma, Vuoto } from '../../ui.jsx';
+import { campiConIban, contiDellaScheda, contiPerDati, ibanLeggibile, ibanPulito } from '../../lib/banche.js'; // BANCHE: gli IBAN vengono da Banche
 
 const ATTESA = 700;
 
@@ -17,6 +18,8 @@ export function MieiDati({ ctx }) {
   const [schede, setSchede] = useState(null), [cerca, setCerca] = useState(''), [attiva, setAttiva] = useState(null);
   const [stato, setStato] = useState(''); // '', 'salvo', 'salvato', 'errore'
   const striscia = useRef(null), timer = useRef({}), inAttesa = useRef({});
+  const [conti, setConti] = useState([]);
+  useEffect(() => { let vivo = true; contiPerDati(archivioDb).then((c) => { if (vivo) setConti(c || []); }).catch(() => {}); return () => { vivo = false; }; }, [ctx.versione]);
 
   useEffect(() => { let vivo = true; ctx.esegui(async () => { const s = await caricaSchede(archivioDb); if (vivo) setSchede(s); }); return () => { vivo = false; }; }, [ctx.esegui, ctx.versione]);
 
@@ -79,7 +82,7 @@ export function MieiDati({ ctx }) {
       <button type="button" className="pp-md-linguetta-piu" onClick={() => vaiA('nuova')}>+ Aggiungi</button>
     </div>
     <div className="pp-md-striscia" ref={striscia} onScroll={alloScorrere}>
-      {visibili.map((s) => <Scheda key={s.id} s={s} cambia={(p) => cambia(s.id, p)} archivia={() => archivia(s.id)} mostra={ctx.mostra} />)}
+      {visibili.map((s) => <Scheda key={s.id} s={s} conti={contiDellaScheda(conti, s)} cambia={(p) => cambia(s.id, p)} archivia={() => archivia(s.id)} mostra={ctx.mostra} />)}
       {!visibili.length && <div className="pp-md-scheda pp-md-vuota">Nessuna scheda contiene «{cerca}».</div>}
       <div className="pp-md-scheda pp-md-nuova" data-scheda="nuova">
         <strong>Aggiungi una scheda</strong>
@@ -90,7 +93,7 @@ export function MieiDati({ ctx }) {
   </div>;
 }
 
-function Scheda({ s, cambia, archivia, mostra }) {
+function Scheda({ s, conti = [], cambia, archivia, mostra }) {
   const [modifica, setModifica] = useState(Boolean(s._nuova)), [chiedi, setChiedi] = useState(false);
   const campi = s.campi || [], persone = s.persone || [];
   const metti = (i, k, v) => cambia({ campi: campi.map((c, j) => (j === i ? { ...c, [k]: v } : c)) });
@@ -135,6 +138,16 @@ function Scheda({ s, cambia, archivia, mostra }) {
         {modifica && <button type="button" className="pp-md-piu" onClick={() => nuovoCampo(g)}>+ Aggiungi campo</button>}
       </section>;
     })}
+
+    {conti.length > 0 && <section className="pp-md-gruppo" aria-label="Conti in Banche">
+      <h4>Conti in Banche</h4>
+      {conti.map((c) => { const presente = campi.some((x) => ibanPulito(x.valore) === c.iban); return <div key={c.id} className="pp-md-campo">
+        <label>{c.banca} · {c.nome}</label>
+        <span className="pp-md-valore pp-md-iban">{ibanLeggibile(c.iban)}</span>
+        <button type="button" className="pp-md-copia" aria-label={`Copia IBAN ${c.banca} ${c.nome}`} onClick={() => copia(c.iban, mostra, 'IBAN copiato')}>Copia</button>
+        {!presente && <button type="button" className="pp-md-piu" onClick={() => { cambia({ campi: campiConIban(campi, c) }); mostra?.('IBAN messo nella scheda'); }}>Metti nella scheda</button>}
+      </div>; })}
+    </section>}
 
     <section className="pp-md-gruppo">
       <h4>Chi la segue</h4>

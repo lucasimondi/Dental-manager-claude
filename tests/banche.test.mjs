@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   campiDaModificare, campiVoce, carteInScadenza, cerca, codiciPuliti, coloreDi, contiPerBanca, datiIbanItaliano, ibanLeggibile, ibanValido,
+  campiConIban, contiDellaScheda, promemoriaCarte, scadenzeInDaFare, sincronizzaScadenzeCarte,
   leggiCodici, numeroLeggibile, salvaCodici, scadenzaDa, sigla, statoScadenza, testoBonifico, testoPagamento, testoScadenza, valoreCodice,
 } from '../personal/src/lib/banche.js';
-import { apriCassaforte, cifra, decifra, derivaChiave, preparaCassaforte } from '../personal/src/lib/cassaforte.js';
+import { apriCassaforte, apriConImpronta, attivaImpronta, cambiaPassword, cifra, decifra, preparaCassaforte, salvaCassaforte, togliImpronta } from '../personal/src/lib/cassaforte.js';
 
 const OGGI = new Date('2026-11-28T10:00:00');
 const IBAN = 'IT60X0542811101000000123456'; // IBAN di esempio delle specifiche, controllo giusto
@@ -77,15 +78,16 @@ test('codici: modello per carta e conto, campi vuoti tolti', () => {
 
 test('Cassaforte: cifra e decifra, password sbagliata rifiutata, blocco legato alla sua voce', async () => {
   const { chiave, valore } = await preparaCassaforte('password di prova lunga', 1000);
-  assert.deepEqual(Object.keys(valore).sort(), ['giri', 'sale', 'v', 'verifica']);
+  assert.deepEqual(Object.keys(valore).sort(), ['chiave', 'giri', 'impronte', 'sale', 'v']);
+  assert.deepEqual(Object.keys(valore.chiave).sort(), ['cipher', 'iv']);
   const blocco = await cifra(chiave, 'v1', { campi: [{ etichetta: 'CVV', valore: '317' }] });
   assert.deepEqual(Object.keys(blocco).sort(), ['cipher', 'iv', 'v'], 'solo i campi ammessi dal vincolo del database');
   assert.doesNotMatch(JSON.stringify(blocco), /317|CVV/, 'nessun codice in chiaro');
   const riaperta = await apriCassaforte(valore, 'password di prova lunga');
-  assert.equal((await decifra(riaperta, 'v1', blocco)).campi[0].valore, '317');
+  assert.equal((await decifra(riaperta.chiave, 'v1', blocco)).campi[0].valore, '317');
   await assert.rejects(apriCassaforte(valore, 'password sbagliata!!'), /non corretta/);
-  await assert.rejects(decifra(riaperta, 'v2', blocco), /non leggibili/, 'spostato su un\'altra voce non si apre');
-  await assert.rejects(derivaChiave('corta', new Uint8Array(16), 1000), /almeno 12/);
+  await assert.rejects(decifra(riaperta.chiave, 'v2', blocco), /non leggibili/, 'spostato su un\'altra voce non si apre');
+  await assert.rejects(preparaCassaforte('corta', 1000), /almeno 12/);
 });
 
 test('Cassaforte: salvare i codici della carta manda solo il blocco cifrato e le ultime 4 cifre', async () => {
@@ -119,4 +121,87 @@ test('l\'app non manda mai i codici ad altri servizi e non li salva nel browser'
     const s = readFileSync(f, 'utf8');
     assert.doesNotMatch(s, /localStorage|sessionStorage|indexedDB|console\.(log|info|debug)|fetch\(|esegui\(['"]chat|gemini|anthropic/i, f);
   }
+});
+
+test('Cassaforte: cambiare password non tocca i codici, la vecchia non apre più', async () => {
+  const p = await preparaCassaforte('password di prova lunga', 1000);
+  const blocco = await cifra(p.chiave, 'v1', { campi: [{ etichetta: 'PIN', valore: '4092' }] });
+  const nuovo = await cambiaPassword(p.valore, p.grezza, 'altra password molto lunga', 1000);
+  assert.notEqual(nuovo.sale, p.valore.sale);
+  await assert.rejects(apriCassaforte(nuovo, 'password di prova lunga'), /non corretta/);
+  const r = await apriCassaforte(nuovo, 'altra password molto lunga');
+  assert.equal((await decifra(r.chiave, 'v1', blocco)).campi[0].valore, '4092', 'stesso blocco, nuova password');
+  await assert.rejects(cambiaPassword(p.valore, null, 'altra password molto lunga'), /Apri prima/);
+  await assert.rejects(cambiaPassword(p.valore, p.grezza, 'corta'), /almeno 12/);
+});
+
+test('Cassaforte: impronta (WebAuthn PRF) apre la stessa chiave; tolta non apre più', async () => {
+  // Un finto telefono: il segreto PRF dipende da passkey e sale, come in un autenticatore vero.
+  const passkey = new Uint8Array([7, 7, 7, 7]);
+  const segreto = async (sale) => new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...passkey, ...sale])));
+  const risposta = (prf) => ({ rawId: passkey.buffer, getClientExtensionResults: () => ({ prf }) });
+  const telefono = {
+    create: async ({ publicKey }) => { assert.equal(publicKey.authenticatorSelection.userVerification, 'required'); return risposta({ enabled: true, results: { first: await segreto(publicKey.extensions.prf.eval.first) } }); },
+    get: async ({ publicKey }) => { const [[, v]] = Object.entries(publicKey.extensions.prf.evalByCredential); return risposta({ results: { first: await segreto(v.first) } }); },
+  };
+  const p = await preparaCassaforte('password di prova lunga', 1000);
+  const blocco = await cifra(p.chiave, 'v1', { campi: [{ etichetta: 'CVV', valore: '317' }] });
+  const conImpronta = await attivaImpronta(p.valore, p.grezza, 'Telefono di prova', telefono);
+  assert.equal(conImpronta.impronte.length, 1);
+  assert.deepEqual(Object.keys(conImpronta.impronte[0]).sort(), ['cipher', 'creata_il', 'id', 'iv', 'nome', 'sale']);
+  const r = await apriConImpronta(conImpronta, telefono);
+  assert.equal((await decifra(r.chiave, 'v1', blocco)).campi[0].valore, '317');
+  const dopo = await cambiaPassword(conImpronta, r.grezza, 'altra password molto lunga', 1000);
+  assert.equal(dopo.impronte.length, 1, 'cambiare password lascia le impronte');
+  await assert.rejects(apriConImpronta(togliImpronta(dopo, conImpronta.impronte[0].id), telefono), /Nessuna impronta/);
+  const senzaPrf = { create: async () => risposta({ enabled: false }) };
+  await assert.rejects(attivaImpronta(p.valore, p.grezza, 'x', senzaPrf), /non permette/);
+  const altro = { ...telefono, get: async (o) => { const x = await telefono.get(o); return { ...x, getClientExtensionResults: () => ({ prf: { results: { first: new Uint8Array(32) } } }) }; } };
+  await assert.rejects(apriConImpronta(conImpronta, altro), /non valida/);
+});
+
+test('Cassaforte: salvataggio con controllo di versione (altro dispositivo = si ferma)', async () => {
+  const chiamate = [];
+  const db = (risultato) => ({ from: () => ({ update: (riga) => { chiamate.push(riga); const q = { eq: (k, v) => { chiamate.push([k, v]); return q; }, select: () => ({ maybeSingle: async () => risultato }) }; return q; } }) });
+  const salvato = await salvaCassaforte(db({ data: { aggiornato_il: 'T2' }, error: null }), { v: 2, sale: 's', aggiornato_il: 'T1' });
+  assert.equal(salvato.aggiornato_il, 'T2');
+  assert.ok(!('aggiornato_il' in chiamate[0].valore), 'la data non entra nel valore');
+  assert.deepEqual(chiamate.slice(1), [['chiave', 'personal:banche-cassaforte'], ['aggiornato_il', 'T1']]);
+  await assert.rejects(salvaCassaforte(db({ data: null, error: null }), { v: 2, aggiornato_il: 'T1' }), /altro dispositivo/);
+});
+
+test('Da fare: un promemoria per carta e scadenza, solo per quelle vicine o scadute', async () => {
+  const voci = [{ id: 'k1', tipo: 'carta', banca: 'Banca Esempio', nome: 'Carta', ultime4: '4821', scadenza: '2026-12-31' },
+    { id: 'k2', tipo: 'carta', banca: 'Banca Esempio', nome: 'Vecchia', scadenza: '2026-10-31' }, { id: 'k3', tipo: 'carta', banca: 'B', nome: 'Lontana', scadenza: '2029-01-31' }, { id: 'c1', tipo: 'conto', banca: 'B', nome: 'Conto' }];
+  const r = promemoriaCarte(voci, OGGI);
+  assert.deepEqual(r.map((x) => [x.origine, x.priorita, x.categoria]), [['banche:k2:2026-10-31', 'alta', 'soldi'], ['banche:k1:2026-12-31', 'media', 'soldi']]);
+  assert.equal(r[1].titolo, 'Carta in scadenza: Carta •••• 4821');
+  assert.equal(r[0].titolo, 'Carta scaduta: Vecchia');
+  assert.equal(r[1].scadenza, '2026-12-31');
+  const chiamate = [];
+  const db = { from: (t) => ({
+    upsert: (righe, o) => { chiamate.push([t, righe.length, o]); return { select: async () => ({ data: righe, error: null }) }; },
+    select: (cols) => { chiamate.push([t, cols]); const q = { eq: () => q, is: () => q, not: async () => ({ data: voci.filter((v) => v.tipo === 'carta'), error: null }) }; return q; },
+  }) };
+  await sincronizzaScadenzeCarte(db, OGGI);
+  assert.deepEqual(chiamate, [['banche', 'id, tipo, banca, nome, ultime4, scadenza'], ['promemoria_azioni', 2, { onConflict: 'origine', ignoreDuplicates: true }]], 'mai la Cassaforte, mai doppioni');
+  assert.deepEqual(await scadenzeInDaFare(db, [], OGGI), [], 'niente da scrivere');
+  const sql = readFileSync('supabase/archivio/migrations/20261128110000_banche_da_fare.sql', 'utf8');
+  assert.match(sql, /add column if not exists origine text/);
+  assert.match(sql, /unique \(origine\)/);
+  assert.doesNotMatch(sql, /drop |delete from|truncate /i);
+});
+
+test('I miei dati: i conti della scheda da Banche, IBAN messo nel primo campo vuoto', () => {
+  const conti = [{ id: '1', banca: 'Banca A', nome: 'Personale', intestatario: 'Persona Esempio', iban: IBAN },
+    { id: '2', banca: 'Banca B', nome: 'Aziendale', intestatario: 'Società Esempio S.r.l.', societa: true, iban: 'IT87C0306909606100000098765' },
+    { id: '3', banca: 'Banca C', nome: 'Senza nome', iban: 'IT02L0301503200000003456789' }, { id: '4', banca: 'D', nome: 'Senza IBAN', intestatario: 'Persona Esempio' }];
+  const persona = { tipo: 'persona', nome: 'Persona Esempio', campi: [{ gruppo: 'banca', etichetta: 'IBAN', valore: '' }] };
+  const societa = { tipo: 'societa', nome: 'Società Esempio', campi: [{ gruppo: 'fatturazione', etichetta: 'Ragione sociale', valore: 'Società Esempio Srl' }] };
+  assert.deepEqual(contiDellaScheda(conti, persona).map((c) => c.id), ['1', '3']);
+  assert.deepEqual(contiDellaScheda(conti, societa).map((c) => c.id), ['2']);
+  assert.deepEqual(campiConIban(persona.campi, conti[0]), [{ gruppo: 'banca', etichetta: 'IBAN', valore: 'IT60 X054 2811 1010 0000 0123 456' }]);
+  const pieni = campiConIban(campiConIban(persona.campi, conti[0]), conti[2]);
+  assert.equal(pieni.length, 2); assert.deepEqual(pieni[1], { gruppo: 'banca', etichetta: 'IBAN Banca C', valore: 'IT02 L030 1503 2000 0000 3456 789' });
+  assert.equal(campiConIban(pieni, conti[0]), pieni, 'già presente: non si ripete');
 });

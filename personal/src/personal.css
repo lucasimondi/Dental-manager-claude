@@ -1535,3 +1535,7 @@ body.pp-tastiera .pp-chat-composer { padding-bottom: 8px; }
 .pp-md-vuota { color: var(--pp-grigio); }
 @media (min-width: 900px) { .pp-md-scheda { flex-basis: 380px; } }
 @media (prefers-reduced-motion: reduce) { .pp-md-striscia { scroll-behavior: auto; } }
+
+/* BANCHE: IBAN di Banche dentro «I miei dati» */
+.pp-md-iban { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+.pp-md-campo > .pp-md-piu { grid-column: 1 / -1; padding: 2px 0 4px; }
