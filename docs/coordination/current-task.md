@@ -1,3 +1,18 @@
+# Current task — SPESA-REGALI (2026-11-28)
+- OWNER Claude Code; branch `ccr-9186042b-pbg5v6`, from master 630be9a (= PR #360 AGENDA-TASTI merged).
+- REQUEST PO 2026-11-28 (verbatim): "Metti anche sezione spesa e regali dove ci saranno le sottosezioni dove possa scrivere le cose che servono per regali Giulia e Martina (che si possa aggiungere persone compreso me ) e dove io possa segnare man mano le cose da prendere , con la spunta , sempre coordinata con icone personal, 3 proposte grafiche" → mockup (artifact, A Liste / B Tessere / C Blocco e cartelle) → PO: "C".
+- DONE: new Personal app «Spesa e regali» (id `liste`; `personal/src/liste/AppListe.jsx`, logic `personal/src/lib/liste.js`, style `liste.css`), proposal C in the style of Esplora file:
+  - Breadcrumb «Spesa e regali › Spesa/Regali › persona», two folder tabs Spesa | Regali.
+  - Spesa: yellow note (like the Note icon) with ticks; tap = in the cart (struck through, goes to the bottom), new line with Enter, «Togli spuntati (n)» (archives), «Condividi» (share sheet or copy, only what is still to buy), «Modifica» (text, quantity, Togli).
+  - Regali: one yellow folder per person with a coloured initial (Nuova persona; «La mia lista» creates «Io» = own wish list, stato «Vorrei»); inside, a details table Nome / Prezzo / Stato (Idea → Preso by tapping), new idea with Enter, summary (presi, spesi, total of ideas), «Modifica» (name, price, Togli; rename folder, «Archivia cartella» with confirmation).
+  - Never deletes: «Togli», «Togli spuntati», «Archivia cartella» set `archiviato_il`.
+  - New colour icons (Esplora style): `liste` (bag + gift: app), `listaSpesa`, `regali` in `lib/iconeColore.js`.
+- Entry points: Start (AGGIUNTE, group «Le mie cose»), phone Home «Aggiunte» (13 apps now), computer Home «Il tuo spazio», PER_TE search, window icon, section/page `liste` (opens as a window). App a sé on the phone Home: `/poliedron/liste/` (and `/liste/` on the personal domain) with manifest and icons (`public/liste*`, `scripts/icone-app-cose.mjs`), vercel rewrites, Studio SW denylist.
+- DB: migration `supabase/archivio/migrations/20261128100000_spesa_regali.sql` (new tables `regali_persone` and `liste_voci`, owner RLS via `e_proprietario()`, anon revoked, additive only). APPLIED to `archivio-documenti` with the Supabase MCP after the PO's "Si tutto vai e poi mergia" / "Riprova" (first attempt timed out on the confirmation, nothing applied; verified: RLS on, 1 owner policy each, anon has no select, triggers present). Data: folders Giulia, Martina, Io (io) inserted directly in the DB (not in the repo).
+- PR #362; PO "mergia" given.
+- VALIDATION: see the latest handoff.
+- NOT VERIFIED: real phone, Home-screen install, use with real data. ROLLBACK: revert the PR; tables can stay unused.
+
 # Current task — AGENDA-TASTI (2026-11-27)
 - OWNER Claude Code; branch `ccr-4f63f466-ntk6g0` (PR #360), from master b2d0792 (= PR #359 HOME-TELEFONO merged).
 - HISTORY: the PR first carried STUDIO-TELEFONO fase 1 (Studio phone Home, 7-slot bar, Start, colour icons) and NAVIGAZIONE N4 (switch Studio | Personale). PO 2026-11-27 (verbatim): "No no va bene così , va bene agenda con i tasti personal e studio , quindi facciamo solo tasti agenda poi facciamo il resto dopo correggendo" → scope reduced to the Agenda buttons only. Everything else was restored to master in a new commit (no history rewrite); the full work stays at commit 8ede4b9 on this branch for «il resto dopo».

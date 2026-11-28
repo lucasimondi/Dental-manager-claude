@@ -9,6 +9,7 @@ const APP = {
   auto: { nome: 'Poliedron Auto', breve: 'Auto', descrizione: 'Auto e motori: foto, assicurazione, bollo, revisione, tagliandi' },
   casa: { nome: 'Poliedron Casa', breve: 'Casa', descrizione: 'Casa: utenze, catasto, assicurazione, manutenzioni e contatti' },
   salute: { nome: 'Poliedron Salute', breve: 'Salute', descrizione: 'Salute: medico, tessera sanitaria, allergie, controlli, visite ed esami' },
+  liste: { nome: 'Poliedron Spesa e regali', breve: 'Spesa e regali', descrizione: 'Spesa e regali: la lista della spesa da spuntare e le idee regalo per persona' },
   rubrica: { nome: 'Poliedron Rubrica', breve: 'Rubrica', descrizione: 'Rubrica: professionisti da chiamare, note e promemoria (gomme, stufa, caldaia)' },
 };
 // ICONE-START (PO 2026-11-26): l'icona a colori di Personal (stile Esplora file) su fondo bianco.

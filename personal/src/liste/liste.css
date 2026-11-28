@@ -1,0 +1,81 @@
+/* SPESA-REGALI: «Spesa e regali» nello stile di Esplora file (mockup C). Colori dai temi di Personal (chiaro e scuro). */
+.pp-li { --li-carta: #FFF4C2; --li-testa: #FFC83D; --li-testa-testo: #5C4300; --li-riga: #F0D98A; --li-inchiostro: #3A2E00; --li-sbiadito: #8A7A45; --li-casella: #B8A050;
+  --li-verde: #13A10E; --li-rosso: #C42B1C; --li-sel: #E5F1FB; --li-sel-bordo: #99C2EA;
+  display: grid; gap: 14px; min-width: 0; max-width: 760px; margin: 0 auto; width: 100%; }
+@media (prefers-color-scheme: dark) {
+  .pp-li { --li-carta: #3A3218; --li-testa: #8A6A12; --li-testa-testo: #FFF4C2; --li-riga: #4E4422; --li-inchiostro: #FFF4C2; --li-sbiadito: #BFAF7A; --li-casella: #BFAF7A;
+    --li-sel: #13253A; --li-sel-bordo: #2B5C8A; }
+}
+.pp-li button { font: inherit; cursor: pointer; }
+.pp-li input { font: inherit; }
+.pp-li .pp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.pp-li-percorso { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--pp-grigio); min-width: 0; }
+.pp-li-percorso strong { color: var(--pp-inchiostro); }
+
+.pp-li-schede { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pp-li-schede button { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-inchiostro); text-align: left; min-width: 0; }
+.pp-li-schede button[aria-selected="true"] { background: var(--li-sel); border-color: var(--li-sel-bordo); }
+.pp-li-schede button > span { display: grid; min-width: 0; }
+.pp-li-schede strong { font-size: 14.5px; }
+.pp-li-schede button > span > span { font-size: 12px; color: var(--pp-grigio); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Spesa: il foglietto */
+.pp-li-spesa, .pp-li-regali { display: grid; gap: 12px; min-width: 0; }
+.pp-li-foglio { border-radius: 6px; background: var(--li-carta); box-shadow: 0 2px 8px rgba(120, 90, 0, .18); overflow: hidden; color: var(--li-inchiostro); }
+.pp-li-foglio-testa { display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding: 0 12px; background: var(--li-testa); color: var(--li-testa-testo); font-size: 13px; font-weight: 700; }
+.pp-li-righe { list-style: none; margin: 0; padding: 0; }
+.pp-li-riga { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--li-riga); background: none; text-align: left; color: inherit; box-sizing: border-box; }
+.pp-li-casella { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; border: 2px solid var(--li-casella); background: transparent; box-sizing: border-box; }
+.pp-li-riga[aria-pressed="true"] .pp-li-casella { background: var(--li-verde); border-color: var(--li-verde); }
+.pp-li-casella-vuota { border-style: dashed; background: none; }
+.pp-li-testo { flex: 1; font-size: 15.5px; min-width: 0; overflow-wrap: anywhere; }
+.pp-li-riga[aria-pressed="true"] .pp-li-testo { text-decoration: line-through; color: var(--li-sbiadito); }
+.pp-li-qt { font-size: 12.5px; color: var(--li-sbiadito); }
+.pp-li-nuova { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 8px 0 14px; }
+.pp-li-nuova input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; font-size: 16px; color: var(--li-inchiostro); outline: none; }
+.pp-li-nuova input::placeholder { color: var(--li-sbiadito); }
+.pp-li-piu { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 0; background: #E0A21B; color: #fff; font-size: 22px; line-height: 1; }
+.pp-li-piu-rosso { background: var(--li-rosso); }
+.pp-li-riga-modifica { gap: 8px; padding: 6px 10px; }
+.pp-li-riga-modifica input { flex: 1; min-width: 0; min-height: 40px; border-radius: 8px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-inchiostro); padding: 0 10px; font-size: 15px; box-sizing: border-box; }
+.pp-li-riga-modifica input.pp-li-extra { flex: 0 0 76px; }
+.pp-li-togli { flex: none; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-rosso); font-size: 13.5px; font-weight: 600; }
+.pp-li-azioni { display: flex; gap: 8px; flex-wrap: wrap; }
+.pp-li-azioni .pp-bottone { min-height: 42px; }
+.pp-li-nota { margin: 0; font-size: 13px; color: var(--pp-grigio); }
+
+/* Regali: cartelle per persona */
+.pp-li-cartelle { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.pp-li-cartella { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 104px; padding: 8px 2px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--pp-inchiostro); min-width: 0; }
+.pp-li-cartella[aria-pressed="true"] { background: var(--li-sel); border-color: var(--li-sel-bordo); }
+.pp-li-cartella strong { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-li-cartella > span:last-child:not(.pp-li-piu-grande) { font-size: 11.5px; color: var(--pp-grigio); }
+.pp-li-cartella-disegno { position: relative; width: 52px; height: 52px; }
+.pp-li-iniziale { position: absolute; right: -2px; bottom: 0; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; color: #fff; font-size: 11.5px; font-weight: 700; display: grid; place-items: center; box-sizing: border-box; }
+.pp-li-cartella-nuova { border: 1px dashed var(--pp-grigio); }
+.pp-li-cartella-nuova strong { white-space: normal; text-align: center; line-height: 1.2; }
+.pp-li-piu-grande { font-size: 26px; line-height: 1; color: #E0A21B; }
+.pp-li-riga-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pp-li-riga-form input { flex: 1 1 160px; min-width: 0; min-height: 44px; border-radius: 10px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-inchiostro); padding: 0 12px; font-size: 16px; box-sizing: border-box; }
+.pp-li-riga-form .pp-bottone { min-height: 44px; }
+
+.pp-li-tabella { border-radius: 10px; background: var(--pp-superficie); border: 1px solid var(--pp-linea); overflow: hidden; }
+.pp-li-intestazione, .pp-li-idea { display: grid; grid-template-columns: 34px minmax(0, 1fr) 72px 70px; align-items: center; padding: 0 10px; }
+.pp-li-intestazione { min-height: 34px; font-size: 12px; color: var(--pp-grigio); border-bottom: 1px solid var(--pp-linea); }
+.pp-li-idea { width: 100%; min-height: 52px; border: 0; border-bottom: 1px solid var(--pp-linea); background: none; text-align: left; color: var(--pp-inchiostro); }
+.pp-li-casella-regalo { border-color: var(--pp-grigio); }
+.pp-li-casella-regalo.si { background: var(--li-rosso); border-color: var(--li-rosso); }
+.pp-li-idea-nome { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pp-li-idea-nome > span { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-li-idea[aria-pressed="true"] .pp-li-idea-nome > span { text-decoration: line-through; color: var(--pp-grigio); }
+.pp-li-prezzo { font-size: 13.5px; }
+.pp-li-stato { justify-self: start; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #FFF4CE; color: #7A5A00; }
+.pp-li-stato.preso { background: #DFF6DD; color: #0E700E; }
+.pp-li-tabella .pp-li-riga { border-bottom-color: var(--pp-linea); }
+.pp-li-nuova-idea { padding: 8px 10px; flex-wrap: nowrap; }
+.pp-li-riepilogo { margin: 0; font-size: 13.5px; color: var(--pp-inchiostro); }
+.pp-li-persona-modifica { display: grid; gap: 8px; padding: 12px; border-radius: 10px; background: var(--pp-superficie); border: 1px solid var(--pp-linea); }
+.pp-li-persona-modifica label { font-size: 13px; color: var(--pp-grigio); }
+.pp-li-persona-modifica input { min-height: 44px; border-radius: 10px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-inchiostro); padding: 0 12px; font-size: 16px; }
+.pp-li-persona-modifica .pp-bottone { justify-self: start; min-height: 42px; }
