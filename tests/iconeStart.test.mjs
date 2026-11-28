@@ -29,7 +29,7 @@ test('«Tutte le app»: ogni app una volta sola, gruppi nell’ordine del telefo
     else assert.ok(ids.includes(a.id), `${a.id} manca in Tutte le app`);
   }
   assert.ok(ids.includes('poliedron') && ids.includes('altro'), 'anche Assistente e Personale');
-  assert.deepEqual(g.find((x) => x.id === 'cose').voci.map((v) => v.id), ['dati', 'personali', 'conti', 'auto', 'casa', 'salute', 'rubrica', 'liste'].filter((id) => AGGIUNTE.some((a) => a.id === id)).sort((a, b) => AGGIUNTE.findIndex((x) => x.id === a) - AGGIUNTE.findIndex((x) => x.id === b)));
+  assert.deepEqual(g.find((x) => x.id === 'cose').voci.map((v) => v.id), ['dati', 'personali', 'conti', 'auto', 'casa', 'salute', 'rubrica', 'liste', 'banche'].filter((id) => AGGIUNTE.some((a) => a.id === id)).sort((a, b) => AGGIUNTE.findIndex((x) => x.id === a) - AGGIUNTE.findIndex((x) => x.id === b)));
   assert.deepEqual(g.find((x) => x.id === 'sistema').voci.map((v) => v.id), ['impostazioni']);
   assert.equal(g.find((x) => x.id === 'google').voci.length, CARTELLE_START.google.voci.length);
   assert.ok(g.find((x) => x.id === 'office').voci.every((v) => v.inCartella));

@@ -121,6 +121,22 @@
       "destination": "/personal/index.html"
     },
     {
+      "source": "/poliedron/banche",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/poliedron/banche/",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/banche",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/banche/",
+      "destination": "/personal/index.html"
+    },
+    {
       "source": "/poliedron/archivio",
       "destination": "/archivio/index.html"
     },

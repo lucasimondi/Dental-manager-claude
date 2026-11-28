@@ -11,6 +11,7 @@ const APP = {
   salute: { nome: 'Poliedron Salute', breve: 'Salute', descrizione: 'Salute: medico, tessera sanitaria, allergie, controlli, visite ed esami' },
   liste: { nome: 'Poliedron Spesa e regali', breve: 'Spesa e regali', descrizione: 'Spesa e regali: la lista della spesa da spuntare e le idee regalo per persona' },
   rubrica: { nome: 'Poliedron Rubrica', breve: 'Rubrica', descrizione: 'Rubrica: professionisti da chiamare, note e promemoria (gomme, stufa, caldaia)' },
+  banche: { nome: 'Poliedron Banche', breve: 'Banche', descrizione: 'Banche: conti, IBAN e carte da copiare, con la Cassaforte dei codici' },
 };
 // ICONE-START (PO 2026-11-26): l'icona a colori di Personal (stile Esplora file) su fondo bianco.
 const svg = (id, maskable) => {
@@ -27,7 +28,9 @@ const manifest = (id, base) => ({
 
 const browser = await chromium.launch(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {});
 const page = await browser.newPage({ deviceScaleFactor: 1 });
-for (const id of Object.keys(APP)) {
+// node scripts/icone-app-cose.mjs banche → solo le app indicate.
+const SCELTE = process.argv.slice(2).filter((id) => APP[id]);
+for (const id of SCELTE.length ? SCELTE : Object.keys(APP)) {
   for (const [nome, lato, maskable] of [['180', 180, false], ['192', 192, false], ['512', 512, false], ['maskable-512', 512, true]]) {
     await page.setViewportSize({ width: lato, height: lato });
     await page.setContent(`<html><body style="margin:0;background:transparent">${svg(id, maskable).replace('width="512" height="512"', `width="${lato}" height="${lato}"`)}</body></html>`);

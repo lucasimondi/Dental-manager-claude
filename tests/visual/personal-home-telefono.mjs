@@ -52,8 +52,8 @@ try {
     await page.evaluate(() => { window.startAperto = 0; window.addEventListener('poliedra:apri-start', () => { window.startAperto += 1; }); });
     await page.getByRole('searchbox', { name: 'Cerca in Personal' }).waitFor();
     await page.getByText('2 cose da gestire').waitFor();
-    for (const n of ['Conti', 'Documenti', 'Scan', 'Assistente', 'Auto', 'Casa', 'Salute', 'Rubrica', 'I miei dati', 'Identità', 'Note', 'Pratiche']) assert.ok(await page.locator('.ppt-app', { hasText: n }).isVisible(), `${nome}: ${n}`);
-    assert.equal(await page.locator('.ppt-app svg.pp-icona-colore').count(), 13, `${nome}: icone a colori`);
+    for (const n of ['Conti', 'Documenti', 'Scan', 'Assistente', 'Auto', 'Casa', 'Salute', 'Rubrica', 'Banche', 'I miei dati', 'Identità', 'Note', 'Pratiche']) assert.ok(await page.locator('.ppt-app', { hasText: n }).isVisible(), `${nome}: ${n}`);
+    assert.equal(await page.locator('.ppt-app svg.pp-icona-colore').count(), 14, `${nome}: icone a colori`);
     await page.locator('.ppt-cons', { hasText: 'Auto: Revisione' }).waitFor();
     await page.locator('.ppt-cons', { hasText: 'Cambio gomme invernali' }).waitFor();
     await page.locator('.ppt-cons', { hasText: 'Ricevuta di prova' }).waitFor();

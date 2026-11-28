@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { archivioDb } from '../../lib/supabasePersonal.js';
 import { caricaDaFare, cambiaStato, rimanda, dataTra, rimandato, filtri, filtra, riepilogo, categoria, CATEGORIE, PRIORITA, passi, puoRispondere, perPratica, bozzaPerPromemoria, testoCondivisione, telefoni, linkIA, linkWhatsApp, linkEmail, eventoDaPromemoria, datiPagamento, conNota, salvaNota, leggiContatti, salvaContatti, linkEmailA } from '../../lib/daFare.js';
 import { salvaImpegno } from '../../lib/studio.js';
+import { sincronizzaScadenzeCarte } from '../../lib/banche.js'; // BANCHE: carte in scadenza
 import { dataBreve, Vuoto, tokenSessione, colore } from '../../ui.jsx';
 import { Miniatura } from '../../Miniatura.jsx';
 import { nomePratica } from '../../lib/praticheCartelle.js';
@@ -16,7 +17,7 @@ export function VistaDaFare({ ctx, db = archivioDb }) {
   const { esegui, mostra } = ctx;
   const [voci, setVoci] = useState(null);
   const [filtro, setFiltro] = useState('tutte');
-  const carica = useCallback(() => esegui(async () => setVoci(await caricaDaFare(db))), [esegui, db]);
+  const carica = useCallback(() => esegui(async () => { await sincronizzaScadenzeCarte(db).catch(() => {}); setVoci(await caricaDaFare(db)); }), [esegui, db]);
   useEffect(() => { carica(); }, [carica]);
   if (!voci) return <Vuoto>Carico…</Vuoto>;
   if (!voci.length) return <Vuoto>Niente da fare: tutto gestito.</Vuoto>;
