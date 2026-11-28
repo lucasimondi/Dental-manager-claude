@@ -8,9 +8,10 @@
   - Never deletes: «Togli», «Togli spuntati», «Archivia cartella» set `archiviato_il`.
   - New colour icons (Esplora style): `liste` (bag + gift: app), `listaSpesa`, `regali` in `lib/iconeColore.js`.
 - Entry points: Start (AGGIUNTE, group «Le mie cose»), phone Home «Aggiunte» (13 apps now), computer Home «Il tuo spazio», PER_TE search, window icon, section/page `liste` (opens as a window). App a sé on the phone Home: `/poliedron/liste/` (and `/liste/` on the personal domain) with manifest and icons (`public/liste*`, `scripts/icone-app-cose.mjs`), vercel rewrites, Studio SW denylist.
-- DB: migration `supabase/archivio/migrations/20261128100000_spesa_regali.sql` (new tables `regali_persone` and `liste_voci`, owner RLS via `e_proprietario()`, anon revoked, additive only). NOT APPLIED: needs the PO's "Vai"; after it, the folders Giulia, Martina and Io can be inserted directly in the DB (not in the repo) if the PO wants.
+- DB: migration `supabase/archivio/migrations/20261128100000_spesa_regali.sql` (new tables `regali_persone` and `liste_voci`, owner RLS via `e_proprietario()`, anon revoked, additive only). APPLIED to `archivio-documenti` with the Supabase MCP after the PO's "Si tutto vai e poi mergia" / "Riprova" (first attempt timed out on the confirmation, nothing applied; verified: RLS on, 1 owner policy each, anon has no select, triggers present). Data: folders Giulia, Martina, Io (io) inserted directly in the DB (not in the repo).
+- PR #362; PO "mergia" given.
 - VALIDATION: see the latest handoff.
-- NOT VERIFIED: real phone, Home-screen install, real data (tables not yet created). ROLLBACK: revert the PR; tables can stay unused.
+- NOT VERIFIED: real phone, Home-screen install, use with real data. ROLLBACK: revert the PR; tables can stay unused.
 
 # Current task — AGENDA-TASTI (2026-11-27)
 - OWNER Claude Code; branch `ccr-4f63f466-ntk6g0` (PR #360), from master b2d0792 (= PR #359 HOME-TELEFONO merged).
