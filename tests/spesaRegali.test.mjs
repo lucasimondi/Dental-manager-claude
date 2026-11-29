@@ -194,7 +194,7 @@ test('fase 3: campi della scheda puliti (titolo, link, foto, stato)', () => {
 
 test('fase 3: eliminaRegalo cancella solo una riga dei regali', async () => {
   const chiamate = [];
-  const q = { delete: () => { chiamate.push('delete'); return q; }, eq: (...a) => { chiamate.push(a); return q; }, select: () => q, single: () => Promise.resolve({ data: { id: 'x' }, error: null }) };
+  const q = { delete: () => { chiamate.push('delete'); return q; }, eq: (...a) => { chiamate.push(a); return q; }, select: () => Promise.resolve({ data: [{ id: 'x' }], error: null }) };
   await eliminaRegalo({ from: (t) => { chiamate.push(t); return q; } }, 'x');
   assert.deepEqual(chiamate, ['liste_voci', 'delete', ['id', 'x'], ['lista', 'regali']]);
   await assert.rejects(eliminaRegalo({}, ''), /mancante/);
@@ -205,4 +205,14 @@ test('fase 3: migrazione della scheda solo aggiunte', () => {
   const codice = sql.split('\n').filter((r) => !r.trim().startsWith('--')).join('\n');
   for (const c of ['stato', 'titolo', 'link', 'foto', 'ordinato_il', 'arrivato_il']) assert.match(codice, new RegExp(`add column if not exists ${c} `));
   assert.doesNotMatch(codice, /\b(drop|delete from|insert into|update)\b/i);
+});
+
+test('fase 3b: rileggere un carrello già inserito aggiorna i regali presenti (solo campi vuoti), non duplica', async () => {
+  const { abbina, patchDaLetta, somiglianza } = await import('../personal/src/lib/liste.js');
+  assert.ok(somiglianza('Coperta Stranger Things Mind Flayer', 'Stranger Things Mind Flayer Coperta super morbida') >= 0.6);
+  const regali = [{ id: 'a', testo: 'Kindle 16 GB (ultimo modello)' }, { id: 'b', testo: 'Coperta Stranger Things Mind Flayer', foto: 'data:image/jpeg;base64,X' }];
+  const r = abbina([{ testo: 'Amazon Kindle 16 GB' }, { testo: 'Coperta Stranger Things Mind Flayer' }, { testo: 'Cluedo Stranger Things' }], regali);
+  assert.deepEqual(r.map((x) => x.aggiorna), ['a', 'b', null]);
+  assert.deepEqual(patchDaLetta(regali[0], { titolo: 'Kindle completo', prezzo: 124.99, negozio: 'Amazon' }, 'data:image/jpeg;base64,Y'), { foto: 'data:image/jpeg;base64,Y', titolo: 'Kindle completo', prezzo: 124.99, negozio: 'Amazon' });
+  assert.deepEqual(patchDaLetta(regali[1], {}, 'data:image/jpeg;base64,Z'), {}); // la foto già presente non si tocca
 });

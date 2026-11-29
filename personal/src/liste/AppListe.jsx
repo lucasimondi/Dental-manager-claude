@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { archivioDb } from '../lib/supabasePersonal.js';
 import {
-  archiviaPersona, caricaListe, daSmistare, leggiRegaliDaFoto, MAX_FOTO, eliminaRegalo, totali, importo, quanti, STATI, statoDi, cambioStato, coloreNuovo, COLORE_IO, creaPersona, creaVoce, euro, iniziale, nomeCartella, ordinaPersone, ordinaSpesa, prezzo,
+  archiviaPersona, caricaListe, daSmistare, leggiRegaliDaFoto, MAX_FOTO, eliminaRegalo, totali, importo, quanti, STATI, statoDi, cambioStato, abbina, patchDaLetta, coloreNuovo, COLORE_IO, creaPersona, creaVoce, euro, iniziale, nomeCartella, ordinaPersone, ordinaSpesa, prezzo,
   riepilogoPersona, salvaPersona, salvaVoce, statoVoce, testoConta, testoSpesa, togliSpuntati, togliVoce,
 } from '../lib/liste.js';
 import { Conferma, Vuoto, tokenSessione } from '../ui.jsx';
@@ -199,8 +199,12 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
   const inAttesa = useRef(null);
 
   // Eliminare: sparisce subito, «Annulla» per 6 secondi, poi la riga si cancella davvero.
-  const cancellaOra = useCallback((v) => ctx.esegui(async () => { await eliminaRegalo(archivioDb, v.id); }), [ctx]);
-  useEffect(() => () => { const x = inAttesa.current; if (x) { clearTimeout(x.timer); cancellaOra(x.v); } }, [cancellaOra]);
+  // Correzione 2026-11-29 (PO: "C'è uno sfarfallio da quando ho cercato di eliminare un prodotto"): la pulizia
+  // dipendeva da `ctx`, che cambia a ogni giro; a ogni nuovo disegno ricancellava la stessa riga (senza azzerare
+  // l'attesa) → cancellazioni ed errori in loop. Ora ctx sta in un ref e la pulizia gira solo all'uscita.
+  const ctxRef = useRef(ctx); ctxRef.current = ctx;
+  const cancellaOra = useCallback((v) => ctxRef.current.esegui(async () => { await eliminaRegalo(archivioDb, v.id); }), []);
+  useEffect(() => () => { const x = inAttesa.current; inAttesa.current = null; if (x) { clearTimeout(x.timer); cancellaOra(x.v); } }, [cancellaOra]);
   const elimina = (v) => {
     const prima = inAttesa.current;
     if (prima) { clearTimeout(prima.timer); cancellaOra(prima.v); }
@@ -226,22 +230,29 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
       fotoLette.current = immagini.map((f) => `data:${f.mime};base64,${f.dati}`);
       const righe = await leggiRegaliDaFoto({ token: await tokenSessione(), url: URL_CARICAMENTO, immagini });
       if (!righe.length) { ctx.mostra?.('Nessun articolo trovato nelle foto'); setLette(null); return; }
-      setLette(righe.map((x, i) => ({ ...x, chiave: i, persona_id: null }))); // si sceglie a chi; senza scelta: Da smistare
+      // Un articolo già presente (stesso nome) si aggiorna invece di duplicarlo; gli altri si scelgono a chi (o Da smistare).
+      setLette(abbina(righe, voci).map((x, i) => ({ ...x, chiave: i, persona_id: null })));
     } catch (e) { ctx.mostra?.(e.message || 'Lettura non riuscita'); setLette(null); }
   };
   const salvaLette = () => ctx.esegui(async () => {
     const da = lette.filter((x) => x.scelta);
-    const nuove = [];
+    const nuove = [], cambiate = [];
     for (const x of da) {
       let foto = null;
       const src = x.immagine !== null && x.immagine !== undefined ? fotoLette.current[x.immagine] : null;
       if (src && x.riquadro) foto = await miniatura(src, x.riquadro).catch(() => null);
-      nuove.push(await creaVoce(archivioDb, { lista: 'regali', persona_id: x.persona_id, testo: x.testo, titolo: x.titolo, prezzo: x.prezzo, quantita: x.quantita, negozio: x.negozio, foto }));
+      const esistente = x.aggiorna ? voci.find((v) => v.id === x.aggiorna) : null;
+      if (esistente) {
+        const patch = patchDaLetta(esistente, x, foto);
+        if (Object.keys(patch).length) cambiate.push(await salvaVoce(archivioDb, esistente.id, patch));
+      } else {
+        nuove.push(await creaVoce(archivioDb, { lista: 'regali', persona_id: x.persona_id, testo: x.testo, titolo: x.titolo, prezzo: x.prezzo, quantita: x.quantita, negozio: x.negozio, foto }));
+      }
     }
     fotoLette.current = [];
-    metti((d) => ({ voci: [...d.voci, ...nuove] }));
-    const senza = da.filter((x) => !x.persona_id).length;
-    ctx.mostra?.(`${da.length} ${da.length === 1 ? 'idea aggiunta' : 'idee aggiunte'}${senza ? `, ${senza} da smistare` : ''}`);
+    metti((d) => ({ voci: [...d.voci.map((v) => cambiate.find((c) => c.id === v.id) || v), ...nuove] }));
+    const senza = nuove.filter((x) => !x.persona_id).length;
+    ctx.mostra?.([nuove.length && `${nuove.length} ${nuove.length === 1 ? 'idea aggiunta' : 'idee aggiunte'}`, cambiate.length && `${cambiate.length} ${cambiate.length === 1 ? 'aggiornata' : 'aggiornate'} (foto e titolo)`, senza && `${senza} da smistare`].filter(Boolean).join(', ') || 'Niente da cambiare');
     setLette(null);
     if (senza) scegli(SMISTARE);
   });
@@ -497,6 +508,7 @@ function Smistare({ voci, persone, voce, ctx, metti, onApri, onElimina }) {
 function Lette({ righe, setRighe, persone, onSalva, onAnnulla }) {
   const cambia = (k, patch) => setRighe(righe.map((x) => (x.chiave === k ? { ...x, ...patch } : x)));
   const scelte = righe.filter((x) => x.scelta).length;
+  const aggiornate = righe.filter((x) => x.scelta && x.aggiorna).length;
   return (
     <section className="pp-li-lette" aria-label="Regali letti dalle foto">
       <div className="pp-li-lette-testa">
@@ -510,12 +522,18 @@ function Lette({ righe, setRighe, persone, onSalva, onAnnulla }) {
               <input type="checkbox" checked={x.scelta} onChange={(e) => cambia(x.chiave, { scelta: e.target.checked })} />
               <span><strong>{x.testo}</strong><span>{[x.prezzo !== null ? euro(x.prezzo) : null, x.quantita ? `×${x.quantita}` : null, x.negozio].filter(Boolean).join(' · ')}</span></span>
             </label>
-            <SceltaPersona id={`pp-li-l-${x.chiave}`} persone={persone} valore={x.persona_id} onCambia={(id) => cambia(x.chiave, { persona_id: id })} etichetta={`A chi dare ${x.testo}`} />
+            {x.aggiornaId && (
+              <label className="pp-li-lette-aggiorna">
+                <input type="checkbox" checked={Boolean(x.aggiorna)} onChange={(e) => cambia(x.chiave, { aggiorna: e.target.checked ? x.aggiornaId : null })} />
+                <span>Già presente: aggiorna «{x.aggiornaNome}»</span>
+              </label>
+            )}
+            {!x.aggiorna && <SceltaPersona id={`pp-li-l-${x.chiave}`} persone={persone} valore={x.persona_id} onCambia={(id) => cambia(x.chiave, { persona_id: id })} etichetta={`A chi dare ${x.testo}`} />}
           </li>
         ))}
       </ul>
       <div className="pp-li-azioni">
-        <button type="button" className="pp-bottone" disabled={!scelte} onClick={onSalva}>Aggiungi {scelte} {scelte === 1 ? 'idea' : 'idee'}</button>
+        <button type="button" className="pp-bottone" disabled={!scelte} onClick={onSalva}>{aggiornate ? `Salva (${scelte - aggiornate} nuove, ${aggiornate} aggiornate)` : `Aggiungi ${scelte} ${scelte === 1 ? 'idea' : 'idee'}`}</button>
         <button type="button" className="pp-bottone pp-bottone-chiaro" onClick={onAnnulla}>Annulla</button>
       </div>
     </section>

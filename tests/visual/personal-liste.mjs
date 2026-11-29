@@ -47,6 +47,7 @@ try {
           { nome: 'Kindle 16 GB', titolo: 'Amazon Kindle da 16 GB (ultimo modello) - Ora più sottile, leggero e veloce', prezzo: 124.99, quantita: 1, negozio: 'Amazon', spuntato: true, immagine: 0, riquadro: { x: 0, y: 0, w: 500, h: 500 } },
           { nome: 'Lampada logo Stranger Things', prezzo: 22.89, quantita: 1, negozio: 'Amazon', spuntato: true },
           { nome: 'Echo Show 5', prezzo: 64.99, quantita: 2, negozio: 'Amazon', spuntato: false },
+          { nome: 'Sciarpa di lana', titolo: 'Sciarpa di lana merino grigia', prezzo: 35, quantita: 1, negozio: 'Amazon', spuntato: true, immagine: 0, riquadro: { x: 500, y: 500, w: 500, h: 500 } },
         ] } });
       }
       if (!u.hostname.endsWith('supabase.co')) return route.fulfill({ json: [] });
@@ -145,6 +146,7 @@ try {
     await page.getByRole('button', { name: 'Scheda di Agenda 2027' }).waitFor();
     await page.getByRole('button', { name: 'Elimina Agenda 2027' }).click();
     await page.waitForTimeout(6600);
+    await page.waitForTimeout(1500); // nessuna cancellazione ripetuta (sfarfallio del 2026-11-29)
     assert.equal(scritture.filter((s) => s.metodo === 'DELETE').length, 1);
     assert.ok(scritture.some((s) => s.metodo === 'DELETE' && s.q.includes('lista=eq.regali')));
     assert.equal(await page.locator('.pp-li-annulla').count(), 0);
@@ -168,13 +170,17 @@ try {
     await page.locator('.pp-li-foto input[multiple]').setInputFiles([{ name: 'carrello.png', mimeType: 'image/png', buffer: png }]);
     await page.locator('.pp-li-lette').waitFor();
     assert.ok(scritture.some((s) => s.metodo === 'SCRIPT' && s.azione === 'regali_da_foto' && s.n === 1));
-    assert.match(await page.locator('.pp-li-lette-testa').textContent(), /Trovati 3 articoli/);
-    assert.equal(await page.getByRole('button', { name: /Aggiungi 2 idee/ }).count(), 1); // Echo non spuntato nel carrello
+    assert.match(await page.locator('.pp-li-lette-testa').textContent(), /Trovati 4 articoli/);
+    // la Sciarpa c'è già (cartella di Giulia): si aggiorna, non si duplica
+    assert.match(await page.locator('.pp-li-lette-aggiorna').textContent(), /Già presente: aggiorna «Sciarpa di lana»/);
+    assert.equal(await page.getByRole('button', { name: 'Salva (2 nuove, 1 aggiornate)' }).count(), 1); // Echo non spuntato nel carrello
     await page.getByLabel('A chi dare Lampada logo Stranger Things').selectOption({ label: 'Martina' });
     await page.screenshot({ path: `${out}/${nome}-lette.png`, fullPage: true });
-    await page.getByRole('button', { name: /Aggiungi 2 idee/ }).click();
+    await page.getByRole('button', { name: 'Salva (2 nuove, 1 aggiornate)' }).click();
     await page.locator('.pp-li-smista-chi').first().waitFor();
     assert.ok(scritture.some((s) => s.metodo === 'POST' && s.body.testo === 'Lampada logo Stranger Things' && s.body.persona_id === 'pm' && s.body.negozio === 'Amazon'));
+    assert.ok(scritture.some((s) => s.metodo === 'PATCH' && s.q.includes('eq.r1') && /^data:image\/jpeg/.test(s.body.foto || '') && s.body.titolo === 'Sciarpa di lana merino grigia' && !('persona_id' in s.body)));
+    assert.ok(!scritture.some((s) => s.metodo === 'POST' && s.body.testo === 'Sciarpa di lana'));
     assert.ok(scritture.some((s) => s.metodo === 'POST' && s.body.testo === 'Kindle 16 GB' && s.body.persona_id === null && s.body.prezzo === 124.99 && /^data:image\/jpeg;base64,/.test(s.body.foto || '') && /Ora più sottile/.test(s.body.titolo)));
     assert.match(await page.locator('.pp-li-percorso').textContent(), /Da smistare/);
     assert.deepEqual(await page.locator('.pp-li-idea:has(.pp-li-smista-chi) .pp-li-idea-titolo').allTextContents(), ['Kindle 16 GB']);

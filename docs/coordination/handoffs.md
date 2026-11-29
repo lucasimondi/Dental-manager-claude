@@ -5176,3 +5176,10 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - DB: migration not applied. Script: not published.
 - Next action: PO "Vai" → apply migration, write the 32 thumbnails; publish script v39 (online v38 + this block); "Mergia".
 - Addendum SPESA-REGALI fase 3: PO "Vai e mergia" → migration applied; script v39 published (online v38 + updated block, node --check PASS); 32 thumbnails not written (see current-task); merge of PR #365 after green checks.
+
+## Handoff — SPESA-REGALI fix sfarfallio (2026-11-29)
+- Task: fix flicker after deleting a gift; photos as list preview. Previous agent: Claude Code (same). Branch `ccr-9186042b-pbg5v6` from master b2d6388.
+- Files: `personal/src/liste/{AppListe.jsx,liste.css}`, `personal/src/lib/liste.js`, `tests/spesaRegali.test.mjs`, `tests/visual/personal-liste.{fixture.jsx,mjs}`, docs.
+- DB data: 3 corrupted thumbnails written by hand were set back to null (kept 1 verified by md5). No schema change.
+- Tests: npm test 2055/2055; build:personal PASS; visual personal-liste PASS (without the fix: 2350 DELETEs).
+- Next action: PO "Mergia"; then the PO re-reads the 12 screenshots with «Da foto» to fill photos and full titles of the existing gifts.

@@ -1,3 +1,13 @@
+# Current task — SPESA-REGALI fix sfarfallio + foto da carrello riletto (2026-11-29)
+- OWNER Claude Code; branch `ccr-9186042b-pbg5v6` (from master b2d6388 = PR #365 merged).
+- REQUEST PO 2026-11-29 (verbatim, with a phone screenshot): "C'è uno sfarfallio da quando ho cercato di eliminare un prodotto, inoltre metti anche foto in elenco come anteprima".
+- CAUSE of the flicker: in `Regali` the cleanup effect of the pending delete depended on `cancellaOra` (useCallback on `ctx`); App.jsx creates a new `ctx` at every render, so every App render ran the cleanup, which deleted the same row again without clearing `inAttesa` → DELETE + error toast + re-render in a loop (2350 DELETEs in 6 s in the reproduction). The «Annulla» bar also stayed on screen.
+- FIX: `ctx` in a ref, cleanup only on unmount and it clears `inAttesa`; `eliminaRegalo` without `.single()` (a row already gone is not an error). Regression in `tests/visual/personal-liste` (fixture now re-renders like App.jsx every 400 ms; fails with 2350 DELETEs without the fix, passes with exactly 1).
+- PHOTOS: the list already shows the photo as thumbnail when a regalo has one; the 32 gifts inserted from the screenshots have none. Writing them from here failed (only the Supabase SQL channel; retyped base64 came out corrupted 3 times out of 4 → reverted, 1 correct photo kept: «Coperta Stranger Things Day Icons»). New: re-reading a cart with «Da foto» recognises gifts already present (name similarity ≥ 0.6, `abbina`) and updates them (only empty fields: foto, titolo, prezzo, negozio; `patchDaLetta`) instead of duplicating; the row shows «Già presente: aggiorna «…»» (can be unticked to add a new one).
+- DB: none. SCRIPT: none (v39 already returns the boxes). DEPLOY: Vercel.
+- VALIDATION: npm test 2055/2055 PASS; build:personal PASS; visual personal-liste PASS (reproduction above; re-read Sciarpa → PATCH foto + titolo, no duplicate).
+- NOT VERIFIED: real phone. ROLLBACK: revert the PR.
+
 # Current task — SPESA-REGALI fase 3 (2026-11-29)
 - OWNER Claude Code; branch `ccr-9186042b-pbg5v6` (from master 8cde4b9 = PR #364 merged).
 - REQUEST PO 2026-11-29 (verbatim): "Devono poter essere eliminati facilmente , deve esserci il totale economico sotto, deve poterci essere una piccola scheda con info di base cliccandoci sopra di apre così sappiamo tracciare sapere se ordinato il titolo completo la foto , parlo della parte regali".

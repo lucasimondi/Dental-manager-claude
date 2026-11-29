@@ -11,7 +11,14 @@ const { AppListe } = await import('../../personal/src/liste/AppListe.jsx');
 const { AppSola } = await import('../../personal/src/cose/AppSola.jsx');
 const q = new URLSearchParams(location.search);
 window.liTest = { toast: [] };
-const ctx = { esegui: async (fn) => fn(), mostra: (t) => window.liTest.toast.push(t), versione: 0 };
-createRoot(document.getElementById('root')).render(q.get('sola')
-  ? <AppSola id="liste" />
-  : <div className="pp-app"><main className="pp-pagina"><AppListe ctx={ctx} /></main></div>);
+// Come in App.jsx: un ctx nuovo a ogni disegno (esegui e mostra fanno ridisegnare). Serve a riprodurre lo
+// sfarfallio del 2026-11-29 (cancellazione ripetuta a ogni nuovo ctx).
+function Prova() {
+  const [, setGiro] = React.useState(0);
+  const esegui = React.useCallback(async (fn) => { try { return await fn(); } finally { setGiro((g) => g + 1); } }, []); // stabile come in App.jsx
+  const mostra = React.useCallback((t) => { window.liTest.toast.push(t); setGiro((g) => g + 1); }, []);
+  const ctx = { esegui, mostra, versione: 0 }; // oggetto nuovo a ogni disegno, come in App.jsx
+  React.useEffect(() => { const t = setInterval(() => setGiro((g) => g + 1), 400); return () => clearInterval(t); }, []); // App si ridisegna spesso (orologio, notifiche)
+  return <div className="pp-app"><main className="pp-pagina"><AppListe ctx={ctx} /></main></div>;
+}
+createRoot(document.getElementById('root')).render(q.get('sola') ? <AppSola id="liste" /> : <Prova />);
