@@ -5190,3 +5190,4 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Files: `personal/src/liste/{AppListe.jsx,liste.css}`, `personal/src/lib/liste.js`, migration `supabase/archivio/migrations/20261129140000_regali_etichette.sql`, `tests/spesaRegali.test.mjs`, `tests/archivioPersonale.test.mjs`, `tests/visual/personal-liste.mjs`, docs.
 - Tests: npm test 2057/2057; build:personal PASS; visual personal-liste PASS.
 - Next action: PO "Vai" → apply migration (optionally label the existing gifts «Natale» if the PO says so) → "Mergia".
+- Addendum etichette: PO "Vai, aggiungi etichetta natale poi io modifico" → migration applied; 34/34 active gifts labelled Natale. Waiting for "Mergia" on PR #367.
