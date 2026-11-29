@@ -1959,6 +1959,7 @@ function doPost(e) {
       const filtri = req.filtri && typeof req.filtri === 'object' ? req.filtri : {};
       return rispostaJson_({ ok: true, disponibile: vettoriDisponibili_(), documenti: cercaPerSignificato_(req.testo, filtri, 20, CAMPI_APP) });
     }
+    if (req.azione === 'regali_da_foto') return rispostaJson_(regaliDaFoto_(req));
     if (!req.dati || !req.nome) return rispostaJson_({ ok: false, errore: 'File mancante' });
 
     const nome = pulisciNome_(String(req.nome)) || 'documento';
@@ -3600,4 +3601,47 @@ function annullaLottoRiordino_(lotto) {
     });
     return esito;
   } finally { lock.releaseLock(); }
+}
+
+/* =====================================================================
+ * SPESA-REGALI fase 2 (PO 2026-11-29: "possibilità di acquisire foto da foto e da fotocamera per inserire
+ * automaticamente i regali e le idee e scegliere a chi metterli"). L'app manda le foto scelte da Luca nella
+ * schermata «Da foto» di Spesa e regali (screenshot del carrello, foto di prodotti); il modello (Claude, o Gemini
+ * di riserva) risponde solo con nome, prezzo, quantità e negozio degli articoli. Niente va su Drive o in archivio:
+ * le righe le salva l'app dopo che Luca ha scelto a chi darle. Se la foto non mostra prodotti la lista è vuota.
+ * ===================================================================*/
+const REGALI_FOTO_MAX = 12;
+const REGALI_FOTO_BYTE = 4 * 1024 * 1024;
+const SCHEMA_REGALI_FOTO = {
+  type: 'object', additionalProperties: false, required: ['voci'],
+  properties: { voci: { type: 'array', items: { type: 'object', additionalProperties: false,
+    required: ['nome', 'prezzo', 'quantita', 'negozio', 'spuntato'],
+    properties: { nome: { type: 'string' }, prezzo: NULLABILE_('number'), quantita: { type: 'integer' },
+      negozio: NULLABILE_('string'), spuntato: { type: 'boolean' } } } } },
+};
+function regaliDaFoto_(req) {
+  const foto = (Array.isArray(req.immagini) ? req.immagini : []).slice(0, REGALI_FOTO_MAX).filter(function (f) {
+    return f && /^image\/(jpeg|png|webp|gif)$/.test(String(f.mime || '')) && typeof f.dati === 'string' && f.dati.length * 0.75 <= REGALI_FOTO_BYTE;
+  });
+  if (!foto.length) return { ok: false, errore: 'Nessuna foto valida (JPEG, PNG o WebP fino a 4 MB)' };
+  const blocchi = foto.map(function (f) { return { type: 'image', source: { type: 'base64', media_type: f.mime, data: f.dati } }; });
+  blocchi.push({ type: 'text', text: 'Elenca gli articoli di queste ' + foto.length + ' immagini.' });
+  const system = 'Ricevi screenshot di carrelli o pagine di negozi online (es. Amazon) o foto di prodotti. Elenca ogni articolo ' +
+    'una sola volta (anche se compare in più immagini) con: nome breve e chiaro in italiano (massimo 70 caratteri, senza codici ' +
+    'né parole di marketing, tieni marca e cosa è, es. "Coperta Stranger Things Mind Flayer"), prezzo unitario in euro (numero, null ' +
+    'se non si legge), quantità (1 se non indicata), negozio (es. "Amazon", null se non si capisce) e spuntato (true se nel carrello ' +
+    'la casella dell\'articolo è spuntata o se non ci sono caselle, false se la casella è vuota). Ignora articoli tagliati di cui non ' +
+    'si legge il nome. Se le immagini non mostrano prodotti rispondi con voci vuote. Rispondi solo con il JSON richiesto.';
+  try {
+    const r = parseJson_(modello_(system, blocchi, SCHEMA_REGALI_FOTO));
+    const voci = (Array.isArray(r.voci) ? r.voci : []).slice(0, 200).map(function (v) {
+      return { nome: String(v.nome || '').slice(0, 200), prezzo: typeof v.prezzo === 'number' && v.prezzo >= 0 ? v.prezzo : null,
+        quantita: Math.max(1, Math.min(99, parseInt(v.quantita, 10) || 1)), negozio: v.negozio ? String(v.negozio).slice(0, 80) : null, spuntato: v.spuntato !== false };
+    }).filter(function (v) { return v.nome; });
+    return { ok: true, voci: voci };
+  } catch (e) {
+    if (e.message === 'RIPROVA') return { ok: false, errore: 'Poliedron AI è occupata: riprova tra qualche minuto.' };
+    logErrore_('regali da foto', e);
+    return { ok: false, errore: 'Lettura delle foto non riuscita' };
+  }
 }

@@ -45,7 +45,8 @@ export function campiVoce(s) {
   if ('prezzo' in s) out.prezzo = prezzo(s.prezzo);
   if ('preso' in s) out.preso = Boolean(s.preso);
   if ('note' in s) out.note = pulito(s.note) || null;
-  if (out.lista === 'regali' && !out.persona_id) throw new Error('Scegli la persona');
+  if ('negozio' in s) out.negozio = pulito(s.negozio).slice(0, 80) || null;
+  // SPESA-REGALI fase 2: un'idea regalo senza persona resta «Da smistare» finché Luca non sceglie a chi darla.
   if (out.lista === 'spesa') out.persona_id = null;
   return out;
 }
@@ -76,7 +77,7 @@ export function testoSpesa(voci = []) {
 
 /* ---------- database ---------- */
 const COL_P = 'id, nome, colore, io, note, ordine, creato_il, modificato_il';
-const COL_V = 'id, lista, persona_id, testo, quantita, prezzo, preso, preso_il, note, creato_il, modificato_il';
+const COL_V = 'id, lista, persona_id, testo, quantita, prezzo, preso, preso_il, note, negozio, creato_il, modificato_il';
 export async function caricaListe(db) {
   const [persone, voci] = await Promise.all([
     db.from('regali_persone').select(COL_P).is('archiviato_il', null).order('ordine').order('nome').then(esito),
@@ -103,4 +104,43 @@ export async function listeHome(db) {
   const r = await db.from('liste_voci').select('id', { count: 'exact', head: true }).is('archiviato_il', null).eq('lista', 'spesa').eq('preso', false);
   if (r.error) throw new Error(r.error.message);
   return { daPrendere: r.count || 0 };
+}
+
+/* ---------- SPESA-REGALI fase 2: Da smistare e idee lette da foto ---------- */
+// Le idee regalo senza persona («Da smistare»), nell'ordine in cui sono arrivate.
+export const daSmistare = (voci = []) => voci.filter((v) => v.lista === 'regali' && !v.persona_id);
+export const DA_SMISTARE = { id: null, nome: 'Da smistare', smistare: true };
+
+// La risposta dello script → righe pulite { testo, prezzo, quantita, negozio, scelta } (senza doppioni).
+export function pulisciLette(voci = []) {
+  const viste = new Set();
+  const out = [];
+  for (const v of Array.isArray(voci) ? voci : []) {
+    const testo = pulito(v?.nome ?? v?.testo).slice(0, 200);
+    if (!testo) continue;
+    const chiave = testo.toLowerCase();
+    if (viste.has(chiave)) continue;
+    viste.add(chiave);
+    const q = Number(v?.quantita);
+    out.push({ testo, prezzo: prezzo(v?.prezzo), quantita: Number.isInteger(q) && q > 1 ? String(q) : null, negozio: pulito(v?.negozio).slice(0, 80) || null, scelta: v?.spuntato !== false });
+  }
+  return out;
+}
+
+// Manda le foto allo script (Claude, o Gemini di riserva) e riceve gli articoli letti. Solo foto scelte da Luca
+// in questa schermata; lo script risponde solo con nomi, prezzi e negozio degli articoli.
+export const MAX_FOTO = 12;
+export async function leggiRegaliDaFoto({ token, url, immagini }, fetchImpl = fetch) {
+  if (!token) throw new Error('Sessione scaduta: esci e rientra.');
+  const foto = (immagini || []).slice(0, MAX_FOTO);
+  if (!foto.length) throw new Error('Scegli almeno una foto');
+  const res = await fetchImpl(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ token, azione: 'regali_da_foto', immagini: foto.map((f) => ({ mime: f.mime, dati: f.dati })) }),
+  });
+  let r;
+  try { r = await res.json(); } catch { throw new Error('Lettura delle foto non riuscita: riprova.'); }
+  if (!r.ok) throw new Error(r.errore === 'File mancante' ? 'Lo script dell\'archivio va aggiornato per leggere le foto.' : (r.errore || 'Lettura delle foto non riuscita'));
+  return pulisciLette(r.voci);
 }
