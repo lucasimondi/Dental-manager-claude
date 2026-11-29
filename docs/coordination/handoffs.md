@@ -5175,3 +5175,4 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2054/2054 PASS; build + build:personal PASS; node --check Code.gs PASS; visual personal-liste PASS (Pixel 7 light/dark, desktop: casella → ordinato with date, scheda prezzo 20,50 × 2 = 41 €, titolo, link, Arrivato, totals 136 €, delete → Annulla restores, delete again → exactly one DELETE with lista=eq.regali after 6 s, Da foto → thumbnail cropped and titolo saved, Da smistare total).
 - DB: migration not applied. Script: not published.
 - Next action: PO "Vai" → apply migration, write the 32 thumbnails; publish script v39 (online v38 + this block); "Mergia".
+- Addendum SPESA-REGALI fase 3: PO "Vai e mergia" → migration applied; script v39 published (online v38 + updated block, node --check PASS); 32 thumbnails not written (see current-task); merge of PR #365 after green checks.

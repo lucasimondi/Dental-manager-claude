@@ -8,9 +8,9 @@
   - Scheda (bottom sheet on the phone): foto (Aggiungi/Cambia foto, Fotocamera; 320 px JPEG), stato Idea / Ordinato / Arrivato / Regalato with dates, Nome, Titolo completo, Per chi, Prezzo, Quantità, Negozio, Link (Apri), Note, Elimina, Fatto.
   - Da foto: the script now also returns titolo completo and the product photo box; the app crops the thumbnail from the screenshot.
   - «Modifica» of a folder now only renames/archives the folder (row edits are in the scheda).
-- DB: migration `20261129120000_regali_scheda.sql` (columns stato, titolo, link, foto, ordinato_il, arrivato_il; additive). NOT APPLIED: needs the PO's "Vai".
-- DATA PLANNED after "Vai": thumbnails of the 32 screenshot gifts cropped by Claude from the PO's screenshots (data URLs ≤ 31 KB) written to `foto`.
-- SCRIPT: `regaliDaFoto_` extended (titolo, immagine, riquadro); to publish as v39 = online v38 + this change (clasp still authorized in the container).
+- DB: migration `20261129120000_regali_scheda.sql` (columns stato, titolo, link, foto, ordinato_il, arrivato_il; additive). APPLIED after the PO's "Vai e mergia".
+- DATA: thumbnails of the 32 screenshot gifts NOT written: the only write channel (Supabase MCP SQL) would need ~45–80 KB of base64 retyped in the call; not done. The PO can add photos from the scheda or re-import the screenshots with «Da foto» (now crops photos and saves the full title).
+- SCRIPT: `regaliDaFoto_` extended (titolo, immagine, riquadro); PUBLISHED as v39 = online v38 (checked equal before push) + this block, deployment AKfycbzQf7…UDw 38 → 39. Online and master `Code.gs` still differ outside this block (fase 3b only online, SCAN-GOOGLE-OFFICE only in master): reconciliation pending.
 - VALIDATION: see the latest handoff. NOT VERIFIED: real phone, real model boxes. ROLLBACK: revert the PR; columns can stay; script redeploy v38.
 
 # Current task — SPESA-REGALI fase 2 (2026-11-29)
