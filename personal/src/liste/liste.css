@@ -79,3 +79,31 @@
 .pp-li-persona-modifica label { font-size: 13px; color: var(--pp-grigio); }
 .pp-li-persona-modifica input { min-height: 44px; border-radius: 10px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-inchiostro); padding: 0 12px; font-size: 16px; }
 .pp-li-persona-modifica .pp-bottone { justify-self: start; min-height: 42px; }
+
+/* SPESA-REGALI fase 2: Da foto / Fotocamera, Da smistare, articoli letti dalle foto */
+.pp-li-foto { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pp-li-foto-bottone { position: relative; display: inline-flex; align-items: center; min-height: 42px; cursor: pointer; }
+.pp-li-foto .pp-li-nota { flex: 1 1 180px; }
+.pp-li-leggo { margin: 0; padding: 12px; border-radius: 10px; background: var(--li-sel); color: var(--pp-inchiostro); font-size: 14px; }
+.pp-li-a-chi { min-height: 40px; max-width: 100%; border-radius: 8px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-inchiostro); padding: 0 8px; font: inherit; font-size: 14px; }
+.pp-li-iniziale-smistare { background: #8A8A8A; }
+.pp-li-riga-modifica { flex-wrap: wrap; }
+.pp-li-intestazione-smistare, .pp-li-smista { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(96px, 128px) auto; gap: 8px; align-items: center; padding: 0 10px; }
+.pp-li-intestazione-smistare { min-height: 34px; font-size: 12px; color: var(--pp-grigio); border-bottom: 1px solid var(--pp-linea); }
+.pp-li-smista { min-height: 56px; border-bottom: 1px solid var(--pp-linea); }
+.pp-li-smista .pp-li-a-chi { width: 100%; }
+@media (max-width: 420px) {
+  .pp-li-intestazione-smistare { display: none; }
+  .pp-li-smista { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 10px; }
+  .pp-li-smista .pp-li-a-chi { grid-column: 1; }
+}
+.pp-li-lette { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--pp-superficie); border: 1px solid var(--li-sel-bordo); box-shadow: var(--pp-ombra); }
+.pp-li-lette-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pp-li-lette-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.pp-li-lette-lista li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--pp-linea); }
+.pp-li-lette-lista li.spento { opacity: .55; }
+.pp-li-lette-scelta { flex: 1 1 200px; display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+.pp-li-lette-scelta input { flex: none; width: 22px; height: 22px; accent-color: var(--li-rosso); }
+.pp-li-lette-scelta > span { display: grid; min-width: 0; }
+.pp-li-lette-scelta strong { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.pp-li-lette-scelta > span > span { font-size: 12.5px; color: var(--pp-grigio); }

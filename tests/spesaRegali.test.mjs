@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   campiPersona, campiVoce, coloreNuovo, COLORI, euro, iniziale, nomeCartella, ordinaPersone, ordinaSpesa, prezzo, riepilogoPersona, statoVoce, testoConta,
-  testoSpesa, togliSpuntati,
+  testoSpesa, togliSpuntati, daSmistare, pulisciLette, leggiRegaliDaFoto,
 } from '../personal/src/lib/liste.js';
 import { appCosaDaIndirizzo, indirizzoAppCosa } from '../personal/src/lib/appCose.js';
 import { AGGIUNTE } from '../personal/src/lib/barra.js';
@@ -66,7 +66,7 @@ test('prezzo scritto in italiano o con l’euro', () => {
 
 test('campi: testo pulito, regalo senza persona rifiutato, spesa senza persona', () => {
   assert.deepEqual(campiVoce({ lista: 'spesa', testo: '  latte   intero ', persona_id: 'x' }), { lista: 'spesa', testo: 'latte intero', persona_id: null });
-  assert.throws(() => campiVoce({ lista: 'regali', testo: 'Libro' }), /persona/);
+  assert.deepEqual(campiVoce({ lista: 'regali', testo: 'Libro', negozio: ' Amazon ' }), { lista: 'regali', testo: 'Libro', negozio: 'Amazon' }); // fase 2: Da smistare
   assert.throws(() => campiVoce({ lista: 'spesa', testo: '   ' }), /Scrivi/);
   assert.throws(() => campiVoce({ lista: 'altro', testo: 'x' }), /Lista/);
   assert.deepEqual(campiVoce({ prezzo: '20,00', preso: 1 }), { prezzo: 20, preso: true });
@@ -110,4 +110,52 @@ test('app: in Start, Home del telefono, finestra e app a sé /poliedron/liste/',
   assert.equal(indirizzoAppCosa('liste', { hostname: 'personal.poliedrasoft.it' }), '/liste/');
   const app = readFileSync('personal/src/liste/AppListe.jsx', 'utf8') + readFileSync('personal/src/lib/liste.js', 'utf8');
   assert.doesNotMatch(app, /\.delete\(/);
+});
+
+test('fase 2: Da smistare = idee regalo senza persona', () => {
+  const v = [...VOCI, { id: 9, lista: 'regali', persona_id: null, testo: 'Kindle' }, { id: 10, lista: 'spesa', persona_id: null, testo: 'Pane' }];
+  assert.deepEqual(daSmistare(v).map((x) => x.id), [9]);
+});
+
+test('fase 2: articoli letti dalle foto puliti, senza doppioni, prezzo e quantità', () => {
+  const r = pulisciLette([
+    { nome: '  Kindle  16 GB ', prezzo: 124.99, quantita: 1, negozio: 'Amazon', spuntato: true },
+    { nome: 'kindle 16 gb', prezzo: 124.99 },
+    { nome: 'Echo Show 5', prezzo: '64,99', quantita: 2, spuntato: false },
+    { nome: '', prezzo: 3 },
+  ]);
+  assert.deepEqual(r, [
+    { testo: 'Kindle 16 GB', prezzo: 124.99, quantita: null, negozio: 'Amazon', scelta: true },
+    { testo: 'Echo Show 5', prezzo: 64.99, quantita: '2', negozio: null, scelta: false },
+  ]);
+  assert.deepEqual(pulisciLette(null), []);
+});
+
+test('fase 2: le foto vanno allo script con l’azione regali_da_foto; script vecchio → messaggio chiaro', async () => {
+  let inviato;
+  const ok = async (url, o) => { inviato = { url, body: JSON.parse(o.body) }; return { json: async () => ({ ok: true, voci: [{ nome: 'Lampada', prezzo: 22.89 }] }) }; };
+  const r = await leggiRegaliDaFoto({ token: 't', url: 'https://script', immagini: [{ mime: 'image/jpeg', dati: 'AAA', nome: 'x' }] }, ok);
+  assert.equal(inviato.body.azione, 'regali_da_foto');
+  assert.deepEqual(inviato.body.immagini, [{ mime: 'image/jpeg', dati: 'AAA' }]);
+  assert.equal(r[0].testo, 'Lampada');
+  const vecchio = async () => ({ json: async () => ({ ok: false, errore: 'File mancante' }) });
+  await assert.rejects(leggiRegaliDaFoto({ token: 't', url: 'u', immagini: [{ mime: 'image/jpeg', dati: 'A' }] }, vecchio), /va aggiornato/);
+  await assert.rejects(leggiRegaliDaFoto({ token: '', url: 'u', immagini: [] }), /Sessione/);
+});
+
+test('fase 2: migrazione allarga solo il vincolo (spesa mai con persona), nessun dato toccato', () => {
+  const sql = readFileSync('supabase/archivio/migrations/20261129100000_regali_da_smistare.sql', 'utf8');
+  const codice = sql.split('\n').filter((r) => !r.trim().startsWith('--')).join('\n');
+  assert.match(codice, /check \(lista = 'regali' or persona_id is null\)/);
+  assert.match(codice, /add column if not exists negozio/);
+  assert.doesNotMatch(codice, /\b(drop table|drop column|delete from|insert into|update liste_voci)\b/i);
+});
+
+test('fase 2: lo script legge le foto solo nell’azione regali_da_foto, senza Drive né archivio', () => {
+  const gs = readFileSync('poliedron/archivio/Code.gs', 'utf8');
+  assert.match(gs, /if \(req\.azione === 'regali_da_foto'\) return rispostaJson_\(regaliDaFoto_\(req\)\);/);
+  const fn = gs.slice(gs.indexOf('function regaliDaFoto_('));
+  const corpo = fn.slice(0, fn.indexOf('\n}\n'));
+  assert.doesNotMatch(corpo, /DriveApp|registra_documento|sb_\(/);
+  assert.match(corpo, /REGALI_FOTO_MAX/);
 });

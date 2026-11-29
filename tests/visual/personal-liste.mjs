@@ -41,6 +41,14 @@ try {
     await page.route('**/*', async (route) => {
       const req = route.request(), u = new URL(req.url());
       if (u.hostname === '127.0.0.1') return route.continue();
+      if (u.hostname === 'script.google.com') {
+        const b = JSON.parse(req.postData() || '{}'); scritture.push({ metodo: 'SCRIPT', azione: b.azione, n: b.immagini?.length });
+        return route.fulfill({ json: { ok: true, voci: [
+          { nome: 'Kindle 16 GB', prezzo: 124.99, quantita: 1, negozio: 'Amazon', spuntato: true },
+          { nome: 'Lampada logo Stranger Things', prezzo: 22.89, quantita: 1, negozio: 'Amazon', spuntato: true },
+          { nome: 'Echo Show 5', prezzo: 64.99, quantita: 2, negozio: 'Amazon', spuntato: false },
+        ] } });
+      }
       if (!u.hostname.endsWith('supabase.co')) return route.fulfill({ json: [] });
       const t = u.pathname.split('/').pop(), m = req.method();
       const body = req.postData() ? JSON.parse(req.postData()) : null;
@@ -124,6 +132,28 @@ try {
     assert.match(await page.locator('.pp-li-percorso').textContent(), /Mamma/);
     assert.ok(scritture.some((s) => s.metodo === 'POST' && s.tabella === 'regali_persone' && s.body.nome === 'Mamma' && s.body.io === false));
     await page.screenshot({ path: `${out}/${nome}-regali-nuova.png`, fullPage: true });
+
+    // Fase 2: Da foto → articoli letti → a chi darli → Da smistare
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.locator('.pp-li-foto input[multiple]').setInputFiles([{ name: 'carrello.png', mimeType: 'image/png', buffer: png }]);
+    await page.locator('.pp-li-lette').waitFor();
+    assert.ok(scritture.some((s) => s.metodo === 'SCRIPT' && s.azione === 'regali_da_foto' && s.n === 1));
+    assert.match(await page.locator('.pp-li-lette-testa').textContent(), /Trovati 3 articoli/);
+    assert.equal(await page.getByRole('button', { name: /Aggiungi 2 idee/ }).count(), 1); // Echo non spuntato nel carrello
+    await page.getByLabel('A chi dare Lampada logo Stranger Things').selectOption({ label: 'Martina' });
+    await page.screenshot({ path: `${out}/${nome}-lette.png`, fullPage: true });
+    await page.getByRole('button', { name: /Aggiungi 2 idee/ }).click();
+    await page.locator('.pp-li-smista').first().waitFor();
+    assert.ok(scritture.some((s) => s.metodo === 'POST' && s.body.testo === 'Lampada logo Stranger Things' && s.body.persona_id === 'pm' && s.body.negozio === 'Amazon'));
+    assert.ok(scritture.some((s) => s.metodo === 'POST' && s.body.testo === 'Kindle 16 GB' && s.body.persona_id === null && s.body.prezzo === 124.99));
+    assert.match(await page.locator('.pp-li-percorso').textContent(), /Da smistare/);
+    assert.deepEqual(await page.locator('.pp-li-smista .pp-li-idea-nome').allTextContents(), ['Kindle 16 GB']);
+    await page.screenshot({ path: `${out}/${nome}-smistare.png`, fullPage: true });
+    await page.getByLabel('A chi dare Kindle 16 GB').selectOption({ label: 'Giulia' });
+    await page.waitForTimeout(200);
+    assert.ok(scritture.some((s) => s.metodo === 'PATCH' && s.body.persona_id === 'pg'));
+    assert.equal(await page.locator('.pp-li-smista').count(), 0);
+    assert.deepEqual(await page.locator('.pp-li-cartella strong').allTextContents(), ['Giulia', 'Martina', 'Mamma', 'Io', 'Nuova persona']);
 
     assert.ok(!scritture.some((s) => s.metodo === 'DELETE'), 'mai cancellazioni');
     const largo = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
