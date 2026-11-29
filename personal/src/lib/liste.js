@@ -119,7 +119,8 @@ const adesso = () => new Date().toISOString();
 // poliedron/archivio/CLAUDE.md; Claude non lo fa mai di sua iniziativa.
 export async function eliminaRegalo(db, id) {
   if (!id) throw new Error('Regalo mancante');
-  return esito(await db.from('liste_voci').delete().eq('id', id).eq('lista', 'regali').select('id').single());
+  // Senza .single(): se la riga non c'è più (già eliminata) non è un errore.
+  return esito(await db.from('liste_voci').delete().eq('id', id).eq('lista', 'regali').select('id'));
 }
 export const togliVoce = async (db, id) => esito(await db.from('liste_voci').update({ archiviato_il: adesso() }).eq('id', id).select('id').single());
 // «Togli spuntati»: archivia le cose della spesa già nel carrello (gli id passati, per non toccare altro).
@@ -179,4 +180,37 @@ export async function leggiRegaliDaFoto({ token, url, immagini }, fetchImpl = fe
   try { r = await res.json(); } catch { throw new Error('Lettura delle foto non riuscita: riprova.'); }
   if (!r.ok) throw new Error(r.errore === 'File mancante' ? 'Lo script dell\'archivio va aggiornato per leggere le foto.' : (r.errore || 'Lettura delle foto non riuscita'));
   return pulisciLette(r.voci);
+}
+
+/* ---------- SPESA-REGALI fase 3b: rileggere un carrello già inserito aggiorna, non duplica ---------- */
+const VUOTE = new Set(['di', 'da', 'del', 'della', 'per', 'con', 'e', 'il', 'la', 'le', 'lo', 'gli', 'un', 'una', 'in', 'a', 'the', 'set', 'x']);
+const parole = (t) => new Set(String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !VUOTE.has(w)));
+export function somiglianza(a, b) {
+  const x = parole(a), y = parole(b);
+  if (!x.size || !y.size) return 0;
+  let comuni = 0; for (const w of x) if (y.has(w)) comuni += 1;
+  return comuni / Math.min(x.size, y.size);
+}
+// Per ogni articolo letto, il regalo già presente più simile (≥ 0,6 delle parole del nome più corto), senza doppioni.
+export function abbina(lette = [], regali = []) {
+  const presi = new Set();
+  return lette.map((x) => {
+    let meglio = null, punti = 0;
+    for (const v of regali) {
+      if (presi.has(v.id)) continue;
+      const p = Math.max(somiglianza(x.testo, v.testo), v.titolo ? somiglianza(x.testo, v.titolo) : 0);
+      if (p > punti) { punti = p; meglio = v; }
+    }
+    if (meglio && punti >= 0.6) { presi.add(meglio.id); return { ...x, aggiorna: meglio.id, aggiornaId: meglio.id, aggiornaNome: meglio.testo }; }
+    return { ...x, aggiorna: null };
+  });
+}
+// Cosa scrivere su un regalo esistente da un articolo riletto: solo i campi vuoti (foto, titolo, prezzo, negozio).
+export function patchDaLetta(v, x, foto) {
+  const out = {};
+  if (foto && !v.foto) out.foto = foto;
+  if (x.titolo && !v.titolo) out.titolo = x.titolo;
+  if (x.prezzo !== null && x.prezzo !== undefined && (v.prezzo === null || v.prezzo === undefined)) out.prezzo = x.prezzo;
+  if (x.negozio && !v.negozio) out.negozio = x.negozio;
+  return out;
 }

@@ -164,3 +164,5 @@ button.pp-li-casella { padding: 0; cursor: pointer; width: 26px; height: 26px; }
 .pp-li-link .pp-bottone { display: inline-flex; align-items: center; text-decoration: none; }
 .pp-li-elimina { color: var(--pp-rosso); }
 .pp-li-scheda .pp-li-azioni { justify-content: space-between; }
+.pp-li-lette-aggiorna { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--pp-grigio); padding-left: 32px; cursor: pointer; }
+.pp-li-lette-aggiorna input { width: 20px; height: 20px; accent-color: #0F6CBD; }
