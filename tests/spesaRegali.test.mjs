@@ -216,3 +216,25 @@ test('fase 3b: rileggere un carrello già inserito aggiorna i regali presenti (s
   assert.deepEqual(patchDaLetta(regali[0], { titolo: 'Kindle completo', prezzo: 124.99, negozio: 'Amazon' }, 'data:image/jpeg;base64,Y'), { foto: 'data:image/jpeg;base64,Y', titolo: 'Kindle completo', prezzo: 124.99, negozio: 'Amazon' });
   assert.deepEqual(patchDaLetta(regali[1], {}, 'data:image/jpeg;base64,Z'), {}); // la foto già presente non si tocca
 });
+
+test('etichette: pulite, filtro e totali per etichetta (un regalo con due etichette conta in entrambe)', async () => {
+  const { pulisciEtichette, filtraEtichetta, totaliPerEtichetta, alternaEtichetta, etichetteDisponibili, SENZA_ETICHETTA } = await import('../personal/src/lib/liste.js');
+  assert.deepEqual(pulisciEtichette([' natale', 'Natale', 'compleanno', '']), ['Natale', 'Compleanno']);
+  assert.deepEqual(campiVoce({ etichette: ['natale'] }), { etichette: ['Natale'] });
+  const v = [{ id: 1, prezzo: 10, etichette: ['Natale'] }, { id: 2, prezzo: 5, quantita: '2', etichette: ['Natale', 'Compleanno'] }, { id: 3, prezzo: 3 }];
+  assert.deepEqual(filtraEtichetta(v, 'natale').map((x) => x.id), [1, 2]);
+  assert.deepEqual(filtraEtichetta(v, SENZA_ETICHETTA).map((x) => x.id), [3]);
+  assert.equal(filtraEtichetta(v, null).length, 3);
+  const t = Object.fromEntries(totaliPerEtichetta(v).map((x) => [x.etichetta, x.totale]));
+  assert.deepEqual(t, { Natale: 20, Compleanno: 10, Altro: 0, [SENZA_ETICHETTA]: 3 });
+  assert.deepEqual(alternaEtichetta(['Natale'], 'natale'), []);
+  assert.deepEqual(alternaEtichetta(['Natale'], 'Festa mamma'), ['Natale', 'Festa mamma']);
+  assert.deepEqual(etichetteDisponibili([{ etichette: ['Zio'] }, { etichette: ['Anniversario'] }]), ['Natale', 'Compleanno', 'Altro', 'Anniversario', 'Zio']);
+});
+
+test('etichette: migrazione solo aggiunta', () => {
+  const sql = readFileSync('supabase/archivio/migrations/20261129140000_regali_etichette.sql', 'utf8');
+  const codice = sql.split('\n').filter((r) => !r.trim().startsWith('--')).join('\n');
+  assert.match(codice, /add column if not exists etichette text\[\] not null default '\{\}'/);
+  assert.doesNotMatch(codice, /\b(drop|delete from|insert into|update)\b/i);
+});

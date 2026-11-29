@@ -166,3 +166,15 @@ button.pp-li-casella { padding: 0; cursor: pointer; width: 26px; height: 26px; }
 .pp-li-scheda .pp-li-azioni { justify-content: space-between; }
 .pp-li-lette-aggiorna { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--pp-grigio); padding-left: 32px; cursor: pointer; }
 .pp-li-lette-aggiorna input { width: 20px; height: 20px; accent-color: #0F6CBD; }
+
+/* SPESA-REGALI etichette: filtro con i totali, etichette nella scheda */
+.pp-li-filtro { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.pp-li-filtro::-webkit-scrollbar { display: none; }
+.pp-li-filtro button { flex: none; display: grid; justify-items: center; gap: 1px; min-height: 48px; padding: 4px 14px; border-radius: 12px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-inchiostro); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.pp-li-filtro button small { font-size: 11.5px; font-weight: 500; color: var(--pp-grigio); }
+.pp-li-filtro button[aria-pressed="true"] { background: var(--li-rosso); border-color: var(--li-rosso); color: #fff; }
+.pp-li-filtro button[aria-pressed="true"] small { color: rgba(255,255,255,.85); }
+.pp-li-etichette { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.pp-li-etichette button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-inchiostro); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.pp-li-etichette button[aria-pressed="true"] { background: var(--li-rosso); border-color: var(--li-rosso); color: #fff; }
+.pp-li-etichetta-nuova input { width: 120px; min-height: 36px; box-sizing: border-box; border-radius: 999px; border: 1px dashed var(--pp-grigio); background: none; color: var(--pp-inchiostro); padding: 0 12px; font: inherit; font-size: 16px; }

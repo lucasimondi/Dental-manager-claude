@@ -5184,3 +5184,9 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2055/2055; build:personal PASS; visual personal-liste PASS (without the fix: 2350 DELETEs).
 - Next action: PO "Mergia"; then the PO re-reads the 12 screenshots with «Da foto» to fill photos and full titles of the existing gifts.
 - Addendum SPESA-REGALI foto (2026-11-29): PO "Cerca di aggiungere tu tutte le foto se non ci sono le prendi su rete" → "Ok carica le foto con lo script" → "Fallo non automatico piuttosto". A temporary file FotoRegali.js (the 32 thumbnails cropped from the PO's screenshots, 240 px; Wikimedia Commons search for gifts still without a photo) was pushed with clasp to the Apps Script project (HEAD only; web app deployment stays v39) with a one-shot call at the start of `elabora`. It ran once in the next automatic run before the PO's last message: 31 screenshot photos written (+1 written earlier) = 32 of 34 gifts with a photo; the Commons search found nothing for «Walkman» and «Neon stranger» (still without photo; «Gabbia coniglio» no longer in the list). Then the hook and FotoRegali.js were removed: project = v39 content again (checked with clasp pull; only a trailing newline added to force the push). Never in the repo. Property FOTO_REGALI_FATTO left set (harmless).
+
+## Handoff — SPESA-REGALI etichette (2026-11-29)
+- Task: labels on gifts with totals per label. Previous agent: Claude Code (same). Branch `ccr-9186042b-pbg5v6` from master b2063b9.
+- Files: `personal/src/liste/{AppListe.jsx,liste.css}`, `personal/src/lib/liste.js`, migration `supabase/archivio/migrations/20261129140000_regali_etichette.sql`, `tests/spesaRegali.test.mjs`, `tests/archivioPersonale.test.mjs`, `tests/visual/personal-liste.mjs`, docs.
+- Tests: npm test 2057/2057; build:personal PASS; visual personal-liste PASS.
+- Next action: PO "Vai" → apply migration (optionally label the existing gifts «Natale» if the PO says so) → "Mergia".

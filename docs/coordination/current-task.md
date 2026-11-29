@@ -1,3 +1,11 @@
+# Current task — SPESA-REGALI etichette (2026-11-29)
+- OWNER Claude Code; branch `ccr-9186042b-pbg5v6` (from master b2063b9 = PR #366 merged).
+- REQUEST PO 2026-11-29 (verbatim): "Mettimi anche possibilità di dare etichette tipo natale compleanno altro e mi deve calcolare i totali in base a cosa scelgo per etichetta".
+- DONE (Regali): column `etichette text[]` (max 6, 30 chars, capitalised, no duplicates); filter bar above the folders «Tutti · Natale · Compleanno · Altro · <custom> · Senza etichetta», each with its total (prezzo × quantità; a gift with two labels counts in both; Io's wish list excluded). The chosen filter applies to folders, rows, «Totale» of the folder, Da smistare and the bottom total («Regali · Natale»). Scheda: label chips to toggle + «+ etichetta» to write a new one. New ideas and gifts read from photos take the active filter's label. Row subline shows the labels.
+- DB: migration `20261129140000_regali_etichette.sql` (additive). NOT APPLIED: needs the PO's "Vai" BEFORE the merge (the app selects the new column).
+- VALIDATION: npm test 2057/2057 PASS; build:personal PASS; visual personal-liste PASS (filter Natale → 2 rows, total 95 €; Kindle → Compleanno + «Festa della mamma»; Compleanno chip 204,99 €; new idea under Natale gets ["Natale"]).
+- NOT VERIFIED: real phone. ROLLBACK: revert the PR; the column can stay.
+
 # Current task — SPESA-REGALI fix sfarfallio + foto da carrello riletto (2026-11-29)
 - OWNER Claude Code; branch `ccr-9186042b-pbg5v6` (from master b2d6388 = PR #365 merged).
 - REQUEST PO 2026-11-29 (verbatim, with a phone screenshot): "C'è uno sfarfallio da quando ho cercato di eliminare un prodotto, inoltre metti anche foto in elenco come anteprima".
