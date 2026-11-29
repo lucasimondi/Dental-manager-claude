@@ -61,6 +61,7 @@ test('lo schema di Cowork è la base, seguito dalla migrazione di sicurezza', ()
     '20261128130000_banche_da_fare.sql',
     '20261129100000_regali_da_smistare.sql',
     '20261129120000_regali_scheda.sql',
+    '20261129140000_regali_etichette.sql',
   ]);
 });
 

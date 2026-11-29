@@ -20,9 +20,9 @@ const iniziali = () => ({
     { id: 's2', lista: 'spesa', persona_id: null, testo: 'Insalata', preso: true, creato_il: quando(2) },
     { id: 's3', lista: 'spesa', persona_id: null, testo: 'Latte', quantita: '2 l', preso: false, creato_il: quando(3) },
     { id: 's4', lista: 'spesa', persona_id: null, testo: 'Pane', preso: false, creato_il: quando(4) },
-    { id: 'r1', lista: 'regali', persona_id: 'pg', testo: 'Sciarpa di lana', prezzo: '35.00', preso: false, creato_il: quando(5) },
-    { id: 'r2', lista: 'regali', persona_id: 'pg', testo: 'Profumo', prezzo: '60.00', preso: true, creato_il: quando(6) },
-    { id: 'r3', lista: 'regali', persona_id: 'pm', testo: 'Cuffie wireless', prezzo: '80.00', preso: false, creato_il: quando(7) },
+    { id: 'r1', lista: 'regali', persona_id: 'pg', testo: 'Sciarpa di lana', prezzo: '35.00', preso: false, creato_il: quando(5), etichette: ['Natale'] },
+    { id: 'r2', lista: 'regali', persona_id: 'pg', testo: 'Profumo', prezzo: '60.00', preso: true, creato_il: quando(6), etichette: ['Natale'] },
+    { id: 'r3', lista: 'regali', persona_id: 'pm', testo: 'Cuffie wireless', prezzo: '80.00', preso: false, creato_il: quando(7), etichette: ['Compleanno'] },
     { id: 'r4', lista: 'regali', persona_id: 'pi', testo: 'Zaino da viaggio', prezzo: null, preso: false, creato_il: quando(8) },
   ],
 });
@@ -192,6 +192,31 @@ try {
     assert.ok(scritture.some((s) => s.metodo === 'PATCH' && s.body.persona_id === 'pg'));
     assert.equal(await page.locator('.pp-li-smista-chi').count(), 0);
     assert.deepEqual(await page.locator('.pp-li-cartella strong').allTextContents(), ['Giulia', 'Martina', 'Mamma', 'Io', 'Nuova persona']);
+
+    // Etichette: filtro con i totali, etichetta nella scheda
+    const filtro = page.getByRole('group', { name: 'Filtra per etichetta' });
+    assert.match(await filtro.getByRole('button', { name: /Natale/ }).textContent(), /95/);
+    await page.locator('.pp-li-cartella', { hasText: 'Giulia' }).click();
+    await filtro.getByRole('button', { name: /Natale/ }).click();
+    assert.equal(await page.locator('.pp-li-idea-titolo').count(), 2); // Sciarpa e Profumo, non il Kindle
+    assert.match(await page.locator('.pp-li-totale').textContent(), /95/);
+    assert.match(await page.locator('.pp-li-totale-tutti').textContent(), /Regali · Natale/);
+    await page.screenshot({ path: `${out}/${nome}-etichette.png`, fullPage: true });
+    await filtro.getByRole('button', { name: /^Tutti/ }).click();
+    await page.getByRole('button', { name: 'Scheda di Kindle 16 GB' }).click();
+    await page.getByRole('group', { name: 'Etichette' }).getByRole('button', { name: 'Compleanno' }).click();
+    await page.waitForTimeout(150);
+    assert.ok(scritture.some((s) => s.metodo === 'PATCH' && JSON.stringify(s.body.etichette) === '["Compleanno"]'));
+    await page.getByLabel('Nuova etichetta').fill('festa della mamma'); await page.getByLabel('Nuova etichetta').press('Enter');
+    await page.waitForTimeout(150);
+    assert.ok(scritture.some((s) => s.metodo === 'PATCH' && JSON.stringify(s.body.etichette) === '["Compleanno","Festa della mamma"]'));
+    await page.getByRole('dialog').getByRole('button', { name: 'Fatto' }).click();
+    assert.match(await filtro.getByRole('button', { name: /Compleanno/ }).textContent(), /204,99/); // Cuffie 80 + Kindle 124,99
+    // nuova idea con il filtro attivo prende l'etichetta
+    await filtro.getByRole('button', { name: /Natale/ }).click();
+    await page.getByLabel('Nuova idea regalo').fill('Guanti'); await page.getByLabel('Nuova idea regalo').press('Enter');
+    await page.waitForTimeout(150);
+    assert.ok(scritture.some((s) => s.metodo === 'POST' && s.body.testo === 'Guanti' && JSON.stringify(s.body.etichette) === '["Natale"]'));
 
     assert.equal(scritture.filter((s) => s.metodo === 'DELETE').length, 1, 'solo il regalo eliminato');
     const largo = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

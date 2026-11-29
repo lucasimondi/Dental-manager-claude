@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { archivioDb } from '../lib/supabasePersonal.js';
 import {
-  archiviaPersona, caricaListe, daSmistare, leggiRegaliDaFoto, MAX_FOTO, eliminaRegalo, totali, importo, quanti, STATI, statoDi, cambioStato, abbina, patchDaLetta, coloreNuovo, COLORE_IO, creaPersona, creaVoce, euro, iniziale, nomeCartella, ordinaPersone, ordinaSpesa, prezzo,
+  archiviaPersona, caricaListe, daSmistare, leggiRegaliDaFoto, MAX_FOTO, eliminaRegalo, totali, importo, quanti, STATI, statoDi, cambioStato, abbina, patchDaLetta, filtraEtichetta, totaliPerEtichetta, etichetteDisponibili, alternaEtichetta, etichetta as nomeEtichetta, SENZA_ETICHETTA, coloreNuovo, COLORE_IO, creaPersona, creaVoce, euro, iniziale, nomeCartella, ordinaPersone, ordinaSpesa, prezzo,
   riepilogoPersona, salvaPersona, salvaVoce, statoVoce, testoConta, testoSpesa, togliSpuntati, togliVoce,
 } from '../lib/liste.js';
 import { Conferma, Vuoto, tokenSessione } from '../ui.jsx';
@@ -192,6 +192,11 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
   const [archivia, setArchivia] = useState(false);
   const haIo = persone.some((p) => p.io);
   const [lette, setLette] = useState(null); // null = niente; { leggo: n } mentre legge; [] righe da scegliere
+  // Etichette (Natale, Compleanno, Altro…): il filtro scelto vale per cartelle, righe e totali.
+  const [filtro, setFiltro] = useState(null);
+  const tutti = voci;
+  voci = filtraEtichetta(tutti, filtro); // eslint-disable-line no-param-reassign
+  const etichetteNuove = filtro && filtro !== SENZA_ETICHETTA ? [filtro] : [];
   const sm = daSmistare(voci);
   const fotoLette = useRef([]); // le immagini lette, per ritagliare le miniature
   const [aperta, setAperta] = useState(null); // id del regalo con la scheda aperta
@@ -217,7 +222,7 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
     clearTimeout(x.timer); inAttesa.current = null; setAnnulla(null);
     metti((d) => ({ voci: [...d.voci, x.v] }));
   };
-  const regaloAperto = aperta ? voci.find((v) => v.id === aperta) : null;
+  const regaloAperto = aperta ? tutti.find((v) => v.id === aperta) : null;
 
   // «Da foto» / «Fotocamera»: le foto vanno allo script, tornano gli articoli e Luca sceglie a chi darli.
   const leggiFoto = async (files) => {
@@ -231,7 +236,7 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
       const righe = await leggiRegaliDaFoto({ token: await tokenSessione(), url: URL_CARICAMENTO, immagini });
       if (!righe.length) { ctx.mostra?.('Nessun articolo trovato nelle foto'); setLette(null); return; }
       // Un articolo già presente (stesso nome) si aggiorna invece di duplicarlo; gli altri si scelgono a chi (o Da smistare).
-      setLette(abbina(righe, voci).map((x, i) => ({ ...x, chiave: i, persona_id: null })));
+      setLette(abbina(righe, tutti).map((x, i) => ({ ...x, chiave: i, persona_id: null })));
     } catch (e) { ctx.mostra?.(e.message || 'Lettura non riuscita'); setLette(null); }
   };
   const salvaLette = () => ctx.esegui(async () => {
@@ -241,12 +246,12 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
       let foto = null;
       const src = x.immagine !== null && x.immagine !== undefined ? fotoLette.current[x.immagine] : null;
       if (src && x.riquadro) foto = await miniatura(src, x.riquadro).catch(() => null);
-      const esistente = x.aggiorna ? voci.find((v) => v.id === x.aggiorna) : null;
+      const esistente = x.aggiorna ? tutti.find((v) => v.id === x.aggiorna) : null;
       if (esistente) {
         const patch = patchDaLetta(esistente, x, foto);
         if (Object.keys(patch).length) cambiate.push(await salvaVoce(archivioDb, esistente.id, patch));
       } else {
-        nuove.push(await creaVoce(archivioDb, { lista: 'regali', persona_id: x.persona_id, testo: x.testo, titolo: x.titolo, prezzo: x.prezzo, quantita: x.quantita, negozio: x.negozio, foto }));
+        nuove.push(await creaVoce(archivioDb, { lista: 'regali', persona_id: x.persona_id, testo: x.testo, titolo: x.titolo, prezzo: x.prezzo, quantita: x.quantita, negozio: x.negozio, foto, etichette: etichetteNuove }));
       }
     }
     fotoLette.current = [];
@@ -262,7 +267,7 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
     metti((d) => ({ persone: [...d.persone, p] }));
     scegli(p.id); setNuovaPersona(null);
   });
-  const aggiungiIdea = () => { const t = idea.trim(); if (!t || !persona) return; setIdea(''); voce.nuova({ lista: 'regali', persona_id: persona.id, testo: t }); };
+  const aggiungiIdea = () => { const t = idea.trim(); if (!t || !persona) return; setIdea(''); voce.nuova({ lista: 'regali', persona_id: persona.id, testo: t, etichette: etichetteNuove }); };
   const rinomina = (nome) => { const n = nome.trim(); if (!n || n === persona.nome) return; ctx.esegui(async () => { const p = await salvaPersona(archivioDb, persona.id, { nome: n }); metti((d) => ({ persone: d.persone.map((x) => (x.id === p.id ? p : x)) })); }); };
   const archiviaOra = () => ctx.esegui(async () => {
     await archiviaPersona(archivioDb, persona.id);
@@ -286,6 +291,7 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
         </label>
         <span className="pp-li-nota">Screenshot del carrello o foto: leggo i regali e scegli a chi darli</span>
       </div>
+      <FiltroEtichette voci={tutti.filter((v) => !persone.some((p) => p.io && p.id === v.persona_id))} filtro={filtro} onFiltro={setFiltro} />
       {lette?.leggo && <p className="pp-li-leggo" role="status">Leggo {lette.leggo === 1 ? 'la foto' : `${lette.leggo} foto`}…</p>}
       {Array.isArray(lette) && <Lette righe={lette} setRighe={setLette} persone={persone} onSalva={salvaLette} onAnnulla={() => setLette(null)} />}
       <div className="pp-li-cartelle">
@@ -320,6 +326,7 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
         </form>
       )}
 
+      {smistare && !sm.length && <p className="pp-li-nota">Nessun regalo da smistare con l'etichetta «{filtro === SENZA_ETICHETTA ? 'Senza etichetta' : filtro}».</p>}
       {smistare
         ? <Smistare voci={sm} persone={persone} voce={voce} ctx={ctx} metti={metti} onApri={(v) => setAperta(v.id)} onElimina={elimina} />
         : !persona
@@ -351,14 +358,14 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
           )}
           <p className="pp-li-nota">Tocca un regalo per la sua scheda (foto, titolo completo, ordinato o arrivato, prezzo, link). La casella lo segna ordinato; il cestino lo elimina.</p>
         </>}
-      {voci.length > 0 && <TotaleRegali voci={voci} persone={persone} />}
+      {voci.length > 0 && <TotaleRegali voci={voci} persone={persone} filtro={filtro} />}
       {annulla && (
         <div className="pp-li-annulla" role="status">
           <span>Eliminato «{annulla.v.testo}»</span>
           <button type="button" onClick={ripristina}>Annulla</button>
         </div>
       )}
-      {regaloAperto && <Scheda v={regaloAperto} persone={persone} voce={voce} onElimina={() => elimina(regaloAperto)} onChiudi={() => setAperta(null)} ctx={ctx} />}
+      {regaloAperto && <Scheda v={regaloAperto} persone={persone} voce={voce} etichette={etichetteDisponibili(tutti)} onElimina={() => elimina(regaloAperto)} onChiudi={() => setAperta(null)} ctx={ctx} />}
     </section>
   );
 }
@@ -375,12 +382,28 @@ function RigaRegalo({ v, persona, onSpunta, onApri, onElimina, aChi = null }) {
         <Miniatura v={v} />
         <span className="pp-li-idea-testi">
           <span className="pp-li-idea-titolo">{v.testo}{quanti(v) > 1 ? ` ×${quanti(v)}` : ''}</span>
-          <span className={`pp-li-idea-sotto s-${stato}`}>{[statoVoce(v, persona), v.negozio].filter(Boolean).join(' · ')}</span>
+          <span className={`pp-li-idea-sotto s-${stato}`}>{[statoVoce(v, persona), ...(v.etichette || []), v.negozio].filter(Boolean).join(' · ')}</span>
         </span>
       </button>
       <span className="pp-li-prezzo">{prezzoTesto(v)}</span>
       {aChi}
       <button type="button" className="pp-li-cestino" onClick={onElimina} aria-label={`Elimina ${v.testo}`}><Cestino /></button>
+    </div>
+  );
+}
+
+/* ---------- Filtro per etichetta con il totale di ognuna ---------- */
+function FiltroEtichette({ voci, filtro, onFiltro }) {
+  const per = totaliPerEtichetta(voci);
+  const tot = totali(voci);
+  return (
+    <div className="pp-li-filtro" role="group" aria-label="Filtra per etichetta">
+      <button type="button" aria-pressed={!filtro} onClick={() => onFiltro(null)}><span>Tutti</span><small>{euro(tot.totale)}</small></button>
+      {per.map((x) => (
+        <button key={x.etichetta} type="button" aria-pressed={filtro === x.etichetta} onClick={() => onFiltro(filtro === x.etichetta ? null : x.etichetta)}>
+          <span>{x.etichetta === SENZA_ETICHETTA ? 'Senza etichetta' : x.etichetta}</span><small>{x.n ? euro(x.totale) : '—'}</small>
+        </button>
+      ))}
     </div>
   );
 }
@@ -397,14 +420,15 @@ function Totale({ voci, io = false, etichetta = 'Totale' }) {
     </div>
   );
 }
-function TotaleRegali({ voci, persone }) {
+function TotaleRegali({ voci, persone, filtro = null }) {
+  const etichettaTitolo = !filtro ? 'Tutti i regali' : filtro === SENZA_ETICHETTA ? 'Regali senza etichetta' : `Regali · ${filtro}`;
   const io = new Set(persone.filter((p) => p.io).map((p) => p.id));
   const altri = voci.filter((v) => !io.has(v.persona_id));
   const t = totali(altri);
   if (!t.n) return null;
   return (
     <section className="pp-li-totale-tutti" aria-label="Totale di tutti i regali">
-      <strong>Tutti i regali</strong>
+      <strong>{etichettaTitolo}</strong>
       <span>{t.n} regali · {euro(t.totale)}</span>
       <span>Ordinati {euro(t.spesi)} · da prendere {euro(Math.round((t.totale - t.spesi) * 100) / 100)}</span>
     </section>
@@ -412,8 +436,12 @@ function TotaleRegali({ voci, persone }) {
 }
 
 /* ---------- La scheda del regalo ---------- */
-function Scheda({ v, persone, voce, onElimina, onChiudi, ctx }) {
+function Scheda({ v, persone, voce, etichette = [], onElimina, onChiudi, ctx }) {
   const [conferma, setConferma] = useState(false);
+  const [nuovaEt, setNuovaEt] = useState('');
+  const mie = v.etichette || [];
+  const tutteEt = [...etichette, ...mie.filter((e) => !etichette.some((x) => x.toLowerCase() === e.toLowerCase()))];
+  const aggiungiEt = () => { const e = nomeEtichetta(nuovaEt); if (!e) return; setNuovaEt(''); voce.cambia(v, { etichette: alternaEtichetta(mie.filter((x) => x.toLowerCase() !== e.toLowerCase()), e) }); };
   const stato = statoDi(v);
   const salvaSe = (campo, valore, prima) => { if (String(valore ?? '') !== String(prima ?? '')) voce.cambia(v, { [campo]: valore }); };
   const nuovaFoto = async (f) => { if (!f) return; try { const url = await fileComeUrl(f); const foto = await miniatura(url); if (foto) voce.cambia(v, { foto }); } catch (e) { ctx.mostra?.(e.message); } };
@@ -436,6 +464,13 @@ function Scheda({ v, persone, voce, onElimina, onChiudi, ctx }) {
           {STATI.map(([k, nome]) => <button key={k} type="button" aria-pressed={stato === k} className={`s-${k}`} onClick={() => voce.cambia(v, cambioStato(v, k))}>{nome}</button>)}
         </div>
         {(v.ordinato_il || v.arrivato_il) && <p className="pp-li-nota">{[v.ordinato_il && `Ordinato il ${dataIt(v.ordinato_il)}`, v.arrivato_il && `arrivato il ${dataIt(v.arrivato_il)}`].filter(Boolean).join(', ')}</p>}
+        <div className="pp-li-etichette" role="group" aria-label="Etichette">
+          {tutteEt.map((e) => <button key={e} type="button" aria-pressed={mie.some((x) => x.toLowerCase() === e.toLowerCase())} onClick={() => voce.cambia(v, { etichette: alternaEtichetta(mie, e) })}>{e}</button>)}
+          <form className="pp-li-etichetta-nuova" onSubmit={(ev) => { ev.preventDefault(); aggiungiEt(); }}>
+            <label className="pp-sr" htmlFor="pp-li-c-et">Nuova etichetta</label>
+            <input id="pp-li-c-et" value={nuovaEt} onChange={(ev) => setNuovaEt(ev.target.value)} placeholder="+ etichetta" maxLength={30} />
+          </form>
+        </div>
         <div className="pp-li-campi">
           <label htmlFor="pp-li-c-testo">Nome</label>
           <input id="pp-li-c-testo" key={`t${v.id}`} defaultValue={v.testo} maxLength={200} onBlur={(e) => { const t = e.target.value.trim(); if (t) salvaSe('testo', t, v.testo); else e.target.value = v.testo; }} />

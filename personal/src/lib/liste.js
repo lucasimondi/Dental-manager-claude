@@ -51,6 +51,7 @@ export function campiVoce(s) {
   if ('titolo' in s) out.titolo = String(s.titolo ?? '').replace(/\s+/g, ' ').trim().slice(0, 600) || null;
   if ('link' in s) out.link = linkValido(s.link);
   if ('foto' in s) out.foto = typeof s.foto === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s.foto) && s.foto.length <= 300000 ? s.foto : null;
+  if ('etichette' in s) out.etichette = pulisciEtichette(s.etichette);
   for (const k of ['ordinato_il', 'arrivato_il']) if (k in s) out[k] = /^\d{4}-\d{2}-\d{2}$/.test(String(s[k] || '')) ? s[k] : null;
   // SPESA-REGALI fase 2: un'idea regalo senza persona resta «Da smistare» finché Luca non sceglie a chi darla.
   if (out.lista === 'spesa') out.persona_id = null;
@@ -102,7 +103,7 @@ export function testoSpesa(voci = []) {
 
 /* ---------- database ---------- */
 const COL_P = 'id, nome, colore, io, note, ordine, creato_il, modificato_il';
-const COL_V = 'id, lista, persona_id, testo, quantita, prezzo, preso, preso_il, note, negozio, stato, titolo, link, foto, ordinato_il, arrivato_il, creato_il, modificato_il';
+const COL_V = 'id, lista, persona_id, testo, quantita, prezzo, preso, preso_il, note, negozio, stato, titolo, link, foto, ordinato_il, arrivato_il, etichette, creato_il, modificato_il';
 export async function caricaListe(db) {
   const [persone, voci] = await Promise.all([
     db.from('regali_persone').select(COL_P).is('archiviato_il', null).order('ordine').order('nome').then(esito),
@@ -214,3 +215,29 @@ export function patchDaLetta(v, x, foto) {
   if (x.negozio && !v.negozio) out.negozio = x.negozio;
   return out;
 }
+
+/* ---------- SPESA-REGALI etichette: Natale, Compleanno, Altro (o scritte), con i totali per etichetta ---------- */
+export const ETICHETTE_BASE = ['Natale', 'Compleanno', 'Altro'];
+export const SENZA_ETICHETTA = '__senza';
+export const etichetta = (t) => { const x = pulito(t).slice(0, 30); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; };
+export function pulisciEtichette(l) {
+  const out = [];
+  for (const t of Array.isArray(l) ? l : []) { const e = etichetta(t); if (e && !out.some((x) => x.toLowerCase() === e.toLowerCase())) out.push(e); }
+  return out.slice(0, 6);
+}
+// Le etichette da offrire: prima quelle base, poi quelle usate nei regali (in ordine alfabetico).
+export function etichetteDisponibili(voci = []) {
+  const usate = new Set();
+  for (const v of voci) for (const e of v.etichette || []) usate.add(e);
+  return [...ETICHETTE_BASE, ...[...usate].filter((u) => !ETICHETTE_BASE.some((b) => b.toLowerCase() === u.toLowerCase())).sort((a, b) => a.localeCompare(b, 'it'))];
+}
+const ha = (v, e) => (v.etichette || []).some((x) => x.toLowerCase() === String(e).toLowerCase());
+// Filtro: null = tutti, SENZA_ETICHETTA = quelli senza etichetta, altrimenti quelli con quell'etichetta.
+export const filtraEtichetta = (voci = [], filtro = null) => (!filtro ? voci : filtro === SENZA_ETICHETTA ? voci.filter((v) => !(v.etichette || []).length) : voci.filter((v) => ha(v, filtro)));
+// Totale di ogni etichetta (un regalo con due etichette conta in tutte e due), più «senza etichetta».
+export function totaliPerEtichetta(voci = []) {
+  const out = etichetteDisponibili(voci).map((e) => ({ etichetta: e, ...totali(filtraEtichetta(voci, e)) }));
+  const senza = filtraEtichetta(voci, SENZA_ETICHETTA);
+  return senza.length ? [...out, { etichetta: SENZA_ETICHETTA, ...totali(senza) }] : out;
+}
+export const alternaEtichetta = (lista = [], e) => (ha({ etichette: lista }, e) ? lista.filter((x) => x.toLowerCase() !== e.toLowerCase()) : pulisciEtichette([...lista, e]));
