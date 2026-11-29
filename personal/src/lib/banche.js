@@ -199,7 +199,7 @@ export function campiVoce(s) {
   return out;
 }
 
-const COLONNE = 'id, tipo, banca, nome, intestatario, societa, iban, bic, abi, cab, numero_conto, filiale, gestore, telefono, tipo_carta, circuito, ultime4, scadenza, conto_id, plafond, blocco, blocco_estero, note, colore, cassaforte, creato_il, modificato_il';
+const COLONNE = 'id, tipo, banca, nome, intestatario, societa, iban, bic, abi, cab, numero_conto, filiale, gestore, telefono, tipo_carta, circuito, ultime4, scadenza, conto_id, plafond, blocco, blocco_estero, note, colore, cassaforte, collegamento_id, esterno_uid, saldo, saldo_valuta, saldo_tipo, saldo_al, creato_il, modificato_il';
 export const caricaBanche = async (db) => esito(await db.from('banche').select(COLONNE).is('archiviato_il', null).order('banca').order('nome'));
 export const creaVoce = async (db, v) => esito(await db.from('banche').insert(campiVoce(v)).select(COLONNE).single());
 export const salvaVoce = async (db, id, patch) => esito(await db.from('banche').update(campiVoce(patch)).eq('id', id).select('id, modificato_il').single());

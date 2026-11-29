@@ -151,3 +151,30 @@
 .pp-bk-riga-campi { display: flex; gap: 8px; flex-wrap: wrap; }
 .pp-bk-riga-campi input { flex: 1 1 160px; }
 .pp-bk-riga-campi .pp-bottone { flex: none; min-height: 42px; }
+
+/* BANCHE passo 2: collegamenti, saldo, movimenti */
+.pp-bk-avviso.blu { border-color: color-mix(in srgb, var(--bk) 30%, transparent); background: var(--bk-tenue); }
+.pp-bk-collegamenti { border-color: color-mix(in srgb, var(--pp-verde) 35%, transparent); background: color-mix(in srgb, var(--pp-verde) 8%, var(--pp-superficie)); }
+.pp-bk-saldo-riga { font-size: 14px; font-weight: 700; color: var(--pp-inchiostro) !important; font-variant-numeric: tabular-nums; }
+.pp-bk-saldo { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--pp-verde) 9%, var(--pp-superficie)); }
+.pp-bk-saldo span { font-size: 12.5px; color: var(--pp-grigio); }
+.pp-bk-saldo strong { font-size: 24px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.pp-bk-saldo small { font-size: 12px; color: var(--pp-grigio); }
+.pp-bk-giorno { display: grid; gap: 6px; }
+.pp-bk-giorno h5 { margin: 4px 2px 0; font-size: 12.5px; color: var(--pp-grigio); font-weight: 600; text-transform: capitalize; }
+.pp-bk-mov { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--pp-linea); min-width: 0; }
+.pp-bk-mov:last-child { border-bottom: 0; }
+.pp-bk-mov .pp-bk-riga-testo { flex: 1; }
+.pp-bk-mov .pp-bk-riga-testo strong { font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+.pp-bk-mov .pp-bk-riga-testo span { font-size: 12.5px; color: var(--pp-grigio); overflow-wrap: anywhere; }
+.pp-bk-importo { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pp-verde); }
+.pp-bk-importo.uscita { color: var(--pp-inchiostro); }
+.pp-bk-coll { align-items: flex-start; padding: 6px 10px 6px 0; }
+.pp-bk-coll-azioni { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 6px; }
+.pp-bk-pill { width: fit-content; padding: 2px 8px; border-radius: 999px; font-size: 11.5px !important; font-weight: 600; background: color-mix(in srgb, var(--pp-grigio) 15%, transparent); color: var(--pp-grigio) !important; }
+.pp-bk-pill.attivo { background: color-mix(in srgb, var(--pp-verde) 15%, transparent); color: var(--pp-verde) !important; }
+.pp-bk-pill.scaduto, .pp-bk-pill.errore { background: color-mix(in srgb, var(--pp-ambra) 16%, transparent); color: var(--pp-ambra) !important; }
+.pp-bk-titoletto { margin: 0; font-size: 15px; }
+.pp-bk-scegli { display: grid; gap: 8px; }
+.pp-bk-scegli .pp-bk-lista { max-height: 360px; overflow-y: auto; }
+.pp-bk-scegli .pp-bk-riga-apri { width: 100%; border-bottom: 1px solid var(--pp-linea); padding-right: 12px; }

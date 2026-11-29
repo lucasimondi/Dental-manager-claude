@@ -12,12 +12,20 @@ const fineMese = (giorni) => { const d = new Date(Date.now() + giorni * 86400000
 const IBAN = 'IT60X0542811101000000123456';
 const VOCI = () => [
   { id: 'c1', tipo: 'conto', banca: 'Banca di prova', nome: 'Conto personale', intestatario: 'Persona Esempio', iban: IBAN, bic: null, filiale: 'Filiale 1', cassaforte: null },
+  { id: 'c4', tipo: 'conto', banca: 'Banca online di prova', nome: 'Conto online', iban: 'IT41R0760101600000012345678', esterno_uid: 'uid-1', collegamento_id: 'col1', saldo: 1234.56, saldo_valuta: 'EUR', saldo_tipo: 'ITAV', saldo_al: new Date().toISOString(), cassaforte: null },
   { id: 'c2', tipo: 'conto', banca: 'Altra banca', nome: 'Conto studio', intestatario: 'Persona Esempio', iban: 'IT02L0301503200000003456789', cassaforte: null },
   { id: 'c3', tipo: 'conto', banca: 'Banca di prova', nome: 'Aziendale', societa: true, intestatario: 'Società Esempio Srl', iban: 'IT87C0306909606100000098765', cassaforte: null },
   { id: 'k1', tipo: 'carta', banca: 'Altra banca', nome: 'Carta di credito', tipo_carta: 'credito', circuito: 'Mastercard', ultime4: '0000', scadenza: fineMese(20), intestatario: 'Persona Esempio', conto_id: 'c2', blocco: '000 000 001', cassaforte: null },
   { id: 'k2', tipo: 'carta', banca: 'Banca di prova', nome: 'Bancomat', tipo_carta: 'debito', ultime4: '2207', scadenza: fineMese(900), conto_id: 'c1', cassaforte: null },
 ];
 const PASSWORD = 'password di prova sintetica';
+const MOVIMENTI = [
+  { id: 'm1', voce_id: 'c4', data: new Date().toISOString().slice(0, 10), importo: -42.1, valuta: 'EUR', descrizione: 'Bolletta di prova', controparte: 'Fornitore di prova' },
+  { id: 'm2', voce_id: 'c4', data: new Date().toISOString().slice(0, 10), importo: 1000, valuta: 'EUR', descrizione: 'Bonifico di prova', controparte: 'Cliente di prova' },
+];
+const STATO = () => ({ ok: true, enable: true, sumup: true, collegamenti: [{ id: 'col1', fornitore: 'enable_banking', banca: 'Banca online di prova', paese: 'IT', tipo_cliente: 'personal', stato: 'attivo', valido_fino: new Date(Date.now() + 9.5 * 86400000).toISOString(), ultimo_aggiornamento: new Date().toISOString() }] });
+const FUNZIONE = { stato: STATO, banche: () => ({ ok: true, banche: [{ nome: 'Banca online di prova', paese: 'IT' }, { nome: 'Revolut', paese: 'IT' }] }), collega: () => ({ ok: true, url: 'https://banca.esempio/consenso' }),
+  aggiorna: () => ({ ok: true, esiti: [{ banca: 'Banca online di prova', movimenti: 2 }] }), sumup: () => ({ ok: true, esiti: [{ banca: 'SumUp', movimenti: 3 }] }), scollega: () => ({ ok: true }) };
 
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5189', '--strictPort'], { stdio: 'ignore' });
 let browser;
@@ -39,6 +47,8 @@ try {
         if (!['GET', 'HEAD'].includes(req.method())) scritture.push({ metodo: req.method(), tabella: t, q: u.search, body, testo: req.postData() || '' });
         if (t === 'impostazioni_app') return req.method() === 'POST' ? route.fulfill({ status: 201, json: [] }) : req.method() === 'PATCH' ? route.fulfill({ json: { aggiornato_il: new Date().toISOString() } }) : route.fulfill({ json: null });
         if (t === 'promemoria_azioni') return route.fulfill({ status: 201, json: body || [] });
+        if (t === 'banche-collega') return route.fulfill({ json: FUNZIONE[body?.azione]?.() || { ok: false, errore: 'azione' }, headers: { 'access-control-allow-origin': '*' } });
+        if (t === 'banche_movimenti') return route.fulfill({ json: MOVIMENTI });
         if (t === 'banche') {
           if (req.method() === 'PATCH') { const id = (u.searchParams.get('id') || '').replace('eq.', ''); const v = voci.find((x) => x.id === id); Object.assign(v, body); return route.fulfill({ json: { ...v } }); }
           if (req.method() === 'POST') { const n = { id: `n${scritture.length}`, cassaforte: null, ...body }; voci.push(n); return route.fulfill({ status: 201, json: n }); }
@@ -56,7 +66,7 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${nome}: la pagina non scorre di lato`);
     assert.equal(await page.locator('.pp-bk-mazzo .pp-bk-carta').count(), 2, `${nome}: due carte in alto`);
     assert.match(await page.locator('.pp-bk-avviso').first().innerText(), /Carta di credito[\s\S]*scade tra/, `${nome}: avviso della carta che scade`);
-    assert.deepEqual((await page.locator('.pp-bk-gruppo h4').allInnerTexts()).map((t) => t.split('\n').pop()), ['Altra banca', 'Banca di prova', 'Società Esempio Srl'], `${nome}: conti per banca, società in fondo`);
+    assert.deepEqual((await page.locator('.pp-bk-gruppo h4').allInnerTexts()).map((t) => t.split('\n').pop()), ['Altra banca', 'Banca di prova', 'Banca online di prova', 'Società Esempio Srl'], `${nome}: conti per banca, società in fondo`);
     await page.screenshot({ path: `${out}/${nome}-elenco.png`, fullPage: true });
     await page.waitForTimeout(300);
     const df = scritture.find((w) => w.tabella === 'promemoria_azioni');
@@ -167,7 +177,38 @@ try {
     await scheda.waitFor();
     const nuova = scritture.find((w) => w.tabella === 'banche' && w.metodo === 'POST');
     assert.deepEqual([nuova.body.tipo, nuova.body.tipo_carta, nuova.body.scadenza, nuova.body.ultime4], ['carta', 'prepagata', '2029-03-31', '9130']);
+    // passo 2: saldo e movimenti del conto collegato, Collegamenti (aggiorna, SumUp, scollega, collega)
+    await scheda.getByRole('button', { name: /Banche/ }).first().click();
+    assert.match(await page.locator('.pp-bk-riga', { hasText: 'Conto online' }).locator('.pp-bk-saldo-riga').innerText(), /1\.?234,56/);
+    await page.getByRole('button', { name: /^Conto online/ }).click();
+    assert.match(await scheda.locator('.pp-bk-saldo strong').innerText(), /1\.?234,56/);
+    await scheda.getByText('Fornitore di prova').waitFor();
+    assert.match(await scheda.locator('.pp-bk-mov', { hasText: 'Fornitore di prova' }).locator('.pp-bk-importo').innerText(), /-42,10/);
+    assert.match(await scheda.locator('.pp-bk-mov', { hasText: 'Cliente di prova' }).locator('.pp-bk-importo').innerText(), /\+1\.?000,00/);
+    await page.screenshot({ path: `${out}/${nome}-movimenti.png`, fullPage: true });
+    await scheda.getByRole('button', { name: /Banche/ }).first().click();
+    await page.getByRole('button', { name: /^Collegamenti/ }).click();
+    await page.getByText('Collegata · rinnovo tra 9 giorni').waitFor();
+    assert.ok(await page.getByRole('button', { name: 'Rinnova' }).isVisible(), `${nome}: rinnovo proposto a meno di 14 giorni`);
+    await page.getByRole('button', { name: 'Aggiorna ora' }).click();
+    await page.waitForFunction(() => window.bkTest.toast.includes('Saldi e movimenti aggiornati'));
+    await page.getByRole('button', { name: 'Collega SumUp' }).click();
+    await page.waitForFunction(() => window.bkTest.toast.includes('SumUp collegato: 3 incassi letti'));
+    await page.getByRole('button', { name: 'Scollega' }).first().click();
+    await page.locator('.pp-conferma').getByRole('button', { name: 'Scollega' }).click();
+    await page.waitForFunction(() => window.bkTest.toast.some((t) => t.startsWith('Scollegata')));
+    assert.deepEqual(scritture.filter((w) => w.tabella === 'banche-collega').map((w) => w.body.azione).filter((a) => a !== 'stato'), ['aggiorna', 'sumup', 'scollega']);
+    assert.equal(scritture.find((w) => w.body?.azione === 'scollega').body.id, 'col1');
+    await page.getByRole('button', { name: 'Conto personale' }).click();
+    await page.getByLabel('Cerca la banca').fill('revo');
+    assert.deepEqual(await page.locator('.pp-bk-scegli .pp-bk-riga-testo strong').allInnerTexts(), ['Revolut']);
+    await page.screenshot({ path: `${out}/${nome}-collegamenti.png`, fullPage: true });
     assert.ok(!errors.length, `${nome}: errori ${errors.join(' | ')}`);
+    const banca = page.waitForRequest((r) => r.url().startsWith('https://banca.esempio/'));
+    await page.locator('.pp-bk-scegli').getByRole('button', { name: /Revolut/ }).click();
+    await banca;
+    const collega = scritture.find((w) => w.body?.azione === 'collega').body;
+    assert.deepEqual(collega, { azione: 'collega', banca: 'Revolut', paese: 'IT', tipo: 'personal', ritorno: 'http://127.0.0.1:5189/poliedron/banche/' }, `${nome}: si apre la banca con ritorno su Banche`);
     await context.close();
     console.log(`${nome}: ok`);
   }

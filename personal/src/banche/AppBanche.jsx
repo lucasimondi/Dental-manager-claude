@@ -11,7 +11,8 @@ import {
 } from '../lib/banche.js';
 import { apriCassaforte, apriConImpronta, attivaImpronta, cambiaPassword, creaCassaforte, dimentica, improntaDisponibile, leggiCassaforte, MINIMO, salvaCassaforte, togliImpronta } from '../lib/cassaforte.js';
 import { IconaColore } from '../IconeColore.jsx';
-import { Conferma, Vuoto } from '../ui.jsx';
+import { Conferma, Vuoto, tokenSessione } from '../ui.jsx';
+import { caricaMovimenti, chiedi, daRinnovare, esitoRitorno, euro, filtraBanche, indirizzoRitorno, perGiorno, quandoAggiornato, testoCollegamento } from '../lib/bancheCollegamenti.js'; // BANCHE passo 2
 import './banche.css';
 
 const DURATA = 60; // secondi di Cassaforte aperta senza toccarla
@@ -69,6 +70,15 @@ export function AppBanche({ ctx }) {
     return true;
   }, [aggiorna, ctx]);
 
+  // Ritorno dalla banca (?banche=collegata|annullato): avviso, Collegamenti aperti, indirizzo pulito.
+  useEffect(() => {
+    const t = esitoRitorno();
+    if (!t) return;
+    ctx.mostra?.(t); setVista({ collegamenti: true });
+    try { const u = new URL(window.location.href); u.searchParams.delete('banche'); window.history.replaceState(null, '', u); } catch { /* niente */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const ricarica = () => ctx.esegui(async () => setVoci(await caricaBanche(archivioDb)));
+
   if (!voci) return <Vuoto>Carico…</Vuoto>;
   const voce = (id) => voci.find((v) => v.id === id);
   const apri = (id) => setVista({ scheda: id });
@@ -83,15 +93,16 @@ export function AppBanche({ ctx }) {
       <div><h2>Banche</h2><p>Conti, IBAN e carte: tutto da copiare</p></div>
       <span className={`pp-md-stato ${stato}`} aria-live="polite">{stato === 'salvo' ? 'Salvo…' : stato === 'salvato' ? 'Salvato' : stato === 'errore' ? 'Non salvato' : ''}</span>
     </header>
-    {vista.nuovo ? <Nuova tipo={vista.nuovo} voci={voci} chiudi={() => setVista({})} salva={azioni.nuova} />
+    {vista.collegamenti ? <Collegamenti indietro={() => setVista({})} mostra={ctx.mostra} ricarica={ricarica} />
+      : vista.nuovo ? <Nuova tipo={vista.nuovo} voci={voci} chiudi={() => setVista({})} salva={azioni.nuova} />
       : scheda ? <Scheda key={scheda.id} v={scheda} voci={voci} cambia={(p) => cambia(scheda.id, p)} aggiorna={(r) => aggiorna(scheda.id, r)} cassa={cassa} mostra={ctx.mostra}
         indietro={() => setVista({})} apri={apri} archivia={() => azioni.archivia(scheda.id)} />
-        : <Elenco voci={voci} apri={apri} nuovo={(tipo) => setVista({ nuovo: tipo })} mostra={ctx.mostra} />}
+        : <Elenco voci={voci} apri={apri} nuovo={(tipo) => setVista({ nuovo: tipo })} mostra={ctx.mostra} collegamenti={() => setVista({ collegamenti: true })} />}
   </div>;
 }
 
 /* ---------- Home: carte da scorrere (B) e conti per banca (A) ---------- */
-function Elenco({ voci, apri, nuovo, mostra }) {
+function Elenco({ voci, apri, nuovo, mostra, collegamenti }) {
   const [q, setQ] = useState('');
   const trovate = useMemo(() => cerca(voci, q), [voci, q]);
   const carte = useMemo(() => carteOrdinate(trovate), [trovate]);
@@ -113,6 +124,9 @@ function Elenco({ voci, apri, nuovo, mostra }) {
     {!q && scadono.map(({ v, quando, stato }) => <button key={v.id} type="button" className={`pp-bk-avviso ${stato}`} onClick={() => apri(v.id)}>
       <Icona id="scade" size={28} /><span><strong>{v.nome}{v.ultime4 ? ` · •••• ${v.ultime4}` : ''}</strong><span>{v.banca} · {quando} ({testoScadenza(v.scadenza)})</span></span><i aria-hidden="true">›</i>
     </button>)}
+    {!q && <button type="button" className="pp-bk-avviso pp-bk-collegamenti" onClick={collegamenti}>
+      <Icona id="collega" size={28} /><span><strong>Collegamenti</strong><span>{voci.some((v) => v.esterno_uid) ? `Saldi e movimenti · ${quandoAggiornato(voci.filter((v) => v.saldo_al).map((v) => v.saldo_al).sort().pop())}` : 'Collega banche e SumUp: saldi e movimenti da soli'}</span></span><i aria-hidden="true">›</i>
+    </button>}
     {carte.length > 0 && <section aria-label="Carte">
       <h3 className="pp-bk-etichetta">Carte · {carte.length}</h3>
       <div className="pp-bk-mazzo">{carte.map((c) => <button key={c.id} type="button" className="pp-bk-mazzo-voce" onClick={() => apri(c.id)} aria-label={`${c.nome} ${c.banca}`}><CartaVisiva v={c} piccola /></button>)}</div>
@@ -123,7 +137,7 @@ function Elenco({ voci, apri, nuovo, mostra }) {
       <div className="pp-bk-lista">{g.conti.map((c) => <div key={c.id} className="pp-bk-riga">
         <button type="button" className="pp-bk-riga-apri" onClick={() => apri(c.id)}>
           <Tile id={c.societa ? 'societa' : 'conto'} />
-          <span className="pp-bk-riga-testo"><strong>{c.nome}{g.societa ? ` · ${c.banca}` : ''}</strong>{c.iban ? <code>{ibanLeggibile(c.iban)}</code> : <em>IBAN da aggiungere</em>}</span>
+          <span className="pp-bk-riga-testo"><strong>{c.nome}{g.societa ? ` · ${c.banca}` : ''}</strong>{c.iban ? <code>{ibanLeggibile(c.iban)}</code> : c.esterno_uid ? null : <em>IBAN da aggiungere</em>}{c.saldo != null && <span className="pp-bk-saldo-riga">{euro(c.saldo, c.saldo_valuta)}</span>}</span>
         </button>
         {c.iban && <button type="button" className="pp-bk-copia" onClick={() => copia(c.iban, mostra, 'IBAN copiato')} aria-label={`Copia IBAN ${c.nome}`}>Copia</button>}
       </div>)}</div>
@@ -190,6 +204,7 @@ function Scheda({ v, voci, cambia, aggiorna, cassa, mostra, indietro, apri, arch
       {numero && <button type="button" className="pp-bottone pp-bk-largo" onClick={() => copia(testoPagamento(v, numero), mostra, 'Dati per pagare copiati')}>Copia dati per pagare online</button>}
     </> : <div className="pp-bk-conto">
       <div className="pp-bk-conto-testa"><Tile id={v.societa ? 'societa' : 'conto'} size={44} /><span className="pp-bk-riga-testo"><strong>{v.nome}</strong><span>{v.banca}{v.bic ? ` · BIC ${v.bic}` : ''}</span></span></div>
+      {v.saldo != null && <div className="pp-bk-saldo"><span>Saldo {v.saldo_tipo === 'CLBD' || v.saldo_tipo === 'ITBD' ? 'contabile' : 'disponibile'}</span><strong>{euro(v.saldo, v.saldo_valuta)}</strong><small>{quandoAggiornato(v.saldo_al)}</small></div>}
       {v.iban ? <>
         <div className="pp-bk-iban" aria-label={`IBAN ${ibanLeggibile(v.iban)}`}>{ibanGruppi(v.iban).map((g, i) => <span key={i}>{g}</span>)}</div>
         {!ibanValido(v.iban) && <p className="pp-bk-attenzione">Il controllo dell'IBAN non torna: ricontrolla le cifre.</p>}
@@ -274,6 +289,7 @@ function Scheda({ v, voci, cambia, aggiorna, cassa, mostra, indietro, apri, arch
     {!carta && carteDelConto.length > 0 && <section className="pp-bk-sez"><h4>Carte di questo conto</h4>
       <div className="pp-bk-lista">{carteDelConto.map((c) => <div key={c.id} className="pp-bk-riga"><button type="button" className="pp-bk-riga-apri" onClick={() => apri(c.id)}><Tile id="carta" /><span className="pp-bk-riga-testo"><strong>{c.nome}{c.ultime4 ? ` · •••• ${c.ultime4}` : ''}</strong><code>scade {testoScadenza(c.scadenza) || '—'}</code></span></button></div>)}</div>
     </section>}
+    {!carta && v.esterno_uid && <Movimenti v={v} />}
     {!modifica && v.note && <section className="pp-bk-sez"><h4>Note</h4><p className="pp-bk-note">{v.note}</p></section>}
 
     <div className="pp-bk-riga-bottoni">
@@ -378,6 +394,91 @@ function ImpostazioniCassaforte({ cassa, mostra }) {
     <button type="button" className="pp-bottone pp-bottone-chiaro pp-bk-largo" disabled={lavoro || pw.length < MINIMO || pw !== pw2} onClick={() => fai(() => cassa.cambiaPassword(pw), 'Password della Cassaforte cambiata')}>Cambia password</button>
     {errore && <p className="pp-bk-attenzione" role="alert">{errore}</p>}
   </div>;
+}
+
+/* ---------- movimenti letti dalla banca (o da SumUp) ---------- */
+function Movimenti({ v }) {
+  const [mov, setMov] = useState(null), [q, setQ] = useState('');
+  useEffect(() => { let vivo = true; caricaMovimenti(archivioDb, v.id).then((m) => { if (vivo) setMov(m); }).catch(() => { if (vivo) setMov([]); }); return () => { vivo = false; }; }, [v.id, v.saldo_al]);
+  const t = q.toLowerCase().trim();
+  const visibili = (mov || []).filter((m) => !t || `${m.descrizione || ''} ${m.controparte || ''} ${m.importo}`.toLowerCase().includes(t));
+  return <section className="pp-bk-sez" aria-label="Movimenti">
+    <h4>Movimenti{mov ? ` · ultimi ${mov.length}` : ''}</h4>
+    {mov?.length > 5 && <input className="pp-md-cerca" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca nei movimenti" aria-label="Cerca nei movimenti" />}
+    {!mov ? <p className="pp-bk-aiuto">Carico…</p> : !mov.length ? <p className="pp-bk-aiuto">Nessun movimento ancora: arrivano con il prossimo aggiornamento.</p>
+      : perGiorno(visibili).map((g) => <div key={g.data} className="pp-bk-giorno">
+        <h5>{new Date(`${g.data}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: g.data.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' })}</h5>
+        <div className="pp-bk-lista">{g.voci.map((m) => <div key={m.id} className="pp-bk-mov">
+          <span className="pp-bk-riga-testo"><strong>{m.controparte || m.descrizione || 'Movimento'}</strong>{m.controparte && m.descrizione && <span>{m.descrizione}</span>}
+            {(m.commissione != null || m.accredito_il) && <span>{[m.commissione != null && `commissione ${euro(m.commissione, m.valuta)}`, m.accredito_il && `accredito il ${new Date(`${m.accredito_il}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}`].filter(Boolean).join(' · ')}</span>}</span>
+          <span className={`pp-bk-importo${Number(m.importo) < 0 ? ' uscita' : ''}`}>{Number(m.importo) > 0 ? '+' : ''}{euro(m.importo, m.valuta)}</span>
+        </div>)}</div>
+      </div>)}
+  </section>;
+}
+
+/* ---------- collegamenti: banche (Enable Banking) e SumUp ---------- */
+function Collegamenti({ indietro, mostra, ricarica }) {
+  const [st, setSt] = useState(null), [errore, setErrore] = useState(''), [lavoro, setLavoro] = useState(''), [scegli, setScegli] = useState(null), [togli, setTogli] = useState(null);
+  const fai = async (chi, fn) => { setLavoro(chi); setErrore(''); try { return await fn(await tokenSessione()); } catch (e) { setErrore(e.message); return undefined; } finally { setLavoro(''); } };
+  const leggi = (token) => chiedi('stato', {}, { token }).then(setSt);
+  useEffect(() => { fai('stato', leggi); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const aggiornaOra = () => fai('aggiorna', async (t) => {
+    const r = await chiedi('aggiorna', {}, { token: t }); const ko = r.esiti.filter((x) => x.errore);
+    mostra?.(ko.length ? `Aggiornato, ma ${ko.length === 1 ? '1 collegamento ha' : `${ko.length} collegamenti hanno`} un errore` : 'Saldi e movimenti aggiornati');
+    await leggi(t); ricarica();
+  });
+  const elenco = (tipo) => fai(`banche-${tipo}`, async (t) => { const r = await chiedi('banche', { paese: 'IT', tipo }, { token: t }); setScegli({ tipo, lista: r.banche, q: '' }); });
+  const collega = (nome, paese, tipo) => fai(`collega-${nome}`, async (t) => { const r = await chiedi('collega', { banca: nome, paese, tipo, ritorno: indirizzoRitorno() }, { token: t }); window.location.assign(r.url); });
+  const sumup = () => fai('sumup', async (t) => { const r = await chiedi('sumup', {}, { token: t }); mostra?.(`SumUp collegato: ${r.esiti[0]?.movimenti ?? 0} incassi letti`); await leggi(t); ricarica(); });
+  const scollega = (c) => fai(`scollega-${c.id}`, async (t) => { await chiedi('scollega', { id: c.id }, { token: t }); setTogli(null); mostra?.('Scollegata: i movimenti già letti restano'); await leggi(t); });
+  const attivi = (st?.collegamenti || []).filter((c) => c.stato !== 'revocato');
+  const sumupAttivo = attivi.some((c) => c.fornitore === 'sumup');
+  return <article className="pp-bk-scheda" aria-label="Collegamenti">
+    <div className="pp-bk-scheda-barra"><button type="button" className="pp-bk-link" onClick={indietro}>‹ Banche</button>
+      {attivi.length > 0 && <button type="button" className="pp-bk-link forte" disabled={Boolean(lavoro)} onClick={aggiornaOra}>{lavoro === 'aggiorna' ? 'Aggiorno…' : 'Aggiorna ora'}</button>}</div>
+    <div className="pp-bk-avviso blu"><Icona id="collega" size={28} /><span><strong>Sola lettura</strong><span>Saldo e movimenti arrivano da soli ogni mattina. Da qui non si può fare nessun pagamento; le credenziali della banca non passano mai da Poliedron.</span></span></div>
+    {errore && <p className="pp-bk-attenzione" role="alert">{errore}</p>}
+    {!st ? <p className="pp-bk-aiuto">{lavoro ? 'Carico…' : ''}</p> : <>
+      {attivi.length > 0 && <div className="pp-bk-lista">{attivi.map((c) => <div key={c.id} className="pp-bk-riga pp-bk-coll">
+        <span className="pp-bk-riga-apri" style={{ cursor: 'default' }}><Sigla v={{ banca: c.banca }} />
+          <span className="pp-bk-riga-testo"><strong>{c.banca}{c.tipo_cliente === 'business' && c.fornitore !== 'sumup' ? ' · azienda' : ''}</strong>
+            <span className={`pp-bk-pill ${c.stato}`}>{testoCollegamento(c)}</span>
+            <span>{quandoAggiornato(c.ultimo_aggiornamento)}</span>
+            {c.ultimo_errore && c.stato !== 'attivo' && <em>{c.ultimo_errore.slice(0, 160)}</em>}</span></span>
+        <span className="pp-bk-coll-azioni">
+          {daRinnovare(c) && <button type="button" className="pp-bk-copia" disabled={Boolean(lavoro)} onClick={() => collega(c.banca, c.paese, c.tipo_cliente)}>Rinnova</button>}
+          {c.stato === 'errore' && c.fornitore === 'enable_banking' && !daRinnovare(c) && <button type="button" className="pp-bk-copia" disabled={Boolean(lavoro)} onClick={() => collega(c.banca, c.paese, c.tipo_cliente)}>Ricollega</button>}
+          <button type="button" className="pp-bk-link" onClick={() => setTogli(c)}>Scollega</button>
+        </span>
+      </div>)}</div>}
+      {togli && <Conferma testo={`Scollegare ${togli.banca}? Il consenso si chiude; saldo e movimenti già letti restano.`} etichetta="Scollega" onSi={() => scollega(togli)} onNo={() => setTogli(null)} />}
+
+      <section className="pp-bk-box pp-bk-modifica">
+        <h5 className="pp-bk-titoletto">Collega una banca</h5>
+        {st.enable ? <>
+          <p className="pp-bk-aiuto">Scegli la banca: si apre la sua pagina, entri con le tue credenziali e confermi per 180 giorni. Revolut, N26 e Wise si confermano nella loro app.</p>
+          <div className="pp-bk-due">
+            <button type="button" className="pp-bottone" disabled={Boolean(lavoro)} onClick={() => elenco('personal')}>{lavoro === 'banche-personal' ? 'Carico…' : 'Conto personale'}</button>
+            <button type="button" className="pp-bottone pp-bottone-chiaro" disabled={Boolean(lavoro)} onClick={() => elenco('business')}>{lavoro === 'banche-business' ? 'Carico…' : 'Conto aziendale'}</button>
+          </div>
+          {scegli && <div className="pp-bk-scegli">
+            <input className="pp-md-cerca" type="search" autoFocus value={scegli.q} onChange={(e) => setScegli({ ...scegli, q: e.target.value })} placeholder="Cerca: Intesa, Fineco, Revolut, N26, Wise…" aria-label="Cerca la banca" />
+            <div className="pp-bk-lista">{filtraBanche(scegli.lista, scegli.q).slice(0, 40).map((b) => <button key={`${b.nome}-${b.paese}`} type="button" className="pp-bk-riga pp-bk-riga-apri" disabled={Boolean(lavoro)} onClick={() => collega(b.nome, b.paese, scegli.tipo)}>
+              <Sigla v={{ banca: b.nome }} /><span className="pp-bk-riga-testo"><strong>{b.nome}</strong><span>{lavoro === `collega-${b.nome}` ? 'Apro la banca…' : b.paese}</span></span></button>)}</div>
+            {!filtraBanche(scegli.lista, scegli.q).length && <p className="pp-bk-aiuto">Nessuna banca con «{scegli.q}».</p>}
+          </div>}
+        </> : <p className="pp-bk-aiuto">Enable Banking non è ancora configurato: servono l'id dell'applicazione e il file .pem nei segreti delle funzioni (ENABLE_BANKING_APP_ID, ENABLE_BANKING_KEY).</p>}
+      </section>
+
+      <section className="pp-bk-box pp-bk-modifica">
+        <h5 className="pp-bk-titoletto">SumUp · incassi del POS</h5>
+        {st.sumup ? sumupAttivo ? <p className="pp-bk-aiuto">Collegato: incassi, commissioni e date di accredito arrivano ogni mattina nel conto «SumUp · Incassi POS».</p>
+          : <button type="button" className="pp-bottone" disabled={Boolean(lavoro)} onClick={sumup}>{lavoro === 'sumup' ? 'Collego…' : 'Collega SumUp'}</button>
+          : <p className="pp-bk-aiuto">SumUp non è ancora configurato: serve la chiave API di SumUp nei segreti delle funzioni (SUMUP_API_KEY).</p>}
+      </section>
+    </>}
+  </article>;
 }
 
 /* ---------- nuovo conto o nuova carta ---------- */
