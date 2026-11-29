@@ -5167,3 +5167,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Risks: until the migration is applied the app cannot read `negozio` (merge only after "Vai"); until the script is published «Da foto» answers «lo script va aggiornato».
 - Next action: PO "Vai" → apply migration, insert the 33 screenshot articles as Da smistare; PO authorizes clasp → `clasp push -f` + web app new version; merge on "Mergia".
 - Addendum SPESA-REGALI fase 2: PO "Vai e mandami link clasp" → migration applied (constraint and column verified); 32 screenshot articles inserted as Da smistare (33rd unreadable); clasp 3.4.1 authorized by the PO (no-localhost flow); online script pulled: it is web app v37 (POL-VITA-ORDINA fase 3b) and differs from master (fase 3b only online, SCAN-GOOGLE-OFFICE nuovo_file only in master). Published v38 = online v37 + regali_da_foto only (node --check PASS), deployment AKfycbzQf7…UDw moved 37 → 38, same URL. Rollback: redeploy 37. Follow-up needed: reconcile master Code.gs with online. No secrets written to the repo; the PO can revoke the clasp grant from myaccount.google.com → Sicurezza.
+
+## Handoff — SPESA-REGALI fase 3 (2026-11-29)
+- Task: SPESA-REGALI fase 3. Previous agent: Claude Code (same). Branch `ccr-9186042b-pbg5v6` from master 8cde4b9.
+- Objective: easy delete, totals, scheda per regalo (foto, titolo completo, stato ordinato/arrivato).
+- Files: `personal/src/liste/{AppListe.jsx,liste.css}`, `personal/src/lib/liste.js`, `poliedron/archivio/Code.gs`, `poliedron/archivio/CLAUDE.md`, migration `supabase/archivio/migrations/20261129120000_regali_scheda.sql`, tests `tests/spesaRegali.test.mjs`, `tests/archivioPersonale.test.mjs`, `tests/visual/personal-liste.mjs`.
+- Tests: npm test 2054/2054 PASS; build + build:personal PASS; node --check Code.gs PASS; visual personal-liste PASS (Pixel 7 light/dark, desktop: casella → ordinato with date, scheda prezzo 20,50 × 2 = 41 €, titolo, link, Arrivato, totals 136 €, delete → Annulla restores, delete again → exactly one DELETE with lista=eq.regali after 6 s, Da foto → thumbnail cropped and titolo saved, Da smistare total).
+- DB: migration not applied. Script: not published.
+- Next action: PO "Vai" → apply migration, write the 32 thumbnails; publish script v39 (online v38 + this block); "Mergia".
+- Addendum SPESA-REGALI fase 3: PO "Vai e mergia" → migration applied; script v39 published (online v38 + updated block, node --check PASS); 32 thumbnails not written (see current-task); merge of PR #365 after green checks.

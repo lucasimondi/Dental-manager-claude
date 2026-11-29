@@ -4,10 +4,10 @@
 // Si salva subito; «Togli» archivia, non cancella. Si apre dentro Personal e come app a sé (/poliedron/liste/).
 // Fase 2 (PO 2026-11-29): «Da foto» e «Fotocamera» leggono i regali da screenshot o foto (script dell'archivio,
 // Claude o Gemini di riserva) e Luca sceglie a chi darli; quelli senza persona restano nella cartella «Da smistare».
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { archivioDb } from '../lib/supabasePersonal.js';
 import {
-  archiviaPersona, caricaListe, daSmistare, leggiRegaliDaFoto, MAX_FOTO, coloreNuovo, COLORE_IO, creaPersona, creaVoce, euro, iniziale, nomeCartella, ordinaPersone, ordinaSpesa, prezzo,
+  archiviaPersona, caricaListe, daSmistare, leggiRegaliDaFoto, MAX_FOTO, eliminaRegalo, totali, importo, quanti, STATI, statoDi, cambioStato, coloreNuovo, COLORE_IO, creaPersona, creaVoce, euro, iniziale, nomeCartella, ordinaPersone, ordinaSpesa, prezzo,
   riepilogoPersona, salvaPersona, salvaVoce, statoVoce, testoConta, testoSpesa, togliSpuntati, togliVoce,
 } from '../lib/liste.js';
 import { Conferma, Vuoto, tokenSessione } from '../ui.jsx';
@@ -19,6 +19,25 @@ import './liste.css';
 const SMISTARE = '__smistare';
 const oggi = () => new Date().toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
 const Spunta = () => <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 7.5 2.6 2.6L11 4.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+// SPESA-REGALI fase 3: miniatura JPEG (lato lungo 320 px) da un'immagine intera o da un riquadro in millesimi.
+async function miniatura(src, box = null) {
+  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Foto non leggibile')); i.src = src; });
+  const sx = box ? (box.x / 1000) * img.naturalWidth : 0, sy = box ? (box.y / 1000) * img.naturalHeight : 0;
+  const sw = box ? Math.min(img.naturalWidth - sx, (box.w / 1000) * img.naturalWidth) : img.naturalWidth;
+  const sh = box ? Math.min(img.naturalHeight - sy, (box.h / 1000) * img.naturalHeight) : img.naturalHeight;
+  if (sw < 8 || sh < 8) return null;
+  const k = Math.min(1, 320 / Math.max(sw, sh));
+  const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.78);
+}
+const fileComeUrl = (f) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(new Error('Foto non leggibile')); r.readAsDataURL(f); });
+const Miniatura = ({ v, size = 36 }) => (v.foto
+  ? <img className="pp-li-mini" src={v.foto} alt="" width={size} height={size} />
+  : <span className="pp-li-mini pp-li-mini-vuota" style={{ width: size, height: size }}><IconaColore id="regali" size={Math.round(size * 0.62)} /></span>);
+const prezzoTesto = (v) => (v.prezzo === null || v.prezzo === undefined ? '—' : euro(importo(v)));
+const Cestino = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>;
 const Cartella = ({ size = 52 }) => <IconaColore id="esplora" size={size} className="pp-li-cartella-icona" />;
 
 export function AppListe({ ctx }) {
@@ -174,6 +193,27 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
   const haIo = persone.some((p) => p.io);
   const [lette, setLette] = useState(null); // null = niente; { leggo: n } mentre legge; [] righe da scegliere
   const sm = daSmistare(voci);
+  const fotoLette = useRef([]); // le immagini lette, per ritagliare le miniature
+  const [aperta, setAperta] = useState(null); // id del regalo con la scheda aperta
+  const [annulla, setAnnulla] = useState(null); // { v, timer } dell'ultimo regalo eliminato
+  const inAttesa = useRef(null);
+
+  // Eliminare: sparisce subito, «Annulla» per 6 secondi, poi la riga si cancella davvero.
+  const cancellaOra = useCallback((v) => ctx.esegui(async () => { await eliminaRegalo(archivioDb, v.id); }), [ctx]);
+  useEffect(() => () => { const x = inAttesa.current; if (x) { clearTimeout(x.timer); cancellaOra(x.v); } }, [cancellaOra]);
+  const elimina = (v) => {
+    const prima = inAttesa.current;
+    if (prima) { clearTimeout(prima.timer); cancellaOra(prima.v); }
+    metti((d) => ({ voci: d.voci.filter((x) => x.id !== v.id) }));
+    const timer = setTimeout(() => { inAttesa.current = null; setAnnulla(null); cancellaOra(v); }, 6000);
+    inAttesa.current = { v, timer }; setAnnulla({ v }); setAperta(null);
+  };
+  const ripristina = () => {
+    const x = inAttesa.current; if (!x) return;
+    clearTimeout(x.timer); inAttesa.current = null; setAnnulla(null);
+    metti((d) => ({ voci: [...d.voci, x.v] }));
+  };
+  const regaloAperto = aperta ? voci.find((v) => v.id === aperta) : null;
 
   // «Da foto» / «Fotocamera»: le foto vanno allo script, tornano gli articoli e Luca sceglie a chi darli.
   const leggiFoto = async (files) => {
@@ -183,6 +223,7 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
     setLette({ leggo: scelte.length });
     try {
       const immagini = await Promise.all(scelte.map((f) => preparaFile(f)));
+      fotoLette.current = immagini.map((f) => `data:${f.mime};base64,${f.dati}`);
       const righe = await leggiRegaliDaFoto({ token: await tokenSessione(), url: URL_CARICAMENTO, immagini });
       if (!righe.length) { ctx.mostra?.('Nessun articolo trovato nelle foto'); setLette(null); return; }
       setLette(righe.map((x, i) => ({ ...x, chiave: i, persona_id: null }))); // si sceglie a chi; senza scelta: Da smistare
@@ -191,7 +232,13 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
   const salvaLette = () => ctx.esegui(async () => {
     const da = lette.filter((x) => x.scelta);
     const nuove = [];
-    for (const x of da) nuove.push(await creaVoce(archivioDb, { lista: 'regali', persona_id: x.persona_id, testo: x.testo, prezzo: x.prezzo, quantita: x.quantita, negozio: x.negozio }));
+    for (const x of da) {
+      let foto = null;
+      const src = x.immagine !== null && x.immagine !== undefined ? fotoLette.current[x.immagine] : null;
+      if (src && x.riquadro) foto = await miniatura(src, x.riquadro).catch(() => null);
+      nuove.push(await creaVoce(archivioDb, { lista: 'regali', persona_id: x.persona_id, testo: x.testo, titolo: x.titolo, prezzo: x.prezzo, quantita: x.quantita, negozio: x.negozio, foto }));
+    }
+    fotoLette.current = [];
     metti((d) => ({ voci: [...d.voci, ...nuove] }));
     const senza = da.filter((x) => !x.persona_id).length;
     ctx.mostra?.(`${da.length} ${da.length === 1 ? 'idea aggiunta' : 'idee aggiunte'}${senza ? `, ${senza} da smistare` : ''}`);
@@ -214,7 +261,6 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
 
   const mie = persona ? voci.filter((v) => v.persona_id === persona.id) : [];
   const righe = [...mie.filter((v) => !v.preso), ...mie.filter((v) => v.preso)];
-  const r = persona ? riepilogoPersona(persona, voci) : null;
 
   return (
     <section className="pp-li-regali" aria-label="Regali">
@@ -264,31 +310,22 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
       )}
 
       {smistare
-        ? <Smistare voci={sm} persone={persone} voce={voce} ctx={ctx} metti={metti} />
+        ? <Smistare voci={sm} persone={persone} voce={voce} ctx={ctx} metti={metti} onApri={(v) => setAperta(v.id)} onElimina={elimina} />
         : !persona
         ? <p className="pp-li-nota">Crea una cartella per ogni persona (Giulia, Martina…) e una per te con «La mia lista»: dentro scrivi le idee regalo e le spunti quando le hai prese.</p>
         : <>
           <div className="pp-li-tabella">
-            <div className="pp-li-intestazione" aria-hidden="true"><span /><span>Nome</span><span>Prezzo</span><span>Stato</span></div>
-            {righe.map((v) => (modifica
-              ? <RigaModifica key={v.id} v={v} voce={voce} regalo persone={persone} />
-              : <button key={v.id} type="button" className="pp-li-idea" aria-pressed={v.preso} onClick={() => voce.cambia(v, { preso: !v.preso })}>
-                  <span className={`pp-li-casella pp-li-casella-regalo${v.preso ? ' si' : ''}`}>{v.preso && <Spunta />}</span>
-                  <span className="pp-li-idea-nome"><IconaColore id="regali" size={22} /><span>{v.testo}</span></span>
-                  <span className="pp-li-prezzo">{v.prezzo === null || v.prezzo === undefined ? '—' : euro(v.prezzo)}</span>
-                  <span className={`pp-li-stato${v.preso ? ' preso' : ''}`}>{statoVoce(v, persona)}</span>
-                </button>))}
+            <div className="pp-li-intestazione" aria-hidden="true"><span /><span>Regalo</span><span>Prezzo</span><span /></div>
+            {righe.map((v) => <RigaRegalo key={v.id} v={v} persona={persona} onSpunta={() => voce.cambia(v, cambioStato(v, v.preso ? 'idea' : 'ordinato'))} onApri={() => setAperta(v.id)} onElimina={() => elimina(v)} />)}
+            <Totale voci={mie} io={persona.io} />
             <form className="pp-li-riga-form pp-li-nuova-idea" onSubmit={(e) => { e.preventDefault(); aggiungiIdea(); }}>
               <label className="pp-sr" htmlFor="pp-li-idea">Nuova idea regalo</label>
               <input id="pp-li-idea" value={idea} onChange={(e) => setIdea(e.target.value)} placeholder={persona.io ? 'Cosa vorrei…' : `Idea per ${persona.nome}…`} enterKeyHint="done" autoComplete="off" maxLength={200} />
               <button type="submit" className="pp-li-piu pp-li-piu-rosso" aria-label="Aggiungi idea">+</button>
             </form>
           </div>
-          <p className="pp-li-riepilogo">
-            {persona.io ? `${r.n} ${r.n === 1 ? 'desiderio' : 'desideri'}${r.totale ? ` · ${euro(r.totale)}` : ''}` : `${r.presi} di ${r.n} presi · spesi ${euro(r.spesi)}${r.totale ? ` su ${euro(r.totale)} di idee` : ''}`}
-          </p>
           <div className="pp-li-azioni">
-            <button type="button" className="pp-bottone pp-bottone-chiaro" aria-pressed={modifica} onClick={() => { setModifica(!modifica); setArchivia(false); }}>{modifica ? 'Fine' : 'Modifica'}</button>
+            <button type="button" className="pp-bottone pp-bottone-chiaro" aria-pressed={modifica} onClick={() => { setModifica(!modifica); setArchivia(false); }}>{modifica ? 'Fine' : 'Modifica cartella'}</button>
           </div>
           {modifica && (
             <div className="pp-li-persona-modifica">
@@ -301,14 +338,131 @@ function Regali({ persone, persona, smistare, voci, voce, ctx, metti, scegli }) 
                 : <button type="button" className="pp-bottone pp-bottone-chiaro" onClick={() => setArchivia(true)}>Archivia cartella</button>}
             </div>
           )}
-          <p className="pp-li-nota">Tocca una riga per passarla da «{persona.io ? 'Vorrei' : 'Idea'}» a «Preso». Prezzo, nome e persona si cambiano con «Modifica».</p>
+          <p className="pp-li-nota">Tocca un regalo per la sua scheda (foto, titolo completo, ordinato o arrivato, prezzo, link). La casella lo segna ordinato; il cestino lo elimina.</p>
         </>}
+      {voci.length > 0 && <TotaleRegali voci={voci} persone={persone} />}
+      {annulla && (
+        <div className="pp-li-annulla" role="status">
+          <span>Eliminato «{annulla.v.testo}»</span>
+          <button type="button" onClick={ripristina}>Annulla</button>
+        </div>
+      )}
+      {regaloAperto && <Scheda v={regaloAperto} persone={persone} voce={voce} onElimina={() => elimina(regaloAperto)} onChiudi={() => setAperta(null)} ctx={ctx} />}
     </section>
   );
 }
 
+/* ---------- Una riga regalo: casella, miniatura e nome (apre la scheda), prezzo, cestino ---------- */
+function RigaRegalo({ v, persona, onSpunta, onApri, onElimina, aChi = null }) {
+  const stato = statoDi(v);
+  return (
+    <div className={`pp-li-idea${v.preso ? ' preso' : ''}`}>
+      {onSpunta
+        ? <button type="button" className={`pp-li-casella pp-li-casella-regalo${v.preso ? ' si' : ''}`} aria-pressed={v.preso} aria-label={`${v.testo}: ${v.preso ? 'ordinato' : 'segna ordinato'}`} onClick={onSpunta}>{v.preso && <Spunta />}</button>
+        : <span />}
+      <button type="button" className="pp-li-idea-apri" onClick={onApri} aria-label={`Scheda di ${v.testo}`}>
+        <Miniatura v={v} />
+        <span className="pp-li-idea-testi">
+          <span className="pp-li-idea-titolo">{v.testo}{quanti(v) > 1 ? ` ×${quanti(v)}` : ''}</span>
+          <span className={`pp-li-idea-sotto s-${stato}`}>{[statoVoce(v, persona), v.negozio].filter(Boolean).join(' · ')}</span>
+        </span>
+      </button>
+      <span className="pp-li-prezzo">{prezzoTesto(v)}</span>
+      {aChi}
+      <button type="button" className="pp-li-cestino" onClick={onElimina} aria-label={`Elimina ${v.testo}`}><Cestino /></button>
+    </div>
+  );
+}
+
+/* ---------- Totali ---------- */
+function Totale({ voci, io = false, etichetta = 'Totale' }) {
+  const t = totali(voci);
+  if (!t.n) return null;
+  return (
+    <div className="pp-li-totale">
+      <span>{etichetta}{t.senzaPrezzo ? <small> ({t.senzaPrezzo} senza prezzo)</small> : null}</span>
+      <strong>{euro(t.totale)}</strong>
+      {!io && <span className="pp-li-totale-presi">Ordinati {t.presi} di {t.n}: {euro(t.spesi)} · da prendere {euro(Math.round((t.totale - t.spesi) * 100) / 100)}</span>}
+    </div>
+  );
+}
+function TotaleRegali({ voci, persone }) {
+  const io = new Set(persone.filter((p) => p.io).map((p) => p.id));
+  const altri = voci.filter((v) => !io.has(v.persona_id));
+  const t = totali(altri);
+  if (!t.n) return null;
+  return (
+    <section className="pp-li-totale-tutti" aria-label="Totale di tutti i regali">
+      <strong>Tutti i regali</strong>
+      <span>{t.n} regali · {euro(t.totale)}</span>
+      <span>Ordinati {euro(t.spesi)} · da prendere {euro(Math.round((t.totale - t.spesi) * 100) / 100)}</span>
+    </section>
+  );
+}
+
+/* ---------- La scheda del regalo ---------- */
+function Scheda({ v, persone, voce, onElimina, onChiudi, ctx }) {
+  const [conferma, setConferma] = useState(false);
+  const stato = statoDi(v);
+  const salvaSe = (campo, valore, prima) => { if (String(valore ?? '') !== String(prima ?? '')) voce.cambia(v, { [campo]: valore }); };
+  const nuovaFoto = async (f) => { if (!f) return; try { const url = await fileComeUrl(f); const foto = await miniatura(url); if (foto) voce.cambia(v, { foto }); } catch (e) { ctx.mostra?.(e.message); } };
+  useEffect(() => { const esc = (e) => { if (e.key === 'Escape') onChiudi(); }; window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc); }, [onChiudi]);
+  return (
+    <div className="pp-li-velo" onClick={(e) => { if (e.target === e.currentTarget) onChiudi(); }}>
+      <section className="pp-li-scheda" role="dialog" aria-modal="true" aria-label={`Scheda di ${v.testo}`}>
+        <div className="pp-li-scheda-testa">
+          <strong>Scheda regalo</strong>
+          <button type="button" className="pp-li-chiudi" onClick={onChiudi} aria-label="Chiudi">×</button>
+        </div>
+        <div className="pp-li-scheda-foto">
+          {v.foto ? <img src={v.foto} alt={v.testo} /> : <span className="pp-li-mini-vuota"><IconaColore id="regali" size={56} /></span>}
+          <div className="pp-li-scheda-foto-azioni">
+            <label className="pp-bottone pp-bottone-chiaro pp-li-foto-bottone"><input type="file" accept="image/*" className="pp-sr" onChange={(e) => { nuovaFoto(e.target.files?.[0]); e.target.value = ''; }} />{v.foto ? 'Cambia foto' : 'Aggiungi foto'}</label>
+            <label className="pp-bottone pp-bottone-chiaro pp-li-foto-bottone"><input type="file" accept="image/*" capture="environment" className="pp-sr" onChange={(e) => { nuovaFoto(e.target.files?.[0]); e.target.value = ''; }} />Fotocamera</label>
+          </div>
+        </div>
+        <div className="pp-li-stati" role="group" aria-label="Stato">
+          {STATI.map(([k, nome]) => <button key={k} type="button" aria-pressed={stato === k} className={`s-${k}`} onClick={() => voce.cambia(v, cambioStato(v, k))}>{nome}</button>)}
+        </div>
+        {(v.ordinato_il || v.arrivato_il) && <p className="pp-li-nota">{[v.ordinato_il && `Ordinato il ${dataIt(v.ordinato_il)}`, v.arrivato_il && `arrivato il ${dataIt(v.arrivato_il)}`].filter(Boolean).join(', ')}</p>}
+        <div className="pp-li-campi">
+          <label htmlFor="pp-li-c-testo">Nome</label>
+          <input id="pp-li-c-testo" key={`t${v.id}`} defaultValue={v.testo} maxLength={200} onBlur={(e) => { const t = e.target.value.trim(); if (t) salvaSe('testo', t, v.testo); else e.target.value = v.testo; }} />
+          <label htmlFor="pp-li-c-titolo">Titolo completo</label>
+          <textarea id="pp-li-c-titolo" key={`ti${v.id}`} defaultValue={v.titolo || ''} rows={3} maxLength={600} placeholder="Il titolo intero del prodotto" onBlur={(e) => salvaSe('titolo', e.target.value.trim() || null, v.titolo)} />
+          <label htmlFor="pp-li-c-chi">Per chi</label>
+          <SceltaPersona id="pp-li-c-chi" persone={persone} valore={v.persona_id} onCambia={(id) => voce.cambia(v, { persona_id: id })} etichetta="Per chi" />
+          <div className="pp-li-campi-due">
+            <span><label htmlFor="pp-li-c-prezzo">Prezzo (€)</label>
+              <input id="pp-li-c-prezzo" key={`p${v.id}`} inputMode="decimal" defaultValue={v.prezzo === null || v.prezzo === undefined ? '' : String(v.prezzo).replace('.', ',')} onBlur={(e) => { const p = prezzo(e.target.value); if (p !== (v.prezzo ?? null)) voce.cambia(v, { prezzo: p }); e.target.value = p === null ? '' : String(p).replace('.', ','); }} /></span>
+            <span><label htmlFor="pp-li-c-q">Quantità</label>
+              <input id="pp-li-c-q" key={`q${v.id}`} inputMode="numeric" defaultValue={v.quantita || ''} placeholder="1" maxLength={40} onBlur={(e) => salvaSe('quantita', e.target.value.trim() || null, v.quantita)} /></span>
+          </div>
+          {quanti(v) > 1 && v.prezzo !== null && v.prezzo !== undefined && <p className="pp-li-nota">Totale: {euro(importo(v))}</p>}
+          <label htmlFor="pp-li-c-negozio">Negozio</label>
+          <input id="pp-li-c-negozio" key={`n${v.id}`} defaultValue={v.negozio || ''} maxLength={80} placeholder="Amazon, negozio in centro…" onBlur={(e) => salvaSe('negozio', e.target.value.trim() || null, v.negozio)} />
+          <label htmlFor="pp-li-c-link">Link</label>
+          <span className="pp-li-link">
+            <input id="pp-li-c-link" key={`l${v.id}`} type="url" defaultValue={v.link || ''} maxLength={2000} placeholder="https://…" onBlur={(e) => salvaSe('link', e.target.value.trim() || null, v.link)} />
+            {v.link && <a className="pp-bottone pp-bottone-chiaro" href={v.link} target="_blank" rel="noopener noreferrer">Apri</a>}
+          </span>
+          <label htmlFor="pp-li-c-note">Note</label>
+          <textarea id="pp-li-c-note" key={`no${v.id}`} defaultValue={v.note || ''} rows={2} maxLength={2000} placeholder="Taglia, colore, dove tenerlo nascosto…" onBlur={(e) => salvaSe('note', e.target.value.trim() || null, v.note)} />
+        </div>
+        <div className="pp-li-azioni">
+          {conferma
+            ? <Conferma testo={`Eliminare «${v.testo}»?`} etichetta="Elimina" onSi={onElimina} onNo={() => setConferma(false)} />
+            : <button type="button" className="pp-bottone pp-bottone-chiaro pp-li-elimina" onClick={() => setConferma(true)}>Elimina regalo</button>}
+          <button type="button" className="pp-bottone" onClick={onChiudi}>Fatto</button>
+        </div>
+      </section>
+    </div>
+  );
+}
+const dataIt = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+
 /* ---------- Da smistare: scegli a chi dare ogni idea ---------- */
-function Smistare({ voci, persone, voce, ctx, metti }) {
+function Smistare({ voci, persone, voce, ctx, metti, onApri, onElimina }) {
   const [tutti, setTutti] = useState('');
   const mettiTutti = () => {
     if (!tutti) return;
@@ -322,15 +476,11 @@ function Smistare({ voci, persone, voce, ctx, metti }) {
   return (
     <>
       <div className="pp-li-tabella">
-        <div className="pp-li-intestazione pp-li-intestazione-smistare" aria-hidden="true"><span>Nome</span><span>Prezzo</span><span>A chi</span></div>
         {voci.map((v) => (
-          <div key={v.id} className="pp-li-smista">
-            <span className="pp-li-idea-nome"><IconaColore id="regali" size={22} /><span>{v.testo}{v.quantita ? ` ×${v.quantita}` : ''}</span></span>
-            <span className="pp-li-prezzo">{v.prezzo === null || v.prezzo === undefined ? '—' : euro(v.prezzo)}</span>
-            <SceltaPersona id={`pp-li-s-${v.id}`} persone={persone} valore={null} onCambia={(id) => id && voce.cambia(v, { persona_id: id })} etichetta={`A chi dare ${v.testo}`} vuota="Scegli…" />
-            <button type="button" className="pp-li-togli" onClick={() => voce.togli(v)} aria-label={`Togli ${v.testo}`}>Togli</button>
-          </div>
+          <RigaRegalo key={v.id} v={v} onApri={() => onApri(v)} onElimina={() => onElimina(v)}
+            aChi={<span className="pp-li-smista-chi"><SceltaPersona id={`pp-li-s-${v.id}`} persone={persone} valore={null} onCambia={(id) => id && voce.cambia(v, { persona_id: id })} etichetta={`A chi dare ${v.testo}`} vuota="A chi…" /></span>} />
         ))}
+        <Totale voci={voci} io etichetta="Totale da smistare" />
       </div>
       {persone.length > 0 && (
         <div className="pp-li-riga-form">
@@ -338,7 +488,7 @@ function Smistare({ voci, persone, voce, ctx, metti }) {
           <button type="button" className="pp-bottone" disabled={!tutti} onClick={mettiTutti}>Sposta tutte</button>
         </div>
       )}
-      <p className="pp-li-nota">Scegli a chi dare ogni idea: passa nella sua cartella. «Togli» per quelle che non ti interessano.</p>
+      <p className="pp-li-nota">Scegli a chi dare ogni idea: passa nella sua cartella. Tocca il nome per la scheda; il cestino elimina.</p>
     </>
   );
 }

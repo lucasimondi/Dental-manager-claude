@@ -1,3 +1,18 @@
+# Current task — SPESA-REGALI fase 3 (2026-11-29)
+- OWNER Claude Code; branch `ccr-9186042b-pbg5v6` (from master 8cde4b9 = PR #364 merged).
+- REQUEST PO 2026-11-29 (verbatim): "Devono poter essere eliminati facilmente , deve esserci il totale economico sotto, deve poterci essere una piccola scheda con info di base cliccandoci sopra di apre così sappiamo tracciare sapere se ordinato il titolo completo la foto , parlo della parte regali".
+- DONE (Regali only; Spesa unchanged):
+  - Row = casella (idea ↔ ordinato) · miniatura + nome + «stato · negozio» (tap → scheda) · prezzo (× quantità) · cestino.
+  - Eliminare: cestino o «Elimina regalo» in the scheda → the row disappears, «Annulla» for 6 s, then real DELETE (only `lista = 'regali'`). Fourth deletion exception recorded in `poliedron/archivio/CLAUDE.md`.
+  - Totals: under each folder table «Totale» (prezzo × quantità, count without price), «Ordinati n di m: € · da prendere €»; «Totale da smistare»; «Tutti i regali» (all people except Io) at the bottom.
+  - Scheda (bottom sheet on the phone): foto (Aggiungi/Cambia foto, Fotocamera; 320 px JPEG), stato Idea / Ordinato / Arrivato / Regalato with dates, Nome, Titolo completo, Per chi, Prezzo, Quantità, Negozio, Link (Apri), Note, Elimina, Fatto.
+  - Da foto: the script now also returns titolo completo and the product photo box; the app crops the thumbnail from the screenshot.
+  - «Modifica» of a folder now only renames/archives the folder (row edits are in the scheda).
+- DB: migration `20261129120000_regali_scheda.sql` (columns stato, titolo, link, foto, ordinato_il, arrivato_il; additive). APPLIED after the PO's "Vai e mergia".
+- DATA: thumbnails of the 32 screenshot gifts NOT written: the only write channel (Supabase MCP SQL) would need ~45–80 KB of base64 retyped in the call; not done. The PO can add photos from the scheda or re-import the screenshots with «Da foto» (now crops photos and saves the full title).
+- SCRIPT: `regaliDaFoto_` extended (titolo, immagine, riquadro); PUBLISHED as v39 = online v38 (checked equal before push) + this block, deployment AKfycbzQf7…UDw 38 → 39. Online and master `Code.gs` still differ outside this block (fase 3b only online, SCAN-GOOGLE-OFFICE only in master): reconciliation pending.
+- VALIDATION: see the latest handoff. NOT VERIFIED: real phone, real model boxes. ROLLBACK: revert the PR; columns can stay; script redeploy v38.
+
 # Current task — SPESA-REGALI fase 2 (2026-11-29)
 - OWNER Claude Code; branch `ccr-9186042b-pbg5v6` (work started from master 88cc690; PR #362 SPESA-REGALI merged as 938891d, PR #363 BANCHE after; the old branch commits merged back, no history rewrite).
 - REQUEST PO 2026-11-29 (verbatim, with 12 Amazon cart screenshots): "Questi sono alcuni regali da scegliere e mettere nel personal , dami la possinitia di scegliere a chi metterli , deve anche esserci posiniita di acquisire foto da foto e da fotocamera per inserire automaticamente i regali e le idee e scegliere a chi metterli".

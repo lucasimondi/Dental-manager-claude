@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   campiPersona, campiVoce, coloreNuovo, COLORI, euro, iniziale, nomeCartella, ordinaPersone, ordinaSpesa, prezzo, riepilogoPersona, statoVoce, testoConta,
-  testoSpesa, togliSpuntati, daSmistare, pulisciLette, leggiRegaliDaFoto,
+  testoSpesa, togliSpuntati, daSmistare, pulisciLette, leggiRegaliDaFoto, importo, totali, cambioStato, statoDi, linkValido, eliminaRegalo,
 } from '../personal/src/lib/liste.js';
 import { appCosaDaIndirizzo, indirizzoAppCosa } from '../personal/src/lib/appCose.js';
 import { AGGIUNTE } from '../personal/src/lib/barra.js';
@@ -43,14 +43,15 @@ test('persone: gli altri per ordine e nome, «io» per ultimo; colori in giro; i
   assert.equal(nomeCartella(PERSONE[2]), 'Giulia');
 });
 
-test('regali: riepilogo per persona, stato Idea / Vorrei / Preso', () => {
+test('regali: riepilogo per persona, stato Idea / Vorrei / Ordinato', () => {
   const g = PERSONE[2], io = PERSONE[0];
-  assert.deepEqual(riepilogoPersona(g, VOCI), { n: 3, presi: 1, spesi: 60, totale: 95, mancano: 2 });
+  assert.deepEqual(riepilogoPersona(g, VOCI), { n: 3, presi: 1, spesi: 60, totale: 95, senzaPrezzo: 1, mancano: 2 });
   assert.equal(testoConta(g, riepilogoPersona(g, VOCI)), '1/3 presi');
   assert.equal(testoConta(io, riepilogoPersona(io, VOCI)), '1 desiderio');
   assert.equal(statoVoce(VOCI[0], g), 'Idea');
   assert.equal(statoVoce(VOCI[3], io), 'Vorrei');
-  assert.equal(statoVoce(VOCI[1], g), 'Preso');
+  assert.equal(statoVoce(VOCI[1], g), 'Ordinato');
+  assert.equal(statoVoce({ ...VOCI[1], stato: 'arrivato' }, g), 'Arrivato');
 });
 
 test('prezzo scritto in italiano o con l’euro', () => {
@@ -109,7 +110,9 @@ test('app: in Start, Home del telefono, finestra e app a sé /poliedron/liste/',
   assert.equal(appCosaDaIndirizzo('/liste'), 'liste');
   assert.equal(indirizzoAppCosa('liste', { hostname: 'personal.poliedrasoft.it' }), '/liste/');
   const app = readFileSync('personal/src/liste/AppListe.jsx', 'utf8') + readFileSync('personal/src/lib/liste.js', 'utf8');
-  assert.doesNotMatch(app, /\.delete\(/);
+  // L'unica cancellazione: eliminaRegalo (solo righe dei regali), chiamata dall'app con «Annulla» prima.
+  assert.equal((app.match(/\.delete\(/g) || []).length, 1);
+  assert.match(app, /delete\(\)\.eq\('id', id\)\.eq\('lista', 'regali'\)/);
 });
 
 test('fase 2: Da smistare = idee regalo senza persona', () => {
@@ -125,8 +128,8 @@ test('fase 2: articoli letti dalle foto puliti, senza doppioni, prezzo e quantit
     { nome: '', prezzo: 3 },
   ]);
   assert.deepEqual(r, [
-    { testo: 'Kindle 16 GB', prezzo: 124.99, quantita: null, negozio: 'Amazon', scelta: true },
-    { testo: 'Echo Show 5', prezzo: 64.99, quantita: '2', negozio: null, scelta: false },
+    { testo: 'Kindle 16 GB', prezzo: 124.99, quantita: null, negozio: 'Amazon', scelta: true, titolo: null, immagine: null, riquadro: null },
+    { testo: 'Echo Show 5', prezzo: 64.99, quantita: '2', negozio: null, scelta: false, titolo: null, immagine: null, riquadro: null },
   ]);
   assert.deepEqual(pulisciLette(null), []);
 });
@@ -158,4 +161,48 @@ test('fase 2: lo script legge le foto solo nell’azione regali_da_foto, senza D
   const corpo = fn.slice(0, fn.indexOf('\n}\n'));
   assert.doesNotMatch(corpo, /DriveApp|registra_documento|sb_\(/);
   assert.match(corpo, /REGALI_FOTO_MAX/);
+});
+
+test('fase 3: totale = prezzo × quantità, senza prezzo contati a parte', () => {
+  assert.equal(importo({ prezzo: 64.99, quantita: '2' }), 129.98);
+  assert.equal(importo({ prezzo: 10, quantita: null }), 10);
+  assert.equal(importo({ prezzo: null }), 0);
+  assert.deepEqual(totali([{ prezzo: 64.99, quantita: '2', preso: true }, { prezzo: 10 }, { prezzo: null }]), { n: 3, presi: 1, spesi: 129.98, totale: 139.98, senzaPrezzo: 1 });
+});
+
+test('fase 3: stato idea → ordinato → arrivato → regalato con le date', () => {
+  assert.equal(statoDi({ preso: true }), 'ordinato');
+  assert.equal(statoDi({ preso: false }), 'idea');
+  assert.equal(statoDi({ stato: 'regalato', preso: true }), 'regalato');
+  const o = cambioStato({}, 'ordinato');
+  assert.equal(o.preso, true); assert.match(o.ordinato_il, /^\d{4}-\d{2}-\d{2}$/); assert.equal(o.arrivato_il, undefined);
+  const a = cambioStato({ ordinato_il: '2026-11-20' }, 'arrivato');
+  assert.equal(a.ordinato_il, undefined); assert.match(a.arrivato_il, /^\d{4}/);
+  assert.deepEqual(cambioStato({ ordinato_il: '2026-11-20' }, 'idea'), { stato: 'idea', preso: false, ordinato_il: null, arrivato_il: null });
+});
+
+test('fase 3: campi della scheda puliti (titolo, link, foto, stato)', () => {
+  assert.deepEqual(campiVoce({ stato: 'arrivato' }), { stato: 'arrivato', preso: true });
+  assert.deepEqual(campiVoce({ stato: 'boh' }), { stato: null });
+  assert.equal(campiVoce({ titolo: '  Coperta   Stranger Things  ' }).titolo, 'Coperta Stranger Things');
+  assert.equal(linkValido('amazon.it/dp/123'), 'https://amazon.it/dp/123');
+  assert.equal(linkValido('non un link'), null);
+  assert.equal(campiVoce({ foto: 'data:image/jpeg;base64,AAAA' }).foto, 'data:image/jpeg;base64,AAAA');
+  assert.equal(campiVoce({ foto: 'javascript:alert(1)' }).foto, null);
+  assert.equal(campiVoce({ ordinato_il: '2026-11-29', arrivato_il: 'ieri' }).arrivato_il, null);
+});
+
+test('fase 3: eliminaRegalo cancella solo una riga dei regali', async () => {
+  const chiamate = [];
+  const q = { delete: () => { chiamate.push('delete'); return q; }, eq: (...a) => { chiamate.push(a); return q; }, select: () => q, single: () => Promise.resolve({ data: { id: 'x' }, error: null }) };
+  await eliminaRegalo({ from: (t) => { chiamate.push(t); return q; } }, 'x');
+  assert.deepEqual(chiamate, ['liste_voci', 'delete', ['id', 'x'], ['lista', 'regali']]);
+  await assert.rejects(eliminaRegalo({}, ''), /mancante/);
+});
+
+test('fase 3: migrazione della scheda solo aggiunte', () => {
+  const sql = readFileSync('supabase/archivio/migrations/20261129120000_regali_scheda.sql', 'utf8');
+  const codice = sql.split('\n').filter((r) => !r.trim().startsWith('--')).join('\n');
+  for (const c of ['stato', 'titolo', 'link', 'foto', 'ordinato_il', 'arrivato_il']) assert.match(codice, new RegExp(`add column if not exists ${c} `));
+  assert.doesNotMatch(codice, /\b(drop|delete from|insert into|update)\b/i);
 });

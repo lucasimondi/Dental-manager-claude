@@ -3615,9 +3615,11 @@ const REGALI_FOTO_BYTE = 4 * 1024 * 1024;
 const SCHEMA_REGALI_FOTO = {
   type: 'object', additionalProperties: false, required: ['voci'],
   properties: { voci: { type: 'array', items: { type: 'object', additionalProperties: false,
-    required: ['nome', 'prezzo', 'quantita', 'negozio', 'spuntato'],
-    properties: { nome: { type: 'string' }, prezzo: NULLABILE_('number'), quantita: { type: 'integer' },
-      negozio: NULLABILE_('string'), spuntato: { type: 'boolean' } } } } },
+    required: ['nome', 'titolo', 'prezzo', 'quantita', 'negozio', 'spuntato', 'immagine', 'riquadro'],
+    properties: { nome: { type: 'string' }, titolo: { type: 'string' }, prezzo: NULLABILE_('number'), quantita: { type: 'integer' },
+      negozio: NULLABILE_('string'), spuntato: { type: 'boolean' }, immagine: { type: 'integer' },
+      riquadro: { type: ['object', 'null'], additionalProperties: false, required: ['x', 'y', 'w', 'h'],
+        properties: { x: { type: 'integer' }, y: { type: 'integer' }, w: { type: 'integer' }, h: { type: 'integer' } } } } } } },
 };
 function regaliDaFoto_(req) {
   const foto = (Array.isArray(req.immagini) ? req.immagini : []).slice(0, REGALI_FOTO_MAX).filter(function (f) {
@@ -3630,13 +3632,21 @@ function regaliDaFoto_(req) {
     'una sola volta (anche se compare in più immagini) con: nome breve e chiaro in italiano (massimo 70 caratteri, senza codici ' +
     'né parole di marketing, tieni marca e cosa è, es. "Coperta Stranger Things Mind Flayer"), prezzo unitario in euro (numero, null ' +
     'se non si legge), quantità (1 se non indicata), negozio (es. "Amazon", null se non si capisce) e spuntato (true se nel carrello ' +
-    'la casella dell\'articolo è spuntata o se non ci sono caselle, false se la casella è vuota). Ignora articoli tagliati di cui non ' +
+    'la casella dell\'articolo è spuntata o se non ci sono caselle, false se la casella è vuota). In più: titolo = il titolo completo ' +
+    'come si legge (anche se troncato con …), immagine = indice da 0 dell\'immagine in cui compare la foto del prodotto, riquadro = ' +
+    'la foto del prodotto in quell\'immagine, con x, y, larghezza w e altezza h in millesimi della larghezza e dell\'altezza ' +
+    'dell\'immagine (0–1000; null se non c\'è una foto del prodotto). Ignora articoli tagliati di cui non ' +
     'si legge il nome. Se le immagini non mostrano prodotti rispondi con voci vuote. Rispondi solo con il JSON richiesto.';
   try {
     const r = parseJson_(modello_(system, blocchi, SCHEMA_REGALI_FOTO));
     const voci = (Array.isArray(r.voci) ? r.voci : []).slice(0, 200).map(function (v) {
-      return { nome: String(v.nome || '').slice(0, 200), prezzo: typeof v.prezzo === 'number' && v.prezzo >= 0 ? v.prezzo : null,
-        quantita: Math.max(1, Math.min(99, parseInt(v.quantita, 10) || 1)), negozio: v.negozio ? String(v.negozio).slice(0, 80) : null, spuntato: v.spuntato !== false };
+      const q = v.riquadro && typeof v.riquadro === 'object' ? v.riquadro : null;
+      const mille = function (n) { return Math.max(0, Math.min(1000, Math.round(Number(n) || 0))); };
+      return { nome: String(v.nome || '').slice(0, 200), titolo: v.titolo ? String(v.titolo).slice(0, 600) : null,
+        prezzo: typeof v.prezzo === 'number' && v.prezzo >= 0 ? v.prezzo : null,
+        quantita: Math.max(1, Math.min(99, parseInt(v.quantita, 10) || 1)), negozio: v.negozio ? String(v.negozio).slice(0, 80) : null, spuntato: v.spuntato !== false,
+        immagine: Number.isInteger(v.immagine) && v.immagine >= 0 && v.immagine < foto.length ? v.immagine : null,
+        riquadro: q ? { x: mille(q.x), y: mille(q.y), w: mille(q.w), h: mille(q.h) } : null };
     }).filter(function (v) { return v.nome; });
     return { ok: true, voci: voci };
   } catch (e) {
