@@ -44,7 +44,7 @@ try {
       if (u.hostname === 'script.google.com') {
         const b = JSON.parse(req.postData() || '{}'); scritture.push({ metodo: 'SCRIPT', azione: b.azione, n: b.immagini?.length });
         return route.fulfill({ json: { ok: true, voci: [
-          { nome: 'Kindle 16 GB', prezzo: 124.99, quantita: 1, negozio: 'Amazon', spuntato: true },
+          { nome: 'Kindle 16 GB', titolo: 'Amazon Kindle da 16 GB (ultimo modello) - Ora più sottile, leggero e veloce', prezzo: 124.99, quantita: 1, negozio: 'Amazon', spuntato: true, immagine: 0, riquadro: { x: 0, y: 0, w: 500, h: 500 } },
           { nome: 'Lampada logo Stranger Things', prezzo: 22.89, quantita: 1, negozio: 'Amazon', spuntato: true },
           { nome: 'Echo Show 5', prezzo: 64.99, quantita: 2, negozio: 'Amazon', spuntato: false },
         ] } });
@@ -55,7 +55,12 @@ try {
       if (!['GET', 'HEAD'].includes(m)) scritture.push({ metodo: m, tabella: t, q: decodeURIComponent(u.search), body });
       const righe = t === 'liste_voci' ? db.voci : db.persone;
       const singolo = (req.headers().accept || '').includes('vnd.pgrst.object');
-      if (m === 'DELETE') return route.fulfill({ status: 500, json: { message: 'mai delete' } });
+      if (m === 'DELETE') {
+        const id = (u.searchParams.get('id') || '').replace('eq.', '');
+        if (t !== 'liste_voci' || u.searchParams.get('lista') !== 'eq.regali') return route.fulfill({ status: 500, json: { message: 'delete non ammesso' } });
+        const i = righe.findIndex((x) => x.id === id); if (i >= 0) righe.splice(i, 1);
+        return route.fulfill({ json: { id } });
+      }
       if (m === 'POST') { const r = { id: `n${++n}`, preso: false, creato_il: new Date().toISOString(), quantita: null, prezzo: null, ...body }; righe.push(r); return route.fulfill({ status: 201, json: singolo ? r : [r] }); }
       if (m === 'PATCH') {
         const id = u.searchParams.get('id') || '';
@@ -102,26 +107,51 @@ try {
     await page.locator('.pp-li-cartelle').waitFor();
     assert.deepEqual(await page.locator('.pp-li-cartella strong').allTextContents(), ['Giulia', 'Martina', 'Io', 'Nuova persona']);
     assert.match(await page.locator('.pp-li-percorso').textContent(), /Regali›Giulia/);
-    assert.match(await page.locator('.pp-li-riepilogo').textContent(), /1 di 2 presi/);
+    assert.match(await page.locator('.pp-li-totale').textContent(), /Totale.*95/);
+    assert.match(await page.locator('.pp-li-totale').textContent(), /Ordinati 1 di 2/);
     await page.screenshot({ path: `${out}/${nome}-regali.png`, fullPage: true });
-    await page.getByRole('button', { name: /Sciarpa di lana/ }).click();
+    // casella = ordinato
+    await page.getByRole('button', { name: 'Sciarpa di lana: segna ordinato' }).click();
     await page.waitForTimeout(150);
-    assert.match(await page.getByRole('button', { name: /Sciarpa di lana/ }).textContent(), /Preso/);
-    assert.match(await page.locator('.pp-li-riepilogo').textContent(), /2 di 2 presi/);
+    assert.ok(scritture.some((s) => s.metodo === 'PATCH' && s.q.includes('eq.r1') && s.body.stato === 'ordinato' && s.body.preso === true && s.body.ordinato_il));
+    assert.match(await page.locator('.pp-li-totale').textContent(), /Ordinati 2 di 2/);
     await page.getByLabel('Nuova idea regalo').fill('Agenda 2027');
     await page.getByLabel('Nuova idea regalo').press('Enter');
-    await page.getByRole('button', { name: /Agenda 2027/ }).waitFor();
+    await page.getByRole('button', { name: 'Scheda di Agenda 2027' }).waitFor();
     assert.ok(scritture.some((s) => s.metodo === 'POST' && s.body.lista === 'regali' && s.body.persona_id === 'pg' && s.body.testo === 'Agenda 2027'));
-    // prezzo con Modifica
-    await page.getByRole('button', { name: 'Modifica' }).click();
-    await page.getByLabel('Prezzo').first().fill('20,50');
-    await page.getByLabel('Prezzo').first().blur();
-    await page.waitForTimeout(150);
+    // scheda: prezzo, quantità, titolo, stato arrivato, link
+    await page.getByRole('button', { name: 'Scheda di Agenda 2027' }).click();
+    const scheda = page.getByRole('dialog', { name: 'Scheda di Agenda 2027' });
+    await scheda.waitFor();
+    await scheda.getByLabel('Prezzo (€)').fill('20,50'); await scheda.getByLabel('Prezzo (€)').blur();
+    await scheda.getByLabel('Quantità').fill('2'); await scheda.getByLabel('Quantità').blur();
+    await scheda.getByLabel('Titolo completo').fill('Agenda 2027 giornaliera A5 copertina rigida'); await scheda.getByLabel('Titolo completo').blur();
+    await scheda.getByLabel('Link').fill('amazon.it/dp/esempio'); await scheda.getByLabel('Link').blur();
+    await scheda.getByRole('button', { name: 'Arrivato' }).click();
+    await page.waitForTimeout(200);
     assert.ok(scritture.some((s) => s.metodo === 'PATCH' && s.body.prezzo === 20.5));
-    await page.getByRole('button', { name: 'Fine' }).click();
+    assert.ok(scritture.some((s) => s.metodo === 'PATCH' && s.body.quantita === '2'));
+    assert.ok(scritture.some((s) => s.metodo === 'PATCH' && s.body.titolo === 'Agenda 2027 giornaliera A5 copertina rigida'));
+    assert.ok(scritture.some((s) => s.metodo === 'PATCH' && s.body.link === 'https://amazon.it/dp/esempio'));
+    assert.ok(scritture.some((s) => s.metodo === 'PATCH' && s.body.stato === 'arrivato' && s.body.arrivato_il));
+    assert.match(await scheda.textContent(), /Totale: 41/);
+    await page.screenshot({ path: `${out}/${nome}-scheda.png` });
+    await scheda.getByRole('button', { name: 'Fatto' }).click();
+    assert.match(await page.locator('.pp-li-totale').textContent(), /136/); // 35 + 60 + 2 × 20,50
+    // elimina con Annulla, poi elimina davvero
+    await page.getByRole('button', { name: 'Elimina Agenda 2027' }).click();
+    assert.equal(await page.getByRole('button', { name: 'Scheda di Agenda 2027' }).count(), 0);
+    await page.locator('.pp-li-annulla').getByRole('button', { name: 'Annulla' }).click();
+    await page.getByRole('button', { name: 'Scheda di Agenda 2027' }).waitFor();
+    await page.getByRole('button', { name: 'Elimina Agenda 2027' }).click();
+    await page.waitForTimeout(6600);
+    assert.equal(scritture.filter((s) => s.metodo === 'DELETE').length, 1);
+    assert.ok(scritture.some((s) => s.metodo === 'DELETE' && s.q.includes('lista=eq.regali')));
+    assert.equal(await page.locator('.pp-li-annulla').count(), 0);
+    assert.match(await page.locator('.pp-li-totale-tutti').textContent(), /Tutti i regali/);
     // Io: lista desideri
     await page.locator('.pp-li-cartella', { hasText: 'desideri' }).click();
-    assert.match(await page.getByRole('button', { name: /Zaino da viaggio/ }).textContent(), /Vorrei/);
+    assert.match(await page.getByRole('button', { name: 'Scheda di Zaino da viaggio' }).textContent(), /Vorrei/);
     assert.equal(await page.getByLabel('Nuova idea regalo').getAttribute('placeholder'), 'Cosa vorrei…');
     // nuova persona
     await page.getByRole('button', { name: /Nuova persona/ }).click();
@@ -134,7 +164,7 @@ try {
     await page.screenshot({ path: `${out}/${nome}-regali-nuova.png`, fullPage: true });
 
     // Fase 2: Da foto → articoli letti → a chi darli → Da smistare
-    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const png = await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 300 } });
     await page.locator('.pp-li-foto input[multiple]').setInputFiles([{ name: 'carrello.png', mimeType: 'image/png', buffer: png }]);
     await page.locator('.pp-li-lette').waitFor();
     assert.ok(scritture.some((s) => s.metodo === 'SCRIPT' && s.azione === 'regali_da_foto' && s.n === 1));
@@ -143,19 +173,21 @@ try {
     await page.getByLabel('A chi dare Lampada logo Stranger Things').selectOption({ label: 'Martina' });
     await page.screenshot({ path: `${out}/${nome}-lette.png`, fullPage: true });
     await page.getByRole('button', { name: /Aggiungi 2 idee/ }).click();
-    await page.locator('.pp-li-smista').first().waitFor();
+    await page.locator('.pp-li-smista-chi').first().waitFor();
     assert.ok(scritture.some((s) => s.metodo === 'POST' && s.body.testo === 'Lampada logo Stranger Things' && s.body.persona_id === 'pm' && s.body.negozio === 'Amazon'));
-    assert.ok(scritture.some((s) => s.metodo === 'POST' && s.body.testo === 'Kindle 16 GB' && s.body.persona_id === null && s.body.prezzo === 124.99));
+    assert.ok(scritture.some((s) => s.metodo === 'POST' && s.body.testo === 'Kindle 16 GB' && s.body.persona_id === null && s.body.prezzo === 124.99 && /^data:image\/jpeg;base64,/.test(s.body.foto || '') && /Ora più sottile/.test(s.body.titolo)));
     assert.match(await page.locator('.pp-li-percorso').textContent(), /Da smistare/);
-    assert.deepEqual(await page.locator('.pp-li-smista .pp-li-idea-nome').allTextContents(), ['Kindle 16 GB']);
+    assert.deepEqual(await page.locator('.pp-li-idea:has(.pp-li-smista-chi) .pp-li-idea-titolo').allTextContents(), ['Kindle 16 GB']);
+    assert.equal(await page.locator('.pp-li-idea:has(.pp-li-smista-chi) img.pp-li-mini').count(), 1);
+    assert.match(await page.locator('.pp-li-totale').textContent(), /Totale da smistare.*124,99/);
     await page.screenshot({ path: `${out}/${nome}-smistare.png`, fullPage: true });
     await page.getByLabel('A chi dare Kindle 16 GB').selectOption({ label: 'Giulia' });
     await page.waitForTimeout(200);
     assert.ok(scritture.some((s) => s.metodo === 'PATCH' && s.body.persona_id === 'pg'));
-    assert.equal(await page.locator('.pp-li-smista').count(), 0);
+    assert.equal(await page.locator('.pp-li-smista-chi').count(), 0);
     assert.deepEqual(await page.locator('.pp-li-cartella strong').allTextContents(), ['Giulia', 'Martina', 'Mamma', 'Io', 'Nuova persona']);
 
-    assert.ok(!scritture.some((s) => s.metodo === 'DELETE'), 'mai cancellazioni');
+    assert.equal(scritture.filter((s) => s.metodo === 'DELETE').length, 1, 'solo il regalo eliminato');
     const largo = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(largo <= 1, `scroll orizzontale ${largo}px`);
     assert.deepEqual(errors, []);

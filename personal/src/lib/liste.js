@@ -46,6 +46,12 @@ export function campiVoce(s) {
   if ('preso' in s) out.preso = Boolean(s.preso);
   if ('note' in s) out.note = pulito(s.note) || null;
   if ('negozio' in s) out.negozio = pulito(s.negozio).slice(0, 80) || null;
+  // SPESA-REGALI fase 3: la scheda del regalo.
+  if ('stato' in s) { out.stato = STATI.some(([k]) => k === s.stato) ? s.stato : null; if (out.stato) out.preso = out.stato !== 'idea'; }
+  if ('titolo' in s) out.titolo = String(s.titolo ?? '').replace(/\s+/g, ' ').trim().slice(0, 600) || null;
+  if ('link' in s) out.link = linkValido(s.link);
+  if ('foto' in s) out.foto = typeof s.foto === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s.foto) && s.foto.length <= 300000 ? s.foto : null;
+  for (const k of ['ordinato_il', 'arrivato_il']) if (k in s) out[k] = /^\d{4}-\d{2}-\d{2}$/.test(String(s[k] || '')) ? s[k] : null;
   // SPESA-REGALI fase 2: un'idea regalo senza persona resta «Da smistare» finché Luca non sceglie a chi darla.
   if (out.lista === 'spesa') out.persona_id = null;
   return out;
@@ -59,14 +65,33 @@ export const ordinaSpesa = (voci = []) => {
 };
 // Le persone: prima gli altri (nell'ordine, poi per nome), «io» per ultimo.
 export const ordinaPersone = (persone = []) => [...persone].sort((a, b) => Number(Boolean(a.io)) - Number(Boolean(b.io)) || (a.ordine || 0) - (b.ordine || 0) || a.nome.localeCompare(b.nome));
+// SPESA-REGALI fase 3: il costo di un regalo è prezzo × quantità (quantità vuota = 1).
+export const quanti = (v) => { const n = parseInt(String(v?.quantita ?? ''), 10); return Number.isInteger(n) && n > 0 ? n : 1; };
+export const importo = (v) => Math.round((Number(v?.prezzo) || 0) * quanti(v) * 100) / 100;
+const somma = (l) => Math.round(l.reduce((t, v) => t + importo(v), 0) * 100) / 100;
+export function totali(voci = []) {
+  const presi = voci.filter((v) => v.preso);
+  return { n: voci.length, presi: presi.length, spesi: somma(presi), totale: somma(voci), senzaPrezzo: voci.filter((v) => v.prezzo === null || v.prezzo === undefined).length };
+}
 export function riepilogoPersona(persona, voci = []) {
-  const mie = voci.filter((v) => v.persona_id === persona.id);
-  const presi = mie.filter((v) => v.preso);
-  const somma = (l) => l.reduce((t, v) => t + (Number(v.prezzo) || 0), 0);
-  return { n: mie.length, presi: presi.length, spesi: somma(presi), totale: somma(mie), mancano: mie.length - presi.length };
+  const t = totali(voci.filter((v) => v.persona_id === persona.id));
+  return { ...t, mancano: t.n - t.presi };
 }
 export const testoConta = (persona, r) => (persona.io ? `${r.n} ${r.n === 1 ? 'desiderio' : 'desideri'}` : `${r.presi}/${r.n} presi`);
-export const statoVoce = (v, persona) => (v.preso ? 'Preso' : persona?.io ? 'Vorrei' : 'Idea');
+// Stato del regalo: idea → ordinato → arrivato → regalato. Le righe vecchie senza stato seguono `preso`.
+export const STATI = [['idea', 'Idea'], ['ordinato', 'Ordinato'], ['arrivato', 'Arrivato'], ['regalato', 'Regalato']];
+export const statoDi = (v) => (STATI.some(([k]) => k === v?.stato) ? v.stato : v?.preso ? 'ordinato' : 'idea');
+export const statoVoce = (v, persona) => { const k = statoDi(v); return k === 'idea' && persona?.io ? 'Vorrei' : STATI.find(([x]) => x === k)[1]; };
+const oggiIso = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+// Il cambio di stato: `preso` segue lo stato, le date si segnano la prima volta.
+export function cambioStato(v, stato) {
+  const out = { stato, preso: stato !== 'idea' };
+  if (stato === 'idea') { out.ordinato_il = null; out.arrivato_il = null; }
+  if (stato !== 'idea' && !v.ordinato_il) out.ordinato_il = oggiIso();
+  if ((stato === 'arrivato' || stato === 'regalato') && !v.arrivato_il) out.arrivato_il = oggiIso();
+  return out;
+}
+export const linkValido = (t) => { const x = pulito(t); if (!x) return null; const u = /^https?:\/\//i.test(x) ? x : `https://${x}`; return /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(u) ? u.slice(0, 2000) : null; };
 export const nomeCartella = (p) => (p.io ? 'Io (desideri)' : p.nome);
 
 // Il testo da condividere della spesa (solo le cose ancora da prendere).
@@ -77,7 +102,7 @@ export function testoSpesa(voci = []) {
 
 /* ---------- database ---------- */
 const COL_P = 'id, nome, colore, io, note, ordine, creato_il, modificato_il';
-const COL_V = 'id, lista, persona_id, testo, quantita, prezzo, preso, preso_il, note, negozio, creato_il, modificato_il';
+const COL_V = 'id, lista, persona_id, testo, quantita, prezzo, preso, preso_il, note, negozio, stato, titolo, link, foto, ordinato_il, arrivato_il, creato_il, modificato_il';
 export async function caricaListe(db) {
   const [persone, voci] = await Promise.all([
     db.from('regali_persone').select(COL_P).is('archiviato_il', null).order('ordine').order('nome').then(esito),
@@ -89,6 +114,13 @@ const numerico = (v) => (v ? { ...v, prezzo: v.prezzo === null || v.prezzo === u
 export const creaVoce = async (db, v) => numerico(esito(await db.from('liste_voci').insert(campiVoce(v)).select(COL_V).single()));
 export const salvaVoce = async (db, id, patch) => numerico(esito(await db.from('liste_voci').update(campiVoce(patch)).eq('id', id).select(COL_V).single()));
 const adesso = () => new Date().toISOString();
+// SPESA-REGALI fase 3 (PO 2026-11-29: "Devono poter essere eliminati facilmente"): un regalo si elimina davvero,
+// solo dall'app (con «Annulla» per qualche secondo prima della cancellazione). Eccezione registrata in
+// poliedron/archivio/CLAUDE.md; Claude non lo fa mai di sua iniziativa.
+export async function eliminaRegalo(db, id) {
+  if (!id) throw new Error('Regalo mancante');
+  return esito(await db.from('liste_voci').delete().eq('id', id).eq('lista', 'regali').select('id').single());
+}
 export const togliVoce = async (db, id) => esito(await db.from('liste_voci').update({ archiviato_il: adesso() }).eq('id', id).select('id').single());
 // «Togli spuntati»: archivia le cose della spesa già nel carrello (gli id passati, per non toccare altro).
 export async function togliSpuntati(db, ids) {
@@ -122,7 +154,11 @@ export function pulisciLette(voci = []) {
     if (viste.has(chiave)) continue;
     viste.add(chiave);
     const q = Number(v?.quantita);
-    out.push({ testo, prezzo: prezzo(v?.prezzo), quantita: Number.isInteger(q) && q > 1 ? String(q) : null, negozio: pulito(v?.negozio).slice(0, 80) || null, scelta: v?.spuntato !== false });
+    const box = v?.riquadro && ['x', 'y', 'w', 'h'].every((k) => Number.isFinite(Number(v.riquadro[k]))) ? { x: +v.riquadro.x, y: +v.riquadro.y, w: +v.riquadro.w, h: +v.riquadro.h } : null;
+    out.push({
+      testo, prezzo: prezzo(v?.prezzo), quantita: Number.isInteger(q) && q > 1 ? String(q) : null, negozio: pulito(v?.negozio).slice(0, 80) || null, scelta: v?.spuntato !== false,
+      titolo: pulito(v?.titolo).slice(0, 600) || null, immagine: Number.isInteger(v?.immagine) && v.immagine >= 0 ? v.immagine : null, riquadro: box && box.w > 5 && box.h > 5 ? box : null,
+    });
   }
   return out;
 }

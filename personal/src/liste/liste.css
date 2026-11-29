@@ -107,3 +107,60 @@
 .pp-li-lette-scelta > span { display: grid; min-width: 0; }
 .pp-li-lette-scelta strong { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
 .pp-li-lette-scelta > span > span { font-size: 12.5px; color: var(--pp-grigio); }
+
+/* SPESA-REGALI fase 3: righe con miniatura, cestino, totali, «Annulla», scheda del regalo */
+.pp-li-tabella .pp-li-idea { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 40px; gap: 6px; align-items: center; min-height: 60px; padding: 4px 6px 4px 10px; width: auto; cursor: default; }
+.pp-li-tabella .pp-li-idea:has(.pp-li-smista-chi) { grid-template-columns: minmax(0, 1fr) auto 40px; grid-template-areas: "apri prezzo cestino" "chi chi chi"; padding: 6px 6px 8px 10px; }
+.pp-li-idea:has(.pp-li-smista-chi) > span:first-child { display: none; }
+.pp-li-idea:has(.pp-li-smista-chi) .pp-li-idea-apri { grid-area: apri; }
+.pp-li-idea:has(.pp-li-smista-chi) .pp-li-prezzo { grid-area: prezzo; }
+.pp-li-idea:has(.pp-li-smista-chi) .pp-li-cestino { grid-area: cestino; }
+.pp-li-smista-chi { grid-area: chi; display: flex; }
+.pp-li-smista-chi .pp-li-a-chi { flex: 1; }
+button.pp-li-casella { padding: 0; cursor: pointer; width: 26px; height: 26px; }
+.pp-li-idea-apri { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 52px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.pp-li-mini { flex: none; width: 36px; height: 36px; border-radius: 8px; object-fit: contain; background: #fff; border: 1px solid var(--pp-linea); }
+.pp-li-mini-vuota { display: grid; place-items: center; background: var(--li-sel); }
+.pp-li-idea-testi { display: grid; min-width: 0; }
+.pp-li-idea-titolo { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-li-idea.preso .pp-li-idea-titolo { text-decoration: line-through; color: var(--pp-grigio); }
+.pp-li-idea-sotto { font-size: 12px; color: var(--pp-grigio); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-li-idea-sotto.s-ordinato { color: #0F6CBD; } .pp-li-idea-sotto.s-arrivato { color: #0E700E; } .pp-li-idea-sotto.s-regalato { color: #8764B8; }
+@media (prefers-color-scheme: dark) { .pp-li-idea-sotto.s-ordinato { color: #7CB4EC; } .pp-li-idea-sotto.s-arrivato { color: #47CD89; } .pp-li-idea-sotto.s-regalato { color: #C3A6F0; } }
+.pp-li-cestino { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--pp-grigio); cursor: pointer; }
+.pp-li-cestino:hover, .pp-li-cestino:focus-visible { color: var(--pp-rosso); background: color-mix(in srgb, var(--pp-rosso) 10%, transparent); }
+.pp-li-totale { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 12px 14px; background: color-mix(in srgb, var(--li-sel) 60%, var(--pp-superficie)); }
+.pp-li-totale > span:first-child { font-weight: 600; }
+.pp-li-totale small { font-weight: 400; color: var(--pp-grigio); }
+.pp-li-totale strong { font-size: 18px; }
+.pp-li-totale-presi { grid-column: 1 / -1; font-size: 12.5px; color: var(--pp-grigio); }
+.pp-li-totale-tutti { display: grid; gap: 2px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); font-size: 13.5px; color: var(--pp-grigio); }
+.pp-li-totale-tutti strong { color: var(--pp-inchiostro); font-size: 14.5px; }
+.pp-li-totale-tutti span:nth-child(2) { color: var(--pp-inchiostro); font-size: 16px; font-weight: 600; }
+.pp-li-annulla { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 10px 10px 10px 16px; border-radius: 12px; background: #1B1B1B; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.pp-li-annulla span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-li-annulla button { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: #7CB4EC; font-weight: 700; font-size: 15px; }
+.pp-li-velo { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.42); }
+@media (min-width: 640px) { .pp-li-velo { align-items: center; } }
+.pp-li-scheda { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 12px; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: var(--pp-superficie); color: var(--pp-inchiostro); box-sizing: border-box; }
+@media (min-width: 640px) { .pp-li-scheda { border-radius: 16px; } }
+.pp-li-scheda-testa { display: flex; align-items: center; justify-content: space-between; }
+.pp-li-chiudi { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--pp-grigio); font-size: 28px; line-height: 1; cursor: pointer; }
+.pp-li-scheda-foto { display: grid; gap: 8px; justify-items: center; }
+.pp-li-scheda-foto img, .pp-li-scheda-foto .pp-li-mini-vuota { width: 100%; max-width: 260px; height: 200px; object-fit: contain; border-radius: 12px; background: #fff; border: 1px solid var(--pp-linea); }
+.pp-li-scheda-foto-azioni { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.pp-li-stati { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--li-sel); }
+.pp-li-stati button { min-height: 40px; border: 0; border-radius: 9px; background: none; color: var(--pp-inchiostro); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.pp-li-stati button[aria-pressed="true"] { background: var(--pp-superficie); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.pp-li-stati button.s-ordinato[aria-pressed="true"] { color: #0F6CBD; } .pp-li-stati button.s-arrivato[aria-pressed="true"] { color: #0E700E; } .pp-li-stati button.s-regalato[aria-pressed="true"] { color: #8764B8; }
+.pp-li-campi { display: grid; gap: 6px; }
+.pp-li-campi label { font-size: 12.5px; color: var(--pp-grigio); margin-top: 4px; }
+.pp-li-campi input, .pp-li-campi textarea, .pp-li-campi .pp-li-a-chi { width: 100%; min-height: 44px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-inchiostro); padding: 8px 12px; font: inherit; font-size: 16px; }
+.pp-li-campi textarea { resize: vertical; }
+.pp-li-campi-due { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pp-li-campi-due > span { display: grid; gap: 6px; }
+.pp-li-link { display: flex; gap: 8px; }
+.pp-li-link input { flex: 1; }
+.pp-li-link .pp-bottone { display: inline-flex; align-items: center; text-decoration: none; }
+.pp-li-elimina { color: var(--pp-rosso); }
+.pp-li-scheda .pp-li-azioni { justify-content: space-between; }

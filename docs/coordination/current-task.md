@@ -1,3 +1,18 @@
+# Current task — SPESA-REGALI fase 3 (2026-11-29)
+- OWNER Claude Code; branch `ccr-9186042b-pbg5v6` (from master 8cde4b9 = PR #364 merged).
+- REQUEST PO 2026-11-29 (verbatim): "Devono poter essere eliminati facilmente , deve esserci il totale economico sotto, deve poterci essere una piccola scheda con info di base cliccandoci sopra di apre così sappiamo tracciare sapere se ordinato il titolo completo la foto , parlo della parte regali".
+- DONE (Regali only; Spesa unchanged):
+  - Row = casella (idea ↔ ordinato) · miniatura + nome + «stato · negozio» (tap → scheda) · prezzo (× quantità) · cestino.
+  - Eliminare: cestino o «Elimina regalo» in the scheda → the row disappears, «Annulla» for 6 s, then real DELETE (only `lista = 'regali'`). Fourth deletion exception recorded in `poliedron/archivio/CLAUDE.md`.
+  - Totals: under each folder table «Totale» (prezzo × quantità, count without price), «Ordinati n di m: € · da prendere €»; «Totale da smistare»; «Tutti i regali» (all people except Io) at the bottom.
+  - Scheda (bottom sheet on the phone): foto (Aggiungi/Cambia foto, Fotocamera; 320 px JPEG), stato Idea / Ordinato / Arrivato / Regalato with dates, Nome, Titolo completo, Per chi, Prezzo, Quantità, Negozio, Link (Apri), Note, Elimina, Fatto.
+  - Da foto: the script now also returns titolo completo and the product photo box; the app crops the thumbnail from the screenshot.
+  - «Modifica» of a folder now only renames/archives the folder (row edits are in the scheda).
+- DB: migration `20261129120000_regali_scheda.sql` (columns stato, titolo, link, foto, ordinato_il, arrivato_il; additive). NOT APPLIED: needs the PO's "Vai".
+- DATA PLANNED after "Vai": thumbnails of the 32 screenshot gifts cropped by Claude from the PO's screenshots (data URLs ≤ 31 KB) written to `foto`.
+- SCRIPT: `regaliDaFoto_` extended (titolo, immagine, riquadro); to publish as v39 = online v38 + this change (clasp still authorized in the container).
+- VALIDATION: see the latest handoff. NOT VERIFIED: real phone, real model boxes. ROLLBACK: revert the PR; columns can stay; script redeploy v38.
+
 # Current task — SPESA-REGALI fase 2 (2026-11-29)
 - OWNER Claude Code; branch `ccr-9186042b-pbg5v6` (work started from master 88cc690; PR #362 SPESA-REGALI merged as 938891d, PR #363 BANCHE after; the old branch commits merged back, no history rewrite).
 - REQUEST PO 2026-11-29 (verbatim, with 12 Amazon cart screenshots): "Questi sono alcuni regali da scegliere e mettere nel personal , dami la possinitia di scegliere a chi metterli , deve anche esserci posiniita di acquisire foto da foto e da fotocamera per inserire automaticamente i regali e le idee e scegliere a chi metterli".
