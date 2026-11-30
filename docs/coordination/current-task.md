@@ -1,3 +1,12 @@
+# Current task — CALL-DA-EMAIL call automatiche dalle email di conferma (2026-11-30)
+- OWNER Claude Code; branch `ccr-a9a3489d-hagtcg` (continued from master b72b352 = PR #369 merged).
+- REQUEST PO 2026-11-30 (verbatim): "Puoi fare un modo che prenda le call in automatico dalle mail conferme ?" → choices (AskUserQuestion): "Direttamente (Consigliato)" (script writes the event in the Poliedra agenda, studio key in script properties) and "Da sola + notifica (Consigliato)".
+- EVIDENCE: the Impress «Orario confermato» email carries `invite.ics` (UTC DTSTART, LOCATION = video_meetings link).
+- DONE: `Code.gs` `callDaEmail_()` in `elabora` (+ `callDaEmailOra()`): `.ics` attachments of the last 21 days → `leggiIcs_` / `impegnoDaIcs_` (Z, TZID with Intl, floating = Rome, all-day) → insert/patch `impegni_personali` on DentalManager through `studioDb_` (property `STUDIO_SUPABASE_KEY`); dedupe by UID (property `CALL_ICS`) and by same time + same link (the manual Impress event is adopted, not duplicated); cancel → «Annullata – …»; only invites with a video link and not past. Notification via new archive table `push_messaggi` (migration `20261130200000_push_messaggi.sql`, service-only, RLS on, no grants) sent once by `notifiche-personal`.
+- DB: migration NOT APPLIED (waiting PO "Vai"). FUNCTION: `notifiche-personal` NOT DEPLOYED (waiting "Vai"). SCRIPT: NOT PUBLISHED (PO clasp authorization; online script differs from master → publish online version + only the CALL-DA-EMAIL block). PO must add script property `STUDIO_SUPABASE_KEY`.
+- VALIDATION: npm test 2069/2069 (new `tests/archivioCallDaEmail.test.mjs` with the real Impress .ics, Meet TZID, Teams New York, cancel/past/no-link, all-day).
+- NOT VERIFIED: real run in Apps Script; real push. ROLLBACK: remove the property `STUDIO_SUPABASE_KEY` (the function stops); revert the PR; redeploy previous script version.
+
 # Current task — CALL-LINK tasto «Entra nella call» negli impegni (2026-11-30)
 - OWNER Claude Code; branch `ccr-a9a3489d-hagtcg` (from master 498dac5 = PR #368 merged).
 - REQUEST PO 2026-11-30 (verbatim): "Aggiungi in calendario poliedra questo sia con link che impegno, tasto cliccabile per portarmi al link di call" + "https://careers.smile2impress.com/it/video_meetings/729a1f2d-… domani 12 1230".
