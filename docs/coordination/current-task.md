@@ -1,3 +1,11 @@
+# Current task — CALL-LINK tasto «Entra nella call» negli impegni (2026-11-30)
+- OWNER Claude Code; branch `ccr-a9a3489d-hagtcg` (from master 498dac5 = PR #368 merged).
+- REQUEST PO 2026-11-30 (verbatim): "Aggiungi in calendario poliedra questo sia con link che impegno, tasto cliccabile per portarmi al link di call" + "https://careers.smile2impress.com/it/video_meetings/729a1f2d-… domani 12 1230".
+- DATA (not in the repo): `impegni_personali` id 1794249810875 «Video call Impress», 2026-12-01 12:00–12:30, etichetta personale, visible in Studio and Personal, note «Link call: <url>».
+- DONE: no DB change — the link stays in the note. `shared/agenda/linkCall.js` finds the first http(s) URL in note/title; `shared/agenda/TastoCall.jsx` = green «🎥 Entra nella call» (new tab, noopener) or compact «▶ Call» chip that does not open the event. Shown in: Personal event page and studio impegno modal (big button), day/week blocks (`EventBlock` `callUrl`) and month detail cards (chip), in both Personal and studio agenda. Note field hint: paste the call link there.
+- VALIDATION: npm test 2063/2063 (new `tests/agendaLinkCall.test.mjs`); build and build:personal PASS; ad-hoc Playwright render: chip opens a new tab and does not trigger the block's onClick.
+- NOT VERIFIED: real phone; the provider page itself. ROLLBACK: revert the PR; the event can stay or be deleted.
+
 # Current task — WORD-PDF e ricerca «il mio …» (2026-11-30)
 - OWNER Claude Code; branch `ccr-2df29ba0-r2yr41` (same as DOCUMENTO-INTERO below, not merged yet).
 - REQUEST PO 2026-11-30 (verbatim): "Mettimi anche la possibilità di trasformare il Word in PDF con un tasto e rendimi la ricerca più precisa se cerco il mio curriculum mi deve comparire il mio curriculum".

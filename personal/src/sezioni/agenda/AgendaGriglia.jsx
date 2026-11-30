@@ -1,3 +1,5 @@
+import TastoCall from '../../../../shared/agenda/TastoCall.jsx';
+import { linkCallImpegno } from '../../../../shared/agenda/linkCall.js';
 import { useAspetto } from '../../Aspetto.jsx';
 import DayEvents from '../../../../shared/agenda/DayEvents.jsx';
 import { useTimeline } from '../../../../shared/agenda/useTimeline.js';
@@ -122,7 +124,7 @@ export function GrigliaPoliedra({ view, setView, giorno, setGiorno, mese, setMes
         const top = (x.inizio - oraInizio * 60) / slotMin * effectiveSlotH;
         const height = Math.max((x.fine - x.inizio) / slotMin * effectiveSlotH, effectiveSlotH * .5);
         if (top + height < 0 || top >= slots.length * effectiveSlotH) return null;
-        return <EventBlock col={item.col} totalCols={item.totalCols} key={x.id} title={x.dato.titolo} startTime={(x.dato.ora_inizio || '').slice(0, 5)} description={x.dato.note || ''} aCapo={weekly} compatto={weekly} top={top} height={height} co={coloreEvento(x.dato, etichette)} onClick={() => ctx.apri({ tipo: 'evento', evento: x.dato })} />;
+        return <EventBlock col={item.col} totalCols={item.totalCols} key={x.id} title={x.dato.titolo} startTime={(x.dato.ora_inizio || '').slice(0, 5)} description={x.dato.note || ''} callUrl={linkCallImpegno(x.dato)} aCapo={weekly} compatto={weekly} top={top} height={height} co={coloreEvento(x.dato, etichette)} onClick={() => ctx.apri({ tipo: 'evento', evento: x.dato })} />;
       })}
       {packed.filter(x => !x.a.agendaEvent && !inGruppo.has(x.a.id)).map(x => {
         const a = x.a, top = (x.start - oraInizio * 60) / slotMin * effectiveSlotH;
@@ -148,7 +150,7 @@ export function GrigliaPoliedra({ view, setView, giorno, setGiorno, mese, setMes
     {view === 'mese' ? <>
       <MonthToolbar date={daIso(month)} overlayRef={overlayRef} searchBar={ricerca}><button onClick={() => changeMonth(oggi())} style={{ background: '#E6F1FB', border: 'none', borderRadius: 14, padding: '5px 10px', color: '#185FA5', fontWeight: 700, fontSize: 10 }}>Oggi</button>{pick}</MonthToolbar>
       <div className="agenda-mobile-month-surface"><MonthCalendar palette={palette} date={daIso(month)} selDay={giorno} today={oggi()} onNavigate={monthNavigate} onSelect={ds => { setGiorno(ds); setView('giorno'); }} daySummary={ds => { const el = elementiDelGiorno(ds, dati); return { count: el.aOrario.filter(x => x.tipo === 'appuntamento').length, marks: [...el.scadenze.map(s => ({ id: `scadenza-${s.id}`, colore: '#b54708' })), ...el.tuttoIlGiorno, ...el.aOrario.filter(x => x.tipo === 'evento').map(x => x.dato)].map(e => ({ id: e.id, colore: e.colore || coloreEvento(e, etichette) })) }; }} />
-        {[...extras.tuttoIlGiorno, ...extras.aOrario.filter(x => x.tipo === 'evento').map(x => x.dato)].map(e => <MonthDetailCard palette={palette} key={e.id} co={coloreEvento(e, etichette)} title={e.titolo} badge={nomeEtichetta(e.tipo, etichette)} subtitle={e.tutto_il_giorno ? 'Tutto il giorno' : `${(e.ora_inizio || '').slice(0,5)} – ${(e.ora_fine || '').slice(0,5)}`} onClick={() => ctx.apri({ tipo: 'evento', evento: e })} />)}
+        {[...extras.tuttoIlGiorno, ...extras.aOrario.filter(x => x.tipo === 'evento').map(x => x.dato)].map(e => <MonthDetailCard palette={palette} key={e.id} co={coloreEvento(e, etichette)} title={e.titolo} badge={nomeEtichetta(e.tipo, etichette)} subtitle={e.tutto_il_giorno ? 'Tutto il giorno' : `${(e.ora_inizio || '').slice(0,5)} – ${(e.ora_fine || '').slice(0,5)}`} actions={linkCallImpegno(e) && <TastoCall url={linkCallImpegno(e)} compatto />} onClick={() => ctx.apri({ tipo: 'evento', evento: e })} />)}
         {extras.scadenze.map(s => <MonthDetailCard palette={palette} key={'scadenza-' + s.id} co="#b45309" title={s.descrizione} subtitle={(s.completata ? 'Pagato' : 'Scadenza') + (s.importo != null ? ' · ' + euro(s.importo) : '')} onClick={() => ctx.apri({ tipo: 'pagamento', s })} />)}
         <MonthDateLabel palette={palette} day={giorno} />
         {extras.aOrario.filter(x => x.tipo === 'appuntamento').map(({ dato: a }) => <MonthDetailCard palette={palette} key={a.id} co={a.colore || coloriTipi[a.tipo] || (retro ? '#000080' : '#185FA5')} title={a.paziente || a.cognome || '—'} subtitle={a.tipo} time={a.ora} duration={a.durata} onClick={() => ctx.apri({ tipo: 'appuntamento', a })} />)}

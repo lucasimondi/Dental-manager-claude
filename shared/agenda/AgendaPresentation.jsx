@@ -1,3 +1,4 @@
+import TastoCall from './TastoCall.jsx';
 import CalendarIcon from './CalendarIcon.jsx';
 import { agendaDestination } from './navigation.js';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
@@ -335,8 +336,10 @@ export function tipoBreve(tipo) {
 }
 
 // a capo = true (solo Personal, vista settimana): orario e titolo su righe proprie, non troncati.
-export function EventBlock({ title, top, height, co, onClick, startTime, description, aCapo = false, compatto = false, col = 0, totalCols = 1 }) {
+export function EventBlock({ title, top, height, co, onClick, startTime, description, aCapo = false, compatto = false, col = 0, totalCols = 1, callUrl = null }) {
   const t = eventTone(co);
+  // CALL-LINK: chip «▶ Call» in alto a destra, apre la call senza aprire l'impegno.
+  const call = callUrl ? <TastoCall url={callUrl} compatto style={{ position: 'absolute', top: 2, right: 2, zIndex: 2, padding: aCapo ? '1px 4px' : undefined, fontSize: aCapo ? 9 : 10 }} /> : null;
   if (aCapo) {
     // PO 2026-11-09: in settimana il titolo va a capo dentro il blocco, tante righe quante
     // ne entrano nell'altezza (2 ore = titolo intero, 15 minuti = una riga); orario in alto su una riga.
@@ -351,6 +354,7 @@ export function EventBlock({ title, top, height, co, onClick, startTime, descrip
           {startTime && <div style={{ fontSize: 9, lineHeight: `${l.rigaOrario}px`, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{startTime}</div>}
           <div lang="it" style={{ ...testo, ...testoACapo(l.righe, compatto) }}>{title}</div>
         </>}
+      {call}
     </div>);
   }
 
@@ -360,8 +364,9 @@ export function EventBlock({ title, top, height, co, onClick, startTime, descrip
                       background: t.bg, borderLeft: `3px solid ${t.border}`, borderRadius: 6,
                       display: 'flex', ...(showDetails ? { flexDirection: 'column', gap: 1, padding: '2px 6px' } : {}), alignItems: 'flex-start', ...(showDetails ? {} : { padding: '2px 6px' }), boxSizing: 'border-box', overflow: 'hidden',
                     }}>
-                      <span style={{ ...(showDetails ? { width: '100%' } : {}), fontSize: 11, lineHeight: '14px', fontWeight: 600, color: t.text, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{startTime ? startTime + ' ' : ''}{title}</span>
+                      <span style={{ ...(showDetails ? { width: '100%' } : {}), ...(call ? { paddingRight: 44, boxSizing: 'border-box' } : {}), fontSize: 11, lineHeight: '14px', fontWeight: 600, color: t.text, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{startTime ? startTime + ' ' : ''}{title}</span>
                       {height > 36 && description && <span style={{ width: '100%', fontSize: 10, lineHeight: '12px', fontWeight: 500, opacity: 0.85, color: t.text, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, whiteSpace: 'normal', overflowWrap: 'anywhere', overflow: 'hidden' }}>{description}</span>}
+                      {call}
                     </div>);
 }
 
