@@ -5197,3 +5197,4 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Files: `personal/src/sezioni/documenti/{AnteprimaDocumento.jsx,DocumentoIntero.jsx}`, `personal/src/barra.css`, `tests/visual/personal-documento-google.{mjs,fixture.jsx,html}`, `docs/coordination/current-task.md`.
 - Tests: npm test 2057/2057; build:personal PASS; visual personal-documento-google PASS.
 - Next action: PO checks on the phone; PR/merge on PO request.
+- Addendum WORD-PDF e ricerca «il mio …» (2026-11-30): «Trasforma in PDF» (script action `pdf_da_word`, not published) and migration `20261130100000_ricerca_mio.sql` (not applied; tested on real data in a rolled-back transaction). npm test 2061/2061, build:personal PASS, visual personal-documento-google PASS. Next action: PO "Vai" → apply migration; PO clasp authorization → publish online script + `pdf_da_word` block; PR/merge on PO request.

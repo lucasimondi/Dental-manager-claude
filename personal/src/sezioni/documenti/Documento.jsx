@@ -6,6 +6,8 @@ import { euro } from '../../lib/coreArchivio.js';
 import { colore, dataBreve, titoloDoc, tokenSessione, Vuoto, Sezione, Gruppo, ConfermaElimina, BottoneCondividi, BottoniInvio } from '../../ui.jsx';
 import { DocumentoIntero } from './DocumentoIntero.jsx';
 import { ApriCon } from './ApriCon.jsx';
+import { BottonePdfDaWord } from './BottonePdfDaWord.jsx';
+import { eWord } from '../../lib/esplora.js';
 import { CodiciDocumento } from './CodiciDocumento.jsx';
 import { NelleMieCartelle } from './CartelleMie.jsx';
 import { avvisoDocumento, dataScadenza, salvaValidita, storicoPersonale, archiviaPersonale } from '../../lib/portafoglio.js';
@@ -40,6 +42,7 @@ export function PaginaDocumento({ id, ctx, chiudi }) {
       {doc.drive_file_id && <ApriCon doc={doc} pdf={ePdf(doc)} onApri={() => setIntero(true)} mostra={mostra} />}
       {ePdf(doc)
         ? <div className="pp-azioni pp-azioni-pdf"><button className="pp-bottone pp-bottone-chiaro" onClick={() => setIntero('firma')}>Firma</button><button className="pp-bottone pp-bottone-chiaro" onClick={() => setIntero('compila')}>Compila</button><button className="pp-bottone pp-bottone-chiaro" onClick={() => setIntero('modifica')}>Modifica</button><button className="pp-bottone pp-bottone-chiaro" onClick={() => setIntero('pagine')}>Pagine</button></div>
+        : eWord(doc) ? <div className="pp-azioni pp-azioni-pdf"><BottonePdfDaWord doc={doc} ctx={ctx} /></div>
         : eImmagine(doc) && doc.drive_file_id && doc.fascicolo !== 'clinico_pazienti' && <div className="pp-azioni pp-azioni-pdf"><button className="pp-bottone pp-bottone-chiaro" onClick={() => apri({ tipo: 'modifica-immagine', id: doc.id, pdf: true })}>Ritaglia · PDF</button></div>}
       {(doc.drive_file_id || doc.drive_url) && <BottoniInvio doc={doc} mostra={mostra} />}
       {avviso && <p className={'pp-validita '+avviso.stato}>{avviso.testo} · {dataBreve(avviso.data)}</p>}

@@ -98,6 +98,9 @@ export function interpretaDomanda(domanda, { oggi = new Date(), persone = [] } =
     .filter((w) => w.length > 1 && !VUOTE.has(w));
   const testo = parole.join(' ');
   if (testo) etichette.unshift(`«${testo}»`);
+  // PO 2026-11-30 «il mio curriculum»: i possessivi non si cercano come parole, ma portano in cima i documenti
+  // di Luca (cerca_archivio_v2, filtro `mio`).
+  if (testo && /\b(mio|mia|miei|mie)\b/.test(t)) filtri.mio = true;
   return { testo, filtri, etichette, somma, persona, vuota: !testo && !Object.keys(filtri).length };
 }
 
