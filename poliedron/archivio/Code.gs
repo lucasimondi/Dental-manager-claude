@@ -137,6 +137,8 @@ function elabora() {
     // Nome dei file su Drive allineato al titolo dell'archivio (drive_rinomina): un po' a ogni giro.
     try { rinominaDrive_(Date.now() + RINOMINA_DRIVE_MS); } catch (e) { logErrore_('rinomina Drive', e); }
 
+    // Call dalle email di conferma con invito .ics (CALL-DA-EMAIL): diventano impegni in agenda.
+    try { callDaEmail_(Date.now() + CALL_STUDIO.MS); } catch (e) { logErrore_('call da email', e); }
     // Email importanti senza allegati (2026-11-16): un lotto a ogni giro, catalogo a regole.
     try { importaEmail_(Date.now() + EMAIL_MS); } catch (e) { logErrore_('email senza allegati', e); }
     // Testo completo dei file per la ricerca (POL-VITA-034): un po' a ogni giro.
@@ -3705,3 +3707,260 @@ function regaliDaFoto_(req) {
     return { ok: false, errore: 'Lettura delle foto non riuscita' };
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// CALL-DA-EMAIL (2026-11-30, Luca: "Puoi fare un modo che prenda le call in automatico dalle mail
+// conferme?" → scelte: "Direttamente" e "Da sola + notifica").
+// Le email con un invito .ics (conferme di colloqui, Meet, Zoom, Teams…) diventano impegni
+// nell'agenda di Poliedra (tabella `impegni_personali` del progetto dello studio), con il link della
+// call nelle note: l'app mostra il tasto «Entra nella call». Solo gli inviti con un link di
+// videochiamata e non ancora passati. Stesso invito (UID) aggiornato → stesso impegno aggiornato;
+// annullato → titolo «Annullata – …» (mai cancellazioni). Nessun modello: si legge solo il .ics.
+// Accesso all'agenda: RPC `call_da_email` del progetto dello studio (migrazione
+// 20261130210000_call_da_email.sql) con la chiave pubblica e il gettone in Proprietà script
+// STUDIO_CALL_TOKEN (mai nel repo; nel database solo la sua impronta). Senza gettone non fa nulla.
+// ---------------------------------------------------------------------------------------------
+const CALL_STUDIO = {
+  URL: 'https://idklxdqebfceplrualgh.supabase.co',
+  // Chiave pubblica (publishable) del progetto dello studio: non è un segreto, è già nell'app.
+  CHIAVE_PUBBLICA: 'sb_publishable_7M4i2tZLVEcGrglOmPdgZA_T7flmU4T',
+  QUERY: 'filename:ics newer_than:21d -in:sent -in:trash -in:spam',
+  MASSIMO_THREAD: 30,
+  MS: 20 * 1000,
+};
+const CALL_HOST = /(meet\.google\.com|zoom\.us|zoom\.com|teams\.microsoft\.com|teams\.live\.com|webex\.com|whereby\.com|gotomeet|goto\.com|meet\.jit\.si|jitsi|skype\.com|meet\.lync\.com|bluejeans|chime\.aws|livestorm|riverside\.fm|video_meetings|videocall|video-call|\/meeting)/i;
+const URL_ICS = /https?:\/\/[^\s<>"'\\]+/gi;
+
+// Testo .ics → righe "piegate" riunite e valori decodificati.
+function righeIcs_(testo) {
+  return String(testo || '').replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+}
+function valoreIcs_(v) {
+  return String(v || '').replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1').trim();
+}
+
+// Data .ics → { quando: Date (UTC), tuttoGiorno }. Z = UTC; TZID = ora di quel fuso; altrimenti Roma.
+function dataIcs_(parametri, valore) {
+  const m = String(valore || '').match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+  if (!m) return null;
+  const a = +m[1], me = +m[2] - 1, g = +m[3];
+  if (!m[4] || /VALUE=DATE(?!-)/i.test(parametri || '')) return { quando: new Date(Date.UTC(a, me, g, 12)), tuttoGiorno: true, giorno: m[1] + '-' + m[2] + '-' + m[3] };
+  const h = +m[4], mi = +m[5], s = +(m[6] || 0);
+  if (m[7]) return { quando: new Date(Date.UTC(a, me, g, h, mi, s)), tuttoGiorno: false };
+  const tz = ((parametri || '').match(/TZID=("?)([^;:"]+)\1/i) || [])[2];
+  return { quando: daOraLocale_(a, me, g, h, mi, s, tz), tuttoGiorno: false };
+}
+function fusoValido_(tz) {
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return tz; } catch (e) { return CONFIG.FUSO; }
+}
+function partiFuso_(d, tz) {
+  const p = {};
+  new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    .formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+  return p;
+}
+function daOraLocale_(a, me, g, h, mi, s, tz) {
+  tz = fusoValido_(tz || CONFIG.FUSO);
+  const voluto = Date.UTC(a, me, g, h, mi, s);
+  let t = voluto;
+  for (let i = 0; i < 2; i++) {
+    const p = partiFuso_(new Date(t), tz);
+    const visto = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+    t += voluto - visto;
+  }
+  return new Date(t);
+}
+
+// Tutti gli eventi di un .ics.
+function leggiIcs_(testo) {
+  const eventi = [];
+  let metodo = '';
+  let ev = null;
+  righeIcs_(testo).forEach(function (riga) {
+    const i = riga.indexOf(':');
+    if (i < 0) return;
+    const testa = riga.slice(0, i);
+    const valore = riga.slice(i + 1);
+    const nome = testa.split(';')[0].toUpperCase();
+    const parametri = testa.slice(nome.length);
+    if (nome === 'METHOD' && !ev) metodo = valore.trim().toUpperCase();
+    else if (nome === 'BEGIN' && /^VEVENT$/i.test(valore.trim())) ev = { metodo: metodo, alarm: false };
+    else if (nome === 'BEGIN' && ev) ev.alarm = true;
+    else if (nome === 'END' && /^VALARM$/i.test(valore.trim()) && ev) ev.alarm = false;
+    else if (nome === 'END' && /^VEVENT$/i.test(valore.trim()) && ev) { eventi.push(ev); ev = null; }
+    else if (ev && !ev.alarm) {
+      if (nome === 'UID') ev.uid = valore.trim();
+      else if (nome === 'SEQUENCE') ev.sequenza = Number(valore) || 0;
+      else if (nome === 'STATUS') ev.stato = valore.trim().toUpperCase();
+      else if (nome === 'SUMMARY') ev.titolo = valoreIcs_(valore);
+      else if (nome === 'DESCRIPTION') ev.descrizione = valoreIcs_(valore);
+      else if (nome === 'LOCATION') ev.luogo = valoreIcs_(valore);
+      else if (nome === 'URL') ev.url = valoreIcs_(valore);
+      else if (nome === 'X-GOOGLE-CONFERENCE' || nome === 'X-MICROSOFT-SKYPETEAMSMEETINGURL') ev.conferenza = valoreIcs_(valore);
+      else if (nome === 'DTSTART') ev.inizio = dataIcs_(parametri, valore.trim());
+      else if (nome === 'DTEND') ev.fine = dataIcs_(parametri, valore.trim());
+      else if (nome === 'ORGANIZER') ev.organizzatore = (valore.match(/mailto:(.+)$/i) || [])[1] || '';
+    }
+  });
+  return eventi;
+}
+
+// Link della call: prima la conferenza dichiarata, poi un link di videochiamata in luogo, URL o descrizione.
+function linkCallIcs_(ev) {
+  const pulisci = function (u) { return String(u || '').replace(/[.,;:!?)\]]+$/, ''); };
+  if (ev.conferenza && /^https?:\/\//i.test(ev.conferenza)) return pulisci(ev.conferenza);
+  const fonti = [ev.luogo, ev.url, ev.descrizione];
+  for (let f = 0; f < fonti.length; f++) {
+    const trovati = String(fonti[f] || '').match(URL_ICS) || [];
+    for (let k = 0; k < trovati.length; k++) if (CALL_HOST.test(trovati[k])) return pulisci(trovati[k]);
+  }
+  return null;
+}
+
+// Evento .ics → riga di `impegni_personali` (senza id), oppure null se non è una call futura.
+function impegnoDaIcs_(ev, adesso) {
+  if (!ev || !ev.uid || !ev.inizio) return null;
+  const link = linkCallIcs_(ev);
+  if (!link) return null;
+  const annullata = ev.metodo === 'CANCEL' || ev.stato === 'CANCELLED';
+  const fine = ev.fine || { quando: new Date(ev.inizio.quando.getTime() + 30 * 60000), tuttoGiorno: ev.inizio.tuttoGiorno, giorno: ev.inizio.giorno };
+  if (fine.quando.getTime() < (adesso || new Date()).getTime() - 3600000) return null; // già passata
+  const pi = partiFuso_(ev.inizio.quando, CONFIG.FUSO);
+  const pf = partiFuso_(fine.quando, CONFIG.FUSO);
+  const giornoInizio = ev.inizio.tuttoGiorno ? ev.inizio.giorno : pi.year + '-' + pi.month + '-' + pi.day;
+  let giornoFine = fine.tuttoGiorno ? fine.giorno : pf.year + '-' + pf.month + '-' + pf.day;
+  if (ev.inizio.tuttoGiorno && fine.tuttoGiorno && giornoFine > giornoInizio) {
+    // In .ics la fine di un evento di un giorno intero è il giorno dopo (esclusa).
+    const d = new Date(fine.quando.getTime() - 864e5);
+    giornoFine = d.toISOString().slice(0, 10);
+  }
+  if (giornoFine < giornoInizio) giornoFine = giornoInizio;
+  const titoloBase = String(ev.titolo || 'Call').trim().slice(0, 140) || 'Call';
+  const righe = ['Link call: ' + link];
+  const dettagli = String(ev.descrizione || '').split('\n').filter(function (r) { return r.trim() && r.indexOf(link) < 0; }).slice(0, 6).join('\n');
+  if (dettagli) righe.push(dettagli.slice(0, 600));
+  righe.push('Da email (invito .ics).');
+  return {
+    titolo: (annullata ? 'Annullata – ' : '') + titoloBase,
+    tipo: 'personale',
+    etichetta: 'personale',
+    data_inizio: giornoInizio,
+    data_fine: giornoFine,
+    tutto_il_giorno: !!ev.inizio.tuttoGiorno,
+    ora_inizio: ev.inizio.tuttoGiorno ? null : pi.hour + ':' + pi.minute,
+    ora_fine: ev.inizio.tuttoGiorno ? null : (giornoFine === giornoInizio ? pf.hour + ':' + pf.minute : '23:59'),
+    note: righe.join('\n'),
+    visibile_studio: true,
+    visibile_personal: true,
+    _uid: ev.uid,
+    _sequenza: ev.sequenza || 0,
+    _link: link,
+    _annullata: annullata,
+  };
+}
+
+// Agenda dello studio: RPC `call_da_email` con la chiave pubblica e il gettone dello script
+// (solo cercare, inserire o aggiornare impegni con «Link call:» nelle note; niente chiave segreta).
+function callStudio_(azione, id, riga) {
+  const sp = PropertiesService.getScriptProperties();
+  const gettone = sp.getProperty('STUDIO_CALL_TOKEN');
+  if (!gettone) return null;
+  const url = (sp.getProperty('STUDIO_SUPABASE_URL') || CALL_STUDIO.URL).replace(/\/+$/, '');
+  const res = UrlFetchApp.fetch(url + '/rest/v1/rpc/call_da_email', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { apikey: CALL_STUDIO.CHIAVE_PUBBLICA },
+    payload: JSON.stringify({ p_gettone: gettone, p_azione: azione, p_id: id || null, p_riga: riga || {} }),
+  });
+  const code = res.getResponseCode();
+  const txt = res.getContentText();
+  if (code >= 300) throw new Error('Agenda studio ' + code + ' (' + azione + '): ' + txt.slice(0, 300));
+  return (JSON.parse(txt || '{}') || {}).id || null;
+}
+
+// Un impegno già presente con lo stesso orario e lo stesso link (es. messo a mano) non si duplica.
+function impegnoUgualeGiaPresente_(riga) {
+  if (!riga.ora_inizio) return null;
+  return callStudio_('cerca', null, { data_inizio: riga.data_inizio, ora_inizio: riga.ora_inizio, link: riga._link });
+}
+
+function senzaCampiInterni_(riga) {
+  const out = {};
+  Object.keys(riga).forEach(function (k) { if (k.charAt(0) !== '_') out[k] = riga[k]; });
+  return out;
+}
+
+// A ogni giro di `elabora`: legge le email con un .ics non ancora viste e aggiorna l'agenda.
+function callDaEmail_(scadenza) {
+  const sp = PropertiesService.getScriptProperties();
+  if (!sp.getProperty('STUDIO_CALL_TOKEN')) return;
+  const viste = JSON.parse(sp.getProperty('CALL_MSG_VISTI') || '[]');
+  const mappa = JSON.parse(sp.getProperty('CALL_ICS') || '{}');
+  const visti = {};
+  viste.forEach(function (id) { visti[id] = true; });
+  const aggiunte = [];
+  const threads = GmailApp.search(CALL_STUDIO.QUERY, 0, CALL_STUDIO.MASSIMO_THREAD);
+  for (let t = 0; t < threads.length && Date.now() < scadenza; t++) {
+    const messaggi = threads[t].getMessages();
+    for (let m = 0; m < messaggi.length; m++) {
+      const msg = messaggi[m];
+      if (visti[msg.getId()]) continue;
+      try {
+        msg.getAttachments({ includeInlineImages: false }).forEach(function (all) {
+          if (!/\.ics$/i.test(all.getName() || '') && !/calendar|ics/i.test(all.getContentType() || '')) return;
+          leggiIcs_(all.getDataAsString()).forEach(function (ev) {
+            const riga = impegnoDaIcs_(ev, new Date());
+            if (!riga) return;
+            const nota = mappa[riga._uid];
+            if (nota && nota.sequenza > riga._sequenza) return; // invito più vecchio di quello già letto
+            const dati = senzaCampiInterni_(riga);
+            if (nota) {
+              callStudio_('aggiorna', nota.id, dati);
+              mappa[riga._uid] = { id: nota.id, sequenza: riga._sequenza, fine: riga.data_fine };
+              if (riga._annullata) aggiunte.push('Annullata: ' + riga.titolo.replace(/^Annullata – /, ''));
+              else if (nota.inizio !== riga.data_inizio + ' ' + riga.ora_inizio) aggiunte.push('Spostata: ' + descriviCall_(riga));
+              mappa[riga._uid].inizio = riga.data_inizio + ' ' + riga.ora_inizio;
+              return;
+            }
+            if (riga._annullata) return;
+            const esistente = impegnoUgualeGiaPresente_(riga);
+            let id = esistente;
+            if (!id) {
+              id = callStudio_('inserisci', null, dati);
+              if (!id) throw new Error('Agenda studio: impegno non inserito');
+              aggiunte.push(descriviCall_(riga));
+            }
+            mappa[riga._uid] = { id: id, sequenza: riga._sequenza, fine: riga.data_fine, inizio: riga.data_inizio + ' ' + riga.ora_inizio };
+          });
+        });
+        visti[msg.getId()] = true;
+        viste.push(msg.getId());
+      } catch (e) { logErrore_('call da email ' + msg.getId(), e); }
+    }
+  }
+  // Si tengono solo gli inviti non ancora passati e gli ultimi 400 messaggi visti.
+  const oggi = Utilities.formatDate(new Date(), CONFIG.FUSO, 'yyyy-MM-dd');
+  Object.keys(mappa).forEach(function (uid) { if ((mappa[uid].fine || '') < oggi) delete mappa[uid]; });
+  sp.setProperty('CALL_ICS', JSON.stringify(mappa));
+  sp.setProperty('CALL_MSG_VISTI', JSON.stringify(viste.slice(-400)));
+  if (aggiunte.length) notificaCall_(aggiunte);
+}
+
+function descriviCall_(riga) {
+  const g = riga.data_inizio.split('-');
+  return riga.titolo + ' · ' + g[2] + '/' + g[1] + (riga.ora_inizio ? ' ' + riga.ora_inizio : '');
+}
+
+// Notifica sul telefono: un messaggio in `push_messaggi` (archivio) che `notifiche-personal` invia subito.
+function notificaCall_(righe) {
+  try {
+    sb_('push_messaggi', { method: 'post', body: {
+      titolo: righe.length === 1 ? (/^(Annullata|Spostata):/.test(righe[0]) ? 'Call aggiornata in agenda' : 'Call aggiunta in agenda') : righe.length + ' call aggiornate in agenda',
+      testo: righe.slice(0, 4).join('\n'),
+      url: '/personal/',
+    } });
+    inviaNotifiche_(true);
+  } catch (e) { logErrore_('notifica call', e); }
+}
+
+// A mano dall'editor: legge subito le conferme degli ultimi 21 giorni.
+function callDaEmailOra() { callDaEmail_(Date.now() + 4 * 60 * 1000); }

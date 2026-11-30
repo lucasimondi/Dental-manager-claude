@@ -4,7 +4,8 @@
 // - POST {azione:'prova'}: notifica di prova, solo per Luca (token di sessione con email confermata).
 // - POST {azione:'invia'} (chiamata dallo script ogni giorno): promemoria di oggi e scaduti da 3 giorni,
 //   una sola notifica al giorno per promemoria, mai quelli dei documenti clinici. Ripetere la chiamata
-//   non manda doppioni, quindi può restare pubblica.
+//   non manda doppioni, quindi può restare pubblica. Invia anche, una volta sola, i messaggi scritti
+//   dallo script in push_messaggi (CALL-DA-EMAIL: «Call aggiunta in agenda»), solo delle ultime 24 ore.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
@@ -74,6 +75,15 @@ Deno.serve(async (req) => {
       return json({ ok: true, inviate });
     }
 
+    // Messaggi puntuali dello script (tabella senza accesso dall'app): ognuno una volta sola.
+    const { data: messaggi } = await db.from('push_messaggi').select('id, titolo, testo, url')
+      .is('inviato_il', null).gte('creato_il', new Date(Date.now() - 864e5).toISOString()).order('creato_il').limit(10);
+    let messaggiInviati = 0;
+    for (const m of (messaggi || []) as { id: number; titolo: string; testo: string; url: string }[]) {
+      await db.from('push_messaggi').update({ inviato_il: new Date().toISOString() }).eq('id', m.id);
+      if (iscrizioni.length) messaggiInviati += await invia(iscrizioni, { titolo: m.titolo, testo: m.testo, url: m.url || '/personal/' }, k);
+    }
+
     const oggi = oggiRoma();
     const da = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
     const { data: scad } = await db.from('scadenze')
@@ -83,7 +93,7 @@ Deno.serve(async (req) => {
     const gia = new Set((fatte || []).map((r: { scadenza_id: string }) => r.scadenza_id));
     // deno-lint-ignore no-explicit-any
     const daInviare = (scad || []).filter((s: any) => s.documento?.fascicolo !== 'clinico_pazienti' && !gia.has(s.id));
-    if (!daInviare.length || !iscrizioni.length) return json({ ok: true, inviate: 0, promemoria: daInviare.length });
+    if (!daInviare.length || !iscrizioni.length) return json({ ok: true, inviate: 0, promemoria: daInviare.length, messaggi: messaggiInviati });
     // deno-lint-ignore no-explicit-any
     const righe = daInviare.slice(0, 4).map((s: any) => `${s.data < oggi ? 'Scaduto: ' : ''}${s.descrizione}${s.cartella ? ` (${s.cartella})` : ''}`);
     if (daInviare.length > 4) righe.push(`…e altri ${daInviare.length - 4}`);
