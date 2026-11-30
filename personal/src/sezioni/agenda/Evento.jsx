@@ -1,3 +1,5 @@
+import TastoCall from '../../../../shared/agenda/TastoCall.jsx';
+import { linkCall } from '../../../../shared/agenda/linkCall.js';
 import AgendaVisibility from '../../../../shared/agenda/AgendaVisibility.jsx';
 import LabelSwatches from '../../../../shared/agenda/LabelSwatches.jsx';
 import { labelColor } from '../../../../shared/agenda/labelPalette.js';
@@ -143,6 +145,8 @@ function ModuloEvento({ iniziale, proposta, ctx, chiudi, scelta }) {
         <strong>{ev.titolo || 'Nuovo evento'}</strong>
         <span>{nomeEtichetta(ev.tipo, etichette)}{ev.tutto_il_giorno ? ' · tutto il giorno' : ' · ' + ev.ora_inizio + '–' + ev.ora_fine}</span>
       </div>
+      {/* CALL-LINK: se nelle note c'è un link, tasto per entrare nella call. */}
+      <TastoCall url={linkCall(ev.note, ev.titolo)} />
       <label className="pp-campo"><span>Titolo</span><input value={ev.titolo} onChange={(e) => cambia('titolo', e.target.value)} placeholder="Es. Calcetto, cena, dentista Giulia" /></label>
       <div className="pp-due">
         <label className="pp-campo"><span>Giorno</span><input type="date" value={ev.data_inizio} onChange={(e) => setEv((x) => {
@@ -205,7 +209,7 @@ function ModuloEvento({ iniziale, proposta, ctx, chiudi, scelta }) {
         <LabelSwatches value={colore} onChange={(c) => cambia('colore', c)} />
       </div>
       <label className="pp-campo"><span>Descrizione / note</span>
-        <textarea rows={3} value={ev.note || ''} onChange={(e) => cambia('note', e.target.value)} placeholder="Aggiungi dettagli, luogo o persone coinvolte…" />
+        <textarea rows={3} value={ev.note || ''} onChange={(e) => cambia('note', e.target.value)} placeholder="Dettagli, luogo, persone o il link della call (Meet, Zoom…)" />
       </label>
       <AgendaVisibility value={ev} onChange={flags => setEv(x => ({ ...x, ...flags }))} />
       <button className="pp-bottone pp-bottone-largo" disabled={!valido || salvando} onClick={() => salva()}>{salvando ? 'Salvataggio…' : ev.id ? 'Salva modifiche' : ev.ripeti !== 'nessuna' ? 'Crea impegni' : "Aggiungi all'agenda"}</button>

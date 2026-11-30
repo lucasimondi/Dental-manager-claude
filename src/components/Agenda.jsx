@@ -1,3 +1,5 @@
+import TastoCall from '../../shared/agenda/TastoCall.jsx';
+import { linkCall, linkCallImpegno } from '../../shared/agenda/linkCall.js';
 import { uniqueAppointmentTypes } from '../lib/appointmentTypes.js';
 import { validatePatientAgendaSlot } from '../lib/patientAgendaBooking.js';
 import DayEvents from '../../shared/agenda/DayEvents.jsx';
@@ -226,7 +228,7 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
                   if (top + height < 0 || top >= slots.length * effectiveSlotH) return null;
                   const co = coloreImpegno(imp, etichetteImp, C.pri);
                   return (
-                    <EventBlock col={col} totalCols={totalCols} key={'imp-' + imp.id} title={imp.titolo} startTime={(imp.oraInizio || '').slice(0, 5)} description={imp.note || ''} aCapo={isSettimana} compatto={compatto} top={top} height={height} co={co} onClick={() => apriEditImpegno(imp)} />
+                    <EventBlock col={col} totalCols={totalCols} key={'imp-' + imp.id} title={imp.titolo} startTime={(imp.oraInizio || '').slice(0, 5)} description={imp.note || ''} callUrl={linkCallImpegno(imp)} aCapo={isSettimana} compatto={compatto} top={top} height={height} co={co} onClick={() => apriEditImpegno(imp)} />
                   );
                 })}
                 {packed.filter(x => !x.a.agendaEvent && !inGruppo.has(x.a.id)).map(({ a, col, totalCols }) => {
@@ -1350,7 +1352,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
             {(impegni || []).filter(imp => selDay >= imp.dataInizio && selDay <= imp.dataFine).map(imp => {
               const co = coloreImpegno(imp, etichetteImp, C.pri);
               return (
-                <MonthDetailCard key={imp.id} palette={C} co={co} title={imp.titolo} badge={nomeEtichettaImpegno(imp, etichetteImp)} subtitle={<>{imp.tuttoIlGiorno ? 'Tutto il giorno' : `${(imp.oraInizio || '').slice(0,5)} – ${(imp.oraFine || '').slice(0,5)}`}{imp.dataInizio !== imp.dataFine ? ` · ${fmtD(imp.dataInizio)} – ${fmtD(imp.dataFine)}` : ''}</>} onClick={() => apriEditImpegno(imp)} />
+                <MonthDetailCard key={imp.id} palette={C} co={co} title={imp.titolo} badge={nomeEtichettaImpegno(imp, etichetteImp)} subtitle={<>{imp.tuttoIlGiorno ? 'Tutto il giorno' : `${(imp.oraInizio || '').slice(0,5)} – ${(imp.oraFine || '').slice(0,5)}`}{imp.dataInizio !== imp.dataFine ? ` · ${fmtD(imp.dataInizio)} – ${fmtD(imp.dataFine)}` : ''}</>} actions={linkCallImpegno(imp) && <TastoCall url={linkCallImpegno(imp)} compatto />} onClick={() => apriEditImpegno(imp)} />
               );
             })}
             <MonthDateLabel palette={C} day={selDay} />
@@ -1552,6 +1554,8 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
           // PO 2026-11-08: stessa impaginazione del nuovo appuntamento (in alto, tutta visibile e scorrevole).
           backdropClassName="agenda-appointment-form-backdrop" sheetClassName="agenda-appointment-form-sheet"
           backdropStyle={{ '--agenda-mobile-overlay-clearance-form': `${mobileOverlayHeight}px`, '--agenda-mobile-dock-offset': `${MOBILE_APPOINTMENT_MENU_DOCK_OFFSET}px` }}>
+          {/* CALL-LINK: se nelle note c'è un link, tasto per entrare nella call. */}
+          <TastoCall url={linkCall(impForm.note, impForm.titolo)} />
           <Fld label="Titolo">
             <Inp value={impForm.titolo} onChange={e => IF({ titolo: e.target.value })} placeholder="Es. Ferie, Chiamata commercialista…" autoFocus />
           </Fld>
@@ -1637,7 +1641,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
           )}
 
           <AgendaVisibility value={impForm} onChange={flags => IF({ visibileStudio: flags.visibile_studio, visibilePersonal: flags.visibile_personal })} />
-          <Fld label="Note (opzionale)"><Txt value={impForm.note} onChange={e => IF({ note: e.target.value })} /></Fld>
+          <Fld label="Note (opzionale) · incolla qui il link della call"><Txt value={impForm.note} onChange={e => IF({ note: e.target.value })} /></Fld>
           {impForm.tuttoIlGiorno && impForm.dataFine < impForm.dataInizio && <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: C.danL, borderRadius: 8, padding: '8px 12px', marginBottom: 8, fontSize: 12, color: C.dan, fontWeight: 700 }}><Ic n="warn" s={13} c={C.dan} />La data di fine deve essere uguale o successiva alla data di inizio</div>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
             {editImp && <Btn ch="Elimina" v="dan" onClick={() => delImpegno(false)} />}
