@@ -1585,6 +1585,55 @@ function duplicaFileEsplora_(req) {
   return { ok: true, id: idDoc, drive_file_id: copia.getId(), titolo: titolo };
 }
 
+// PO 2026-11-30 «possibilità di trasformare il Word in PDF con un tasto»: Word (doc, docx, odt, rtf) o
+// Documento Google → PDF salvato su Drive accanto all'originale (stesso nome, .pdf) e registrato come documento
+// nuovo con lo stesso catalogo. L'originale resta com'è. Nessun modello: vale anche per i documenti dei pazienti.
+// Il Word passa da una copia temporanea convertita in Documento Google, poi messa nel Cestino.
+const MIME_WORD_ = /^(application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/vnd\.oasis\.opendocument\.text|application\/rtf|text\/rtf|application\/vnd\.google-apps\.document)$/;
+function pdfDaWord_(req) {
+  const d = documentoEsplora_(req.id);
+  if (senzaFileDrive_(d)) return { ok: false, errore: 'Questo documento non ha un file su Drive' };
+  const originale = DriveApp.getFileById(d.drive_file_id);
+  const mime = String(originale.getMimeType() || d.mime_type || '').toLowerCase();
+  const nomeFile = String(originale.getName());
+  if (!MIME_WORD_.test(mime) && !/\.(docx?|odt|rtf)$/i.test(nomeFile)) return { ok: false, errore: 'Si possono trasformare in PDF solo documenti Word o Documenti Google' };
+  if (originale.getSize() > TESTO_MAX_BYTE) return { ok: false, errore: 'File troppo grande da convertire' };
+  const o = (sb_('documenti?select=fascicolo,tipo_documento,titolo,riassunto,data_documento,importo,tag,ente,persona,categoria,rilevanza,dati_estratti,drive_cartella&id=eq.' + d.id) || [])[0] || {};
+  let tmp = null; let pdf;
+  try {
+    if (mime === 'application/vnd.google-apps.document') pdf = originale.getAs(MimeType.PDF);
+    else {
+      tmp = Drive.Files.copy({ name: 'tmp-pdf-da-word', mimeType: MimeType.GOOGLE_DOCS }, d.drive_file_id, {});
+      pdf = DriveApp.getFileById(tmp.id).getAs(MimeType.PDF);
+    }
+  } finally {
+    if (tmp) { try { DriveApp.getFileById(tmp.id).setTrashed(true); } catch (e) {} }
+  }
+  const base = nomeFile.replace(/\.(docx?|odt|rtf)$/i, '') || String(o.titolo || d.titolo || 'Documento');
+  pdf.setName(pulisciNome_(base) + '.pdf');
+  const padri = originale.getParents();
+  const dove = padri.hasNext() ? padri.next() : cartellaRadice_();
+  const nuovo = dove.createFile(pdf);
+  const titolo = String(o.titolo || d.titolo || base).slice(0, 190) + ' (PDF)';
+  let esito;
+  try {
+    esito = sb_('rpc/registra_documento', { method: 'post', body: { p: {
+      hash_sha256: 'pdf:' + nuovo.getId(), gmail_message_id: 'pdf:' + Utilities.getUuid(), gmail_thread_id: null,
+      email_oggetto: null, email_mittente: 'PDF da Word', email_data: new Date().toISOString(),
+      nome_file_originale: nuovo.getName(), mime_type: 'application/pdf', dimensione_byte: nuovo.getSize(),
+      drive_file_id: nuovo.getId(), drive_url: nuovo.getUrl(), fascicolo: o.fascicolo || d.fascicolo || 'altro', tipo_documento: o.tipo_documento || null,
+      titolo: titolo, riassunto: o.riassunto || null, data_documento: o.data_documento || null, importo: o.importo ?? null,
+      tag: (o.tag || []).filter(function (t) { return t !== 'cestino'; }), azione_richiesta: false, azione_descrizione: null, urgenza: null,
+      analisi_contenuto: false, dati_estratti: o.dati_estratti || {}, soggetti: [], scadenze: [], pratica: {},
+    } } });
+  } catch (e) { try { nuovo.setTrashed(true); } catch (x) {} throw e; }
+  const idDoc = esito && esito.documento_id;
+  if (!idDoc) { try { nuovo.setTrashed(true); } catch (x) {} throw new Error('Registrazione del PDF non riuscita'); }
+  sb_('documenti?id=eq.' + idDoc, { method: 'patch', body: { drive_fissa: true, drive_rinomina: false, ente: o.ente || null, persona: o.persona || null,
+    categoria: o.categoria || null, rilevanza: o.rilevanza || 'normale', drive_cartella: o.drive_cartella || null } });
+  return { ok: true, id: idDoc, drive_file_id: nuovo.getId(), titolo: titolo };
+}
+
 // Cestino dell'app: «Ripristina» toglie dal Cestino di Drive i file registrati in archivio (mai altri file).
 function ripristinaFileEsplora_(ids) {
   const richiesti = (Array.isArray(ids) ? ids : []).map(String).filter(function (id) { return /^[\w-]{10,}$/.test(id); }).slice(0, CESTINA_MAX);
@@ -1946,6 +1995,7 @@ function doPost(e) {
     // risponde «da aggiornare» invece di creare un Documento al posto di una Presentazione.
     if (req.azione === 'crea_file' || req.azione === 'nuovo_file') return rispostaJson_(creaFileEsplora_(req));
     if (req.azione === 'duplica_file') return rispostaJson_(duplicaFileEsplora_(req));
+    if (req.azione === 'pdf_da_word') return rispostaJson_(pdfDaWord_(req));
     if (req.azione === 'ripristina_file') return rispostaJson_(ripristinaFileEsplora_(req.ids));
     if (req.azione === 'ripristina_versione') return rispostaJson_(ripristinaVersioneEsplora_(req));
     if (req.azione === 'importa_piano') return rispostaJson_(importaPianoRiordino_());

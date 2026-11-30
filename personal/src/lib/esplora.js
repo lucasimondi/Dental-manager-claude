@@ -579,6 +579,10 @@ export const linkNuovoFile = (r = {}) => linkDocs({ mime_type: r.mime_type, driv
 export const creaFileDrive = ({ token, tipo, nome, cartella }, fetchImpl = fetch) => chiamaScriptNuovo({ token, azione: 'nuovo_file', tipo, nome, cartella: cartella && cartella !== RADICE ? cartella : null }, fetchImpl);
 // Duplica = vera copia del file su Drive (decisione del PO del 2026-11-22), registrata come documento nuovo.
 export const duplicaFileDrive = ({ token, id, cartella }, fetchImpl = fetch) => chiamaScriptNuovo({ token, azione: 'duplica_file', id, cartella: cartella || null }, fetchImpl);
+// PO 2026-11-30: Word o Documento Google → PDF accanto all'originale, registrato come documento nuovo.
+const MIME_WORD = /^(application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|application\/vnd\.oasis\.opendocument\.text|application\/rtf|text\/rtf|application\/vnd\.google-apps\.document)$/i;
+export const eWord = (doc) => Boolean(doc?.drive_file_id) && (MIME_WORD.test(`${doc.mime_type || ''}`) || /\.(docx?|odt|rtf)$/i.test(`${doc.nome_file_originale || ''}`));
+export const pdfDaWordDrive = ({ token, id }, fetchImpl = fetch) => chiamaScriptNuovo({ token, azione: 'pdf_da_word', id }, fetchImpl);
 export const ripristinaFileDrive = ({ token, ids }, fetchImpl = fetch) => chiamaScriptNuovo({ token, azione: 'ripristina_file', ids }, fetchImpl);
 export const ripristinaVersioneDrive = ({ token, id, versione }, fetchImpl = fetch) => chiamaScriptNuovo({ token, azione: 'ripristina_versione', id, versione }, fetchImpl);
 

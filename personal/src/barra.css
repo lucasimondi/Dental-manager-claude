@@ -288,6 +288,10 @@ body.pp-tastiera .pf-desktop { bottom: 0; }
 /* dentro una finestra le pagine e i fogli «a tutto schermo» occupano la finestra */
 .pf-corpo .pp-pagina, .pf-corpo .pp-app > .pp-pagina { bottom: 0; max-width: none; }
 .pf-corpo .pdf-manager, .pf-corpo .scan-camera, .pf-corpo .scan-finestra, .pf-corpo .pp-documento-intero { position: absolute; inset: 0; z-index: 30; }
+/* PO 2026-11-30: dentro la finestra il visore documenti occupa la finestra, non 100dvh (i tasti finivano sotto la barra) */
+.pf-corpo .pp-documento-intero { height: auto; padding-top: 0; }
+.pf-corpo .pp-documento-intero footer { padding-bottom: 12px; }
+.pf-corpo .pp-documento-tavola .pp-anteprima img { max-height: 100%; }
 .pf-corpo.pb-sopra { box-shadow: inset 0 0 0 3px var(--pb-accento, #1f6fe5); background: color-mix(in srgb, var(--pb-accento, #1f6fe5) 6%, transparent); }
 .pf-contenuto { min-height: 100%; }
 /* PO 2026-11-25 «non scrolla»: il corpo della pagina dentro una finestra non deve essere un secondo contenitore che

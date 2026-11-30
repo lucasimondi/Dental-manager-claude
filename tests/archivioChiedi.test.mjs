@@ -121,3 +121,11 @@ test('Documenti si apre su Chiedi e la vista classica resta raggiungibile', () =
   assert.ok(!/anthropic|fetch\(/i.test(chiedi), 'nessun modello o servizio esterno chiamato direttamente');
   assert.match(chiedi, /cercaPerSignificato\(\{ token: await tokenSessione\(\)/);
 });
+
+test('PO 2026-11-30: «il mio curriculum» cerca «curriculum» e chiede prima i documenti di Luca', () => {
+  const r = interpretaDomanda('il mio curriculum', { oggi: new Date('2026-11-30T10:00:00Z') });
+  assert.equal(r.testo, 'curriculum');
+  assert.equal(r.filtri.mio, true);
+  assert.equal(interpretaDomanda('curriculum', { oggi: new Date('2026-11-30T10:00:00Z') }).filtri.mio, undefined);
+  assert.equal(interpretaDomanda('i miei documenti', { oggi: new Date('2026-11-30T10:00:00Z') }).vuota, true);
+});

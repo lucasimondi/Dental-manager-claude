@@ -1,3 +1,22 @@
+# Current task — WORD-PDF e ricerca «il mio …» (2026-11-30)
+- OWNER Claude Code; branch `ccr-2df29ba0-r2yr41` (same as DOCUMENTO-INTERO below, not merged yet).
+- REQUEST PO 2026-11-30 (verbatim): "Mettimi anche la possibilità di trasformare il Word in PDF con un tasto e rendimi la ricerca più precisa se cerco il mio curriculum mi deve comparire il mio curriculum".
+- DONE:
+  - «Trasforma in PDF» (Word doc/docx/odt/rtf and Google Docs) in the document page and in the full viewer: script action `pdf_da_word` (`pdfDaWord_()`): Word → temporary Google Doc copy (trashed right after) → PDF; Google Doc → PDF directly; PDF saved next to the original (same name, .pdf), registered as a new document with the same catalogue, title «… (PDF)», `analisi_contenuto = false`; original untouched; no model. The app opens the new PDF. Old script → «Questa azione richiede lo script di Drive aggiornato».
+  - Search: cause verified on real data — «mio curriculum» searched also the word «mio» (all words AND-ed) and found only a book. Migration `20261130100000_ricerca_mio.sql` (create or replace `cerca_archivio_v2`): stop words (articles, prepositions, possessives, cerca/trova…) no longer restrict; «mio/mia/miei/mie/my» or `p_filtri.mio` brings Luca's own documents first (Luca + Simondi in the document, or persona Luca) and pushes down other people's (persona ≠ Luca, `personale_studio`). Chiedi's interpreter sends `filtri.mio`. Tested on the real DB inside a rolled-back transaction: «mio curriculum», «il mio curriculum vitae», «curriculum» → the two Genova CVs first; «bolletta enel» unchanged.
+- DB: migration NOT APPLIED yet (waiting PO "Vai"). SCRIPT: NOT PUBLISHED (needs PO clasp authorization; online script differs from master — publish as online version + only the `pdf_da_word` block, as in SPESA-REGALI fase 2).
+- VALIDATION: npm test 2061/2061; build:personal PASS; visual personal-documento-google PASS (also clicks «Trasforma in PDF»).
+- NOT VERIFIED: real conversion on Drive; real phone. ROLLBACK: revert the PR; re-apply the previous `cerca_archivio_v2` (20261112110000/later migration); script redeploy previous version.
+
+# Current task — DOCUMENTO-INTERO Google Doc e tasti sotto la barra (2026-11-30)
+- OWNER Claude Code; branch `ccr-2df29ba0-r2yr41` (from master eb7fa78 = PR #367 merged).
+- REQUEST PO 2026-11-30 (verbatim, with a phone screenshot of a curriculum): "Questa e la situazione quando cerco di aprire un doc curriculum da poliedra , i tasti non si vedono sono coperti dal dock ed e tutto nero".
+- CAUSES: (1) the curriculum is a Google Doc (`application/vnd.google-apps.document`): `Anteprima` drew only PDF and images and returned nothing → black page; (2) inside a window `.pp-documento-intero` kept `height: 100dvh` + safe-area padding, taller than the window, so the footer (Condividi, Scarica per allegare, Apri originale) went under the dock.
+- FIX: Google Documenti/Fogli/Presentazioni/Disegni previewed as PDF (the script's `DriveApp…getBlob()` already returns them converted to PDF; if the answer is not a PDF the preview says so); other types without preview show «Anteprima non disponibile per questo tipo di file. Usa «Apri originale» o «Scarica per allegare».» in the full viewer; `.pf-corpo .pp-documento-intero` height auto, no top/bottom safe-area padding.
+- DB: none. SCRIPT: none.
+- VALIDATION: npm test 2057/2057 PASS; build:personal PASS; new visual `tests/visual/personal-documento-google.mjs` PASS (Pixel 7: Google Doc preview drawn, Word message, footer above the dock).
+- NOT VERIFIED: real phone with the real Google Doc (relies on Drive converting Google files to PDF in `getBlob`). ROLLBACK: revert the PR.
+
 # Current task — SPESA-REGALI etichette (2026-11-29)
 - OWNER Claude Code; branch `ccr-9186042b-pbg5v6` (from master b2063b9 = PR #366 merged).
 - REQUEST PO 2026-11-29 (verbatim): "Mettimi anche possibilità di dare etichette tipo natale compleanno altro e mi deve calcolare i totali in base a cosa scelgo per etichetta".
