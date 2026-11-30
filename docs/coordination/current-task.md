@@ -1,3 +1,12 @@
+# Current task — DOCUMENTO-INTERO Google Doc e tasti sotto la barra (2026-11-30)
+- OWNER Claude Code; branch `ccr-2df29ba0-r2yr41` (from master eb7fa78 = PR #367 merged).
+- REQUEST PO 2026-11-30 (verbatim, with a phone screenshot of a curriculum): "Questa e la situazione quando cerco di aprire un doc curriculum da poliedra , i tasti non si vedono sono coperti dal dock ed e tutto nero".
+- CAUSES: (1) the curriculum is a Google Doc (`application/vnd.google-apps.document`): `Anteprima` drew only PDF and images and returned nothing → black page; (2) inside a window `.pp-documento-intero` kept `height: 100dvh` + safe-area padding, taller than the window, so the footer (Condividi, Scarica per allegare, Apri originale) went under the dock.
+- FIX: Google Documenti/Fogli/Presentazioni/Disegni previewed as PDF (the script's `DriveApp…getBlob()` already returns them converted to PDF; if the answer is not a PDF the preview says so); other types without preview show «Anteprima non disponibile per questo tipo di file. Usa «Apri originale» o «Scarica per allegare».» in the full viewer; `.pf-corpo .pp-documento-intero` height auto, no top/bottom safe-area padding.
+- DB: none. SCRIPT: none.
+- VALIDATION: npm test 2057/2057 PASS; build:personal PASS; new visual `tests/visual/personal-documento-google.mjs` PASS (Pixel 7: Google Doc preview drawn, Word message, footer above the dock).
+- NOT VERIFIED: real phone with the real Google Doc (relies on Drive converting Google files to PDF in `getBlob`). ROLLBACK: revert the PR.
+
 # Current task — SPESA-REGALI etichette (2026-11-29)
 - OWNER Claude Code; branch `ccr-9186042b-pbg5v6` (from master b2063b9 = PR #366 merged).
 - REQUEST PO 2026-11-29 (verbatim): "Mettimi anche possibilità di dare etichette tipo natale compleanno altro e mi deve calcolare i totali in base a cosa scelgo per etichetta".

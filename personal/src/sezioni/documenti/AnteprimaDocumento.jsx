@@ -8,6 +8,8 @@ const tipoAnteprima = (doc) => {
   const mime = `${doc?.mime_type || ''}`.toLowerCase();
   if (mime === 'application/pdf' || nome.endsWith('.pdf')) return 'pdf';
   if (/^image\/(jpeg|pjpeg|png|gif|webp)$/.test(mime) || /\.(jpe?g|png|gif|webp)$/.test(nome)) return 'immagine';
+  // Documenti, Fogli e Presentazioni Google: lo script li riceve da Drive già convertiti in PDF.
+  if (/^application\/vnd\.google-apps\.(document|spreadsheet|presentation|drawing)$/.test(mime)) return 'pdf';
   return null;
 };
 
@@ -35,7 +37,7 @@ async function disegnaPdf(base64, contenitore) {
   return pdf.numPages;
 }
 
-export function Anteprima({ doc }) {
+export function Anteprima({ doc, avvisoSenza = false }) {
   const tipo = tipoAnteprima(doc);
   const [stato, setStato] = useState({ fase: 'carico' });
   const pagine = useRef(null);
@@ -46,6 +48,7 @@ export function Anteprima({ doc }) {
       try {
         const file = await preparaFile(doc.drive_file_id, await tokenSessione());
         if (!vivo) return;
+        if (tipo === 'pdf' && file.mime && !/pdf/i.test(file.mime)) throw new Error('Anteprima non disponibile per questo file.');
         if (tipo === 'immagine') { setStato({ fase: 'immagine', src: `data:${file.mime};base64,${file.dati}` }); return; }
         setStato({ fase: 'pdf' });
         const n = await disegnaPdf(file.dati, pagine.current);
@@ -56,7 +59,10 @@ export function Anteprima({ doc }) {
     })();
     return () => { vivo = false; };
   }, [tipo, doc.drive_file_id]);
-  if (!tipo || !doc.drive_file_id) return null;
+  if (!tipo || !doc.drive_file_id) {
+    if (!avvisoSenza) return null;
+    return <div className="pp-anteprima"><div className="pp-anteprima-attesa">Anteprima non disponibile per questo tipo di file. Usa «Apri originale» o «Scarica per allegare».</div></div>;
+  }
   return (
     <div className="pp-anteprima">
       {stato.fase === 'carico' && <div className="pp-anteprima-attesa"><span className="pp-rotella" />Carico l'anteprima…</div>}

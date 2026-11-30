@@ -23,7 +23,7 @@ function DocumentoImmagine({doc,onInfo,onChiudi,mostra}) {
  },[onChiudi]);
  return createPortal(<div ref={container} className="pp-documento-intero" role="dialog" aria-modal="true" aria-label={titoloDoc(doc)}>
   <header><button onClick={onChiudi} aria-label="Chiudi documento">Chiudi</button><strong>{titoloDoc(doc)}</strong><button onClick={onInfo}>Info</button></header>
-  <div className="pp-documento-tavola"><Anteprima doc={doc}/></div>
+  <div className="pp-documento-tavola"><Anteprima doc={doc} avvisoSenza/></div>
   <footer><BottoneCondividi doc={doc} mostra={mostra}/><button className="pp-bottone" disabled={!file} onClick={()=>scaricaDocumento(file)}>Scarica per allegare</button>{doc.drive_url&&<a className="pp-bottone" href={doc.drive_url} target="_blank" rel="noreferrer">Apri originale</a>}</footer>
   {error&&<p role="alert">{error}</p>}
  </div>,portale||document.body);
