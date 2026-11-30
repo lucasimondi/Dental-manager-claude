@@ -3716,13 +3716,14 @@ function regaliDaFoto_(req) {
 // call nelle note: l'app mostra il tasto «Entra nella call». Solo gli inviti con un link di
 // videochiamata e non ancora passati. Stesso invito (UID) aggiornato → stesso impegno aggiornato;
 // annullato → titolo «Annullata – …» (mai cancellazioni). Nessun modello: si legge solo il .ics.
-// Proprietà script: STUDIO_SUPABASE_KEY (chiave segreta del progetto dello studio, mai nel repo);
-// facoltative STUDIO_SUPABASE_URL, STUDIO_ID, STUDIO_USER_ID.
+// Accesso all'agenda: RPC `call_da_email` del progetto dello studio (migrazione
+// 20261130210000_call_da_email.sql) con la chiave pubblica e il gettone in Proprietà script
+// STUDIO_CALL_TOKEN (mai nel repo; nel database solo la sua impronta). Senza gettone non fa nulla.
 // ---------------------------------------------------------------------------------------------
 const CALL_STUDIO = {
   URL: 'https://idklxdqebfceplrualgh.supabase.co',
-  STUDIO_ID: '00000000-0000-0000-0000-000000000001',
-  USER_ID: '79473dea-df87-40e1-9779-134de04a2acb',
+  // Chiave pubblica (publishable) del progetto dello studio: non è un segreto, è già nell'app.
+  CHIAVE_PUBBLICA: 'sb_publishable_7M4i2tZLVEcGrglOmPdgZA_T7flmU4T',
   QUERY: 'filename:ics newer_than:21d -in:sent -in:trash -in:spam',
   MASSIMO_THREAD: 30,
   MS: 20 * 1000,
@@ -3858,30 +3859,28 @@ function impegnoDaIcs_(ev, adesso) {
   };
 }
 
-function studioDb_(percorso, opzioni) {
-  opzioni = opzioni || {};
+// Agenda dello studio: RPC `call_da_email` con la chiave pubblica e il gettone dello script
+// (solo cercare, inserire o aggiornare impegni con «Link call:» nelle note; niente chiave segreta).
+function callStudio_(azione, id, riga) {
   const sp = PropertiesService.getScriptProperties();
-  const chiave = sp.getProperty('STUDIO_SUPABASE_KEY');
-  if (!chiave) return null;
+  const gettone = sp.getProperty('STUDIO_CALL_TOKEN');
+  if (!gettone) return null;
   const url = (sp.getProperty('STUDIO_SUPABASE_URL') || CALL_STUDIO.URL).replace(/\/+$/, '');
-  const headers = { apikey: chiave, Prefer: 'return=representation' };
-  if (/^eyJ/.test(chiave)) headers.Authorization = 'Bearer ' + chiave;
-  const richiesta = { method: opzioni.method || 'get', contentType: 'application/json', headers: headers, muteHttpExceptions: true };
-  if (opzioni.body) richiesta.payload = JSON.stringify(opzioni.body);
-  const res = UrlFetchApp.fetch(url + '/rest/v1/' + percorso, richiesta);
+  const res = UrlFetchApp.fetch(url + '/rest/v1/rpc/call_da_email', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { apikey: CALL_STUDIO.CHIAVE_PUBBLICA },
+    payload: JSON.stringify({ p_gettone: gettone, p_azione: azione, p_id: id || null, p_riga: riga || {} }),
+  });
   const code = res.getResponseCode();
   const txt = res.getContentText();
-  if (code >= 300) throw new Error('Agenda studio ' + code + ' su ' + percorso.split('?')[0] + ': ' + txt.slice(0, 300));
-  return txt ? JSON.parse(txt) : null;
+  if (code >= 300) throw new Error('Agenda studio ' + code + ' (' + azione + '): ' + txt.slice(0, 300));
+  return (JSON.parse(txt || '{}') || {}).id || null;
 }
 
 // Un impegno già presente con lo stesso orario e lo stesso link (es. messo a mano) non si duplica.
 function impegnoUgualeGiaPresente_(riga) {
   if (!riga.ora_inizio) return null;
-  const trovati = studioDb_('impegni_personali?select=id,note&data_inizio=eq.' + riga.data_inizio +
-    '&ora_inizio=eq.' + encodeURIComponent(riga.ora_inizio + ':00') + '&limit=20') || [];
-  const uguale = trovati.filter(function (r) { return String(r.note || '').indexOf(riga._link) >= 0; })[0];
-  return uguale ? uguale.id : null;
+  return callStudio_('cerca', null, { data_inizio: riga.data_inizio, ora_inizio: riga.ora_inizio, link: riga._link });
 }
 
 function senzaCampiInterni_(riga) {
@@ -3893,7 +3892,7 @@ function senzaCampiInterni_(riga) {
 // A ogni giro di `elabora`: legge le email con un .ics non ancora viste e aggiorna l'agenda.
 function callDaEmail_(scadenza) {
   const sp = PropertiesService.getScriptProperties();
-  if (!sp.getProperty('STUDIO_SUPABASE_KEY')) return;
+  if (!sp.getProperty('STUDIO_CALL_TOKEN')) return;
   const viste = JSON.parse(sp.getProperty('CALL_MSG_VISTI') || '[]');
   const mappa = JSON.parse(sp.getProperty('CALL_ICS') || '{}');
   const visti = {};
@@ -3913,9 +3912,9 @@ function callDaEmail_(scadenza) {
             if (!riga) return;
             const nota = mappa[riga._uid];
             if (nota && nota.sequenza > riga._sequenza) return; // invito più vecchio di quello già letto
-            const dati = Object.assign(senzaCampiInterni_(riga), { updated_at: new Date().toISOString() });
+            const dati = senzaCampiInterni_(riga);
             if (nota) {
-              studioDb_('impegni_personali?id=eq.' + nota.id, { method: 'patch', body: dati });
+              callStudio_('aggiorna', nota.id, dati);
               mappa[riga._uid] = { id: nota.id, sequenza: riga._sequenza, fine: riga.data_fine };
               if (riga._annullata) aggiunte.push('Annullata: ' + riga.titolo.replace(/^Annullata – /, ''));
               else if (nota.inizio !== riga.data_inizio + ' ' + riga.ora_inizio) aggiunte.push('Spostata: ' + descriviCall_(riga));
@@ -3926,8 +3925,8 @@ function callDaEmail_(scadenza) {
             const esistente = impegnoUgualeGiaPresente_(riga);
             let id = esistente;
             if (!id) {
-              id = Date.now() + Math.floor(Math.random() * 99999);
-              studioDb_('impegni_personali', { method: 'post', body: Object.assign({ id: id, studio_id: sp.getProperty('STUDIO_ID') || CALL_STUDIO.STUDIO_ID, user_id: sp.getProperty('STUDIO_USER_ID') || CALL_STUDIO.USER_ID }, dati) });
+              id = callStudio_('inserisci', null, dati);
+              if (!id) throw new Error('Agenda studio: impegno non inserito');
               aggiunte.push(descriviCall_(riga));
             }
             mappa[riga._uid] = { id: id, sequenza: riga._sequenza, fine: riga.data_fine, inizio: riga.data_inizio + ' ' + riga.ora_inizio };

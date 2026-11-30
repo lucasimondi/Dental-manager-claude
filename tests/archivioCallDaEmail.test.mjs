@@ -110,7 +110,12 @@ END:VEVENT`);
 test('script: nessuna chiave nel repo, parte da elabora, notifica una volta sola', () => {
   const code = readFileSync('poliedron/archivio/Code.gs', 'utf8');
   assert.match(code, /callDaEmail_\(Date\.now\(\) \+ CALL_STUDIO\.MS\)/);
-  assert.match(code, /getProperty\('STUDIO_SUPABASE_KEY'\)/);
+  assert.match(code, /getProperty\('STUDIO_CALL_TOKEN'\)/);
+  assert.match(code, /rpc\/call_da_email/);
+  const sql = readFileSync('supabase/migrations/20261130210000_call_da_email.sql', 'utf8');
+  assert.match(sql, /security definer/);
+  assert.match(sql, /revoke all on public\.call_email_gettone from anon, authenticated/);
+  assert.match(sql, /like 'Link call: http%'/);
   assert.doesNotMatch(code, /sb_secret_|service_role"?\s*[:=]\s*['"]ey/);
   const fn = readFileSync('supabase/archivio/functions/notifiche-personal/index.ts', 'utf8');
   assert.match(fn, /push_messaggi/);
