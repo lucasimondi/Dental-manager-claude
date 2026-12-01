@@ -2010,7 +2010,10 @@ function doPost(e) {
       return rispostaJson_({ ok: true, disponibile: vettoriDisponibili_(), documenti: cercaPerSignificato_(req.testo, filtri, 20, CAMPI_APP) });
     }
     if (req.azione === 'regali_da_foto') return rispostaJson_(regaliDaFoto_(req));
-    if (!req.dati || !req.nome) return rispostaJson_({ ok: false, errore: 'File mancante' });
+    // ICLOUD-IMPORT: programma sul PC di Luca (poliedron/archivio/icloud/icloud_import.py).
+    if (req.azione === 'icloud_sessione') return rispostaJson_(icloudSessione_(req));
+    if (req.azione === 'icloud_registra') return rispostaJson_(icloudRegistra_(req));
+    if (!req.dati || !req.nome)return rispostaJson_({ ok: false, errore: 'File mancante' });
 
     const nome = pulisciNome_(String(req.nome)) || 'documento';
     const mime = String(req.mime || 'application/octet-stream').toLowerCase();
@@ -2403,7 +2406,8 @@ function analizzaRimasti_(scadenza) {
         contenuto = { type: 'text', text: 'CONVERSAZIONE EMAIL (nessun allegato)\n\n' + conv.testo };
       } else {
         if (!caricato && !daDrive) {
-          try { meta.corpo = (GmailApp.getMessageById(d.gmail_message_id).getPlainBody() || '').replace(/\s+\n/g, '\n').slice(0, CONFIG.TESTO_MAX_CARATTERI); } catch (e) {}
+          // Allegati iCloud: il messaggio non è in Gmail (il corpo è servito solo alla prima analisi).
+          if (String(d.gmail_message_id || '').indexOf('icloud') !== 0) try { meta.corpo = (GmailApp.getMessageById(d.gmail_message_id).getPlainBody() || '').replace(/\s+\n/g, '\n').slice(0, CONFIG.TESTO_MAX_CARATTERI); } catch (e) {}
         }
         file = DriveApp.getFileById(d.drive_file_id);
         const bytes = file.getBlob().getBytes();
@@ -3396,6 +3400,183 @@ function importaFotoDrive_(scadenza) {
   else {
     sp.deleteProperty('FOTO_DRIVE_PAGINA');
     sp.deleteProperty('FOTO_DRIVE_FINO');
+  }
+}
+
+/* =====================================================================
+ * IMPORTAZIONE UNA TANTUM DA iCLOUD (ICLOUD-IMPORT, 2026-12-01)
+ * Luca: "Facciamo lo script per iCloud mail e foto" (account iCloud vecchio da importare una volta;
+ * telefono Android, PC Windows). Il programma `icloud/icloud_import.py` gira sul PC di Luca con il
+ * login di Personal: legge la posta iCloud via IMAP in sola lettura (password per app, mai salvata)
+ * e la cartella delle foto scaricate da iCloud, e manda qui ogni file.
+ * Qui: niente doppioni (SHA-256, anche contro gli allegati Gmail), originale su Drive in
+ * Archivio personale/<Categoria>/<anno>, catalogo come per gli allegati Gmail.
+ * - Foto e video: «foto_video», rilevanza bassa, MAI a un modello (come importaFotoDrive_).
+ * - Allegati email: eClinico_ prima di tutto (clinici mai a un modello); poi analisi come Gmail con
+ *   il corpo dell'email, oppure catalogo a regole «da analizzare» se nessun modello è disponibile.
+ * File piccoli: dentro la richiesta (base64). File grandi: sessione di caricamento a riprese di Drive
+ * nella cartella d'arrivo; il PC carica i byte con l'indirizzo della sessione, le chiavi Google
+ * restano nello script. Su iCloud nulla viene spostato o cancellato.
+ * ===================================================================*/
+const ICLOUD_CARTELLA_ARRIVO = '_In arrivo da iCloud';
+const ICLOUD_MAX_LOTTO = 30;
+const ICLOUD_TEMPO_MS = 240 * 1000;
+const ICLOUD_ANALISI_MAX_BYTE = 20 * 1024 * 1024;
+
+function cartellaArrivoIcloud_() { return sottocartella_(cartellaRadice_(), ICLOUD_CARTELLA_ARRIVO); }
+function hashValido_(h) { return /^[0-9a-f]{64}$/.test(String(h || '')); }
+
+function icloudSessione_(req) {
+  if (!hashValido_(req.sha256)) return { ok: false, errore: 'Impronta non valida' };
+  if (sb_('documenti?select=id&hash_sha256=eq.' + req.sha256 + '&limit=1').length) return { ok: true, duplicato: true };
+  const nome = pulisciNome_(String(req.nome || '')) || 'file';
+  const mime = String(req.mime || 'application/octet-stream').toLowerCase();
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable', {
+    method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime,
+      'X-Upload-Content-Length': String(Number(req.dimensione) || 0) },
+    payload: JSON.stringify({ name: nome, mimeType: mime, parents: [cartellaArrivoIcloud_().getId()] }),
+  });
+  const h = res.getHeaders();
+  const url = h.Location || h.location;
+  if (res.getResponseCode() !== 200 || !url) {
+    return { ok: false, errore: 'Drive non ha aperto il caricamento (' + res.getResponseCode() + ')' };
+  }
+  return { ok: true, upload_url: url };
+}
+
+function icloudRegistra_(req) {
+  const voci = Array.isArray(req.voci) ? req.voci.slice(0, ICLOUD_MAX_LOTTO) : [];
+  const inizio = Date.now();
+  const stato = { pratiche: null };
+  const esiti = voci.map(function (v) {
+    if (Date.now() - inizio > ICLOUD_TEMPO_MS) return { ok: false, riprova: true, errore: 'Tempo finito: riprovo' };
+    try {
+      return icloudVoce_(v || {}, stato);
+    } catch (e) {
+      const msg = String(e && e.message || e);
+      logErrore_('iCloud ' + String(v && v.nome || ''), e);
+      return { ok: false, errore: msg.slice(0, 300),
+        riprova: msg === 'RIPROVA' || /too many times|troppe volte|quota|Timeout|Supabase 5\d\d/i.test(msg) };
+    }
+  });
+  return { ok: true, esiti: esiti };
+}
+
+function icloudVoce_(v, stato) {
+  const foto = v.tipo === 'foto';
+  const nome = pulisciNome_(String(v.nome || '')) || (foto ? 'foto' : 'allegato');
+  const mime = String(v.mime || 'application/octet-stream').toLowerCase().slice(0, 120);
+  const arrivo = cartellaArrivoIcloud_();
+  let bytes = null;
+  let file = null;
+  let hash = String(v.sha256 || '');
+  if (v.dati) {
+    bytes = Utilities.base64Decode(v.dati);
+    hash = sha256_(bytes);
+    if (v.sha256 && v.sha256 !== hash) return { ok: false, riprova: true, errore: 'File arrivato incompleto' };
+  } else if (/^[\w-]{10,}$/.test(String(v.drive_file_id || ''))) {
+    // Solo file appena caricati nella cartella d'arrivo, controllati con l'MD5 calcolato da Drive.
+    const f = Drive.Files.get(v.drive_file_id, { fields: 'id,size,md5Checksum,parents,trashed' });
+    if (!f || f.trashed || (f.parents || []).indexOf(arrivo.getId()) < 0) return { ok: false, errore: 'File non trovato tra quelli in arrivo' };
+    if (!hashValido_(hash) || (v.md5 && f.md5Checksum && f.md5Checksum !== v.md5)) {
+      return { ok: false, errore: 'Il file su Drive non corrisponde a quello del PC' };
+    }
+    file = DriveApp.getFileById(f.id);
+  } else {
+    return { ok: false, errore: 'File mancante' };
+  }
+  const esistente = sb_('documenti?select=id&hash_sha256=eq.' + hash + '&limit=1');
+  if (esistente.length) {
+    if (file) file.setTrashed(true); // copia appena caricata di un file già in archivio
+    return { ok: true, duplicato: true, id: esistente[0].id };
+  }
+  const dimensione = bytes ? bytes.length : file.getSize();
+
+  const e = v.email || {};
+  const quando = new Date(foto ? v.data : e.data);
+  const meta = {
+    oggetto: String(foto ? (v.album || '') : (e.oggetto || '')).slice(0, 500),
+    mittente: String(e.mittente || '').slice(0, 500),
+    destinatari: String(e.destinatari || '').slice(0, 2000),
+    data: isNaN(quando.getTime()) ? new Date() : quando,
+  };
+  if (!file) file = arrivo.createFile(Utilities.newBlob(bytes, mime, nome));
+
+  try {
+    let analisi;
+    let analisiContenuto = false;
+    const titoloNome = nome.replace(/\.[^.]+$/, '');
+    if (eClinico_(meta, nome)) {
+      analisi = { fascicolo: 'clinico_pazienti', tipo_documento: foto ? 'foto' : 'documento clinico', titolo: titoloNome,
+        riassunto: 'Documento clinico: archiviato senza analisi del contenuto.', tag: ['clinico', 'iCloud'] };
+    } else if (foto) {
+      analisi = { fascicolo: 'foto_video', tipo_documento: /^video\//.test(mime) ? 'video' : 'foto', titolo: titoloNome,
+        data_documento: Utilities.formatDate(meta.data, CONFIG.FUSO, 'yyyy-MM-dd'), tag: ['iCloud'], rilevanza: 'bassa' };
+    } else if (apiInPausa_()) {
+      analisi = analisiDiRiserva_(meta, nome, mime);
+    } else {
+      meta.corpo = String(e.corpo || '').slice(0, CONFIG.TESTO_MAX_CARATTERI);
+      const contenuto = dimensione <= ICLOUD_ANALISI_MAX_BYTE
+        ? contenutoPerAnalisi_(bytes || file.getBlob().getBytes(), mime, nome, file) : null;
+      analisiContenuto = !!contenuto;
+      stato.pratiche = stato.pratiche || praticheAperte_();
+      try {
+        analisi = analizza_(meta, nome, contenuto, stato.pratiche);
+      } catch (x) {
+        if (x.message !== 'RIPROVA' || !apiInPausa_()) throw x;
+        analisi = analisiDiRiserva_(meta, nome, mime); // limite di spesa raggiunto proprio ora
+        analisiContenuto = false;
+      }
+    }
+    analisi.tag = (Array.isArray(analisi.tag) ? analisi.tag.slice(0, 7) : []);
+    if (analisi.tag.indexOf('iCloud') < 0) analisi.tag.push('iCloud');
+
+    const fasc = FASCICOLI[analisi.fascicolo] ? analisi.fascicolo : 'altro';
+    const dataDoc = dataValida_(analisi.data_documento);
+    const percorso = percorsoDrive_({ fascicolo: fasc, data_documento: dataDoc, email_data: meta.data.toISOString() }, []);
+    // Foto e video tengono il loro nome; gli allegati prendono data_titolo come quelli di Gmail.
+    if (!foto) {
+      const estensione = (nome.match(/\.[a-z0-9]+$/i) || [''])[0].toLowerCase();
+      file.setName((dataDoc || Utilities.formatDate(meta.data, CONFIG.FUSO, 'yyyy-MM-dd')) + '_' +
+        pulisciNome_(analisi.titolo || titoloNome) + estensione);
+    }
+
+    const esito = sb_('rpc/registra_documento', { method: 'post', body: { p: {
+      hash_sha256: hash,
+      gmail_message_id: foto ? 'icloudfoto:' + hash.slice(0, 32) : 'icloud:' + String(e.message_id || Utilities.getUuid()).slice(0, 300),
+      gmail_thread_id: null,
+      email_oggetto: foto ? null : meta.oggetto || null,
+      email_mittente: foto ? 'Foto da iCloud' : meta.mittente || 'Posta iCloud',
+      email_data: meta.data.toISOString(),
+      nome_file_originale: nome, mime_type: mime, dimensione_byte: dimensione,
+      drive_file_id: file.getId(), drive_url: file.getUrl(), fascicolo: fasc,
+      tipo_documento: analisi.tipo_documento || null, titolo: analisi.titolo || nome,
+      riassunto: analisi.riassunto || null, data_documento: dataDoc,
+      importo: typeof analisi.importo === 'number' ? analisi.importo : null, tag: analisi.tag,
+      azione_richiesta: analisi.azione_richiesta === true, azione_descrizione: analisi.azione_descrizione || null,
+      urgenza: analisi.urgenza || null, analisi_contenuto: analisiContenuto,
+      dati_estratti: analisi.dati && typeof analisi.dati === 'object' ? analisi.dati : {},
+      soggetti: Array.isArray(analisi.soggetti) ? analisi.soggetti : [],
+      scadenze: Array.isArray(analisi.scadenze) ? analisi.scadenze : [], pratica: analisi.pratica || {},
+    } } });
+    const idDoc = esito && esito.documento_id;
+    if (!idDoc) throw new Error('Registrazione non confermata');
+    // Spostato solo dopo la registrazione: se qualcosa fallisce prima, il file resta tra quelli in arrivo
+    // e il PC può riprovare; se lo spostamento fallisce, ordinaDrive_ lo rifà al giro successivo.
+    let spostato = false;
+    try { file.moveTo(cartellaDaPercorso_(percorso)); spostato = true; } catch (x) { logErrore_('iCloud sposta ' + idDoc, x); }
+    completaCatalogo_(idDoc, analisi, fasc, spostato ? percorso : null);
+    if (esito.pratica_id && analisi.pratica && analisi.pratica.nuova_titolo && stato.pratiche &&
+        !stato.pratiche.some(function (p) { return p.id === esito.pratica_id; })) {
+      stato.pratiche.unshift({ id: esito.pratica_id, titolo: analisi.pratica.nuova_titolo });
+    }
+    return { ok: true, id: idDoc, fascicolo: fasc, titolo: analisi.titolo || nome };
+  } catch (err) {
+    // File creato qui dai byte ricevuti: nel Cestino, il PC lo rimanda. Un file caricato a riprese resta
+    // nella cartella d'arrivo, così il PC può ripetere la registrazione senza ricaricarlo.
+    if (bytes) { try { file.setTrashed(true); } catch (x) {} }
+    throw err;
   }
 }
 

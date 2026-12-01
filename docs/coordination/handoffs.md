@@ -5198,3 +5198,10 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2057/2057; build:personal PASS; visual personal-documento-google PASS.
 - Next action: PO checks on the phone; PR/merge on PO request.
 - Addendum WORD-PDF e ricerca «il mio …» (2026-11-30): «Trasforma in PDF» (script action `pdf_da_word`, not published) and migration `20261130100000_ricerca_mio.sql` (not applied; tested on real data in a rolled-back transaction). npm test 2061/2061, build:personal PASS, visual personal-documento-google PASS. Next action: PO "Vai" → apply migration; PO clasp authorization → publish online script + `pdf_da_word` block; PR/merge on PO request.
+
+## 2026-12-01 — Claude Code — ICLOUD-IMPORT posta e foto iCloud
+- Task: one-off import of the old iCloud account (mail attachments + all photos) from the PO's Windows PC. Branch `ccr-96256ab7-phgdya` from master b72b352.
+- Files: `poliedron/archivio/icloud/{icloud_import.py,LEGGIMI.md}`, `poliedron/archivio/Code.gs` (`icloudSessione_`, `icloudRegistra_`, `icloudVoce_`, doPost dispatch, `analizzaRimasti_` Gmail lookup skipped for `icloud*`), `poliedron/archivio/CLAUDE.md`, `docs/coordination/current-task.md`.
+- Tests: node --check Code.gs PASS; Node mock of icloudRegistra_ and Python mocks (see current-task); npm test 1758 pass / 42 fail, the same 42 failing on master in this container (missing dependencies); archive tests 18/18 (`archivioRiordino` count of completaCatalogo_ updated 4 → 5).
+- DB: none. Script: not published.
+- Next action: PO clasp authorization → publish online script + ICLOUD-IMPORT block; PO follows `icloud/LEGGIMI.md` (password per app, `accedi`, `posta --max 50` as first real test); PR/merge on PO request.

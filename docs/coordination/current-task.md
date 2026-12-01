@@ -1,3 +1,11 @@
+# Current task — ICLOUD-IMPORT posta e foto iCloud (2026-12-01)
+- OWNER Claude Code; branch `ccr-96256ab7-phgdya` (from master b72b352 = PR #369 merged).
+- REQUEST PO 2026-12-01 (verbatim): "Facciamo lo script per iCloud mail e foto". Answers: Android phone, Windows PC available once; iCloud is an old account to import once; all photos; mail "Come Gmail"; model for photos "Si" → applied as "yes except clinical", and photos start WITHOUT a model (rule: patient content never to a model; tens of thousands of photos; can be proposed again after the first batches).
+- DONE: `poliedron/archivio/icloud/icloud_import.py` (Windows PC: `accedi`, `posta`, `foto <cartella>`, `stato`, `esci`; resumable local state in %APPDATA%\poliedra-icloud) + `icloud/LEGGIMI.md` (step by step); `Code.gs` actions `icloud_sessione` and `icloud_registra` (see `poliedron/archivio/CLAUDE.md` architecture row); `analizzaRimasti_` skips the Gmail lookup for `icloud*` ids.
+- DB: none. SCRIPT: NOT PUBLISHED (needs PO clasp authorization; publish as online version + only the ICLOUD-IMPORT block, as in previous tasks).
+- VALIDATION: `node --check` Code.gs PASS; archive tests 18/18; npm test: only the 42 failures already present on master here (missing deps); Node mock of `icloudRegistra_` (photo → foto_video no model, bill → riserva «da analizzare», «Radiografia paziente» → clinico_pazienti, wrong hash → riprova); Python mocks: attachment filter (logo < 40 KB and .ics skipped), big file via resumable session not re-uploaded on retry, IMAP folder filter, photo ordering/mime/date and resume.
+- NOT VERIFIED: real iCloud IMAP, real icloudpd download, real Drive resumable upload from the PC, Apps Script daily UrlFetch quota on a large library. ROLLBACK: revert the PR; imported rows carry tag `iCloud` and `gmail_message_id` prefix `icloud`.
+
 # Current task — CALL-LINK tasto «Entra nella call» negli impegni (2026-11-30)
 - OWNER Claude Code; branch `ccr-a9a3489d-hagtcg` (from master 498dac5 = PR #368 merged).
 - REQUEST PO 2026-11-30 (verbatim): "Aggiungi in calendario poliedra questo sia con link che impegno, tasto cliccabile per portarmi al link di call" + "https://careers.smile2impress.com/it/video_meetings/729a1f2d-… domani 12 1230".

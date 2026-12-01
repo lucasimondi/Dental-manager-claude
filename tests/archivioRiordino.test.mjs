@@ -86,7 +86,7 @@ test('riordino: niente da fare → false; documento senza risposta → solo segn
 test('script: un lotto di riordino a ogni giro, catalogo completato anche per i nuovi e i caricati', () => {
   const elabora = codice.slice(codice.indexOf('function elabora()'), codice.indexOf('function elaboraThread_('));
   assert.match(elabora, /try \{ riordinaLotto_\(\); \}/);
-  assert.equal((codice.match(/completaCatalogo_\(/g) || []).length, 4); // definizione + import + caricamento + analisi dei rimasti (POL-VITA-013)
+  assert.equal((codice.match(/completaCatalogo_\(/g) || []).length, 5); // definizione + import + caricamento + analisi dei rimasti (POL-VITA-013) + iCloud (ICLOUD-IMPORT)
   for (const f of ['formazione', 'personale_studio', 'corrispondenza', 'foto_video', 'pubblicita']) assert.match(codice, new RegExp(`\\b${f}: '`));
   assert.match(codice, /required: \[[^\]]*'ente', 'rilevanza'\]/);
 });
