@@ -5198,3 +5198,13 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2057/2057; build:personal PASS; visual personal-documento-google PASS.
 - Next action: PO checks on the phone; PR/merge on PO request.
 - Addendum WORD-PDF e ricerca «il mio …» (2026-11-30): «Trasforma in PDF» (script action `pdf_da_word`, not published) and migration `20261130100000_ricerca_mio.sql` (not applied; tested on real data in a rolled-back transaction). npm test 2061/2061, build:personal PASS, visual personal-documento-google PASS. Next action: PO "Vai" → apply migration; PO clasp authorization → publish online script + `pdf_da_word` block; PR/merge on PO request.
+
+
+## 2026-12-03 — Claude Code — PIANI-STANDBY e FATTURA-RIMBORSO da prestazioni
+- Task ID: PIANI-STANDBY + FATTURA-RIMBORSO-DA-PRESTAZIONI. Previous agent: none (new PO request). Branch `ccr-d81ab1e2-4wdbap` from master b72b352.
+- Objective: «+ Prestazione» per plan; plans closable with Standby label, Accettato label for the one to do; Fattura / Rimborso from ticked prestazioni.
+- Files: `src/lib/patientDentalOverview.js` (`parked`, `isPlanParked`), `src/components/PatientDentalOverview.jsx/.css` (plan header, state menu, fold, fiscal buttons), `src/components/PatientWorkspaceBoundary.jsx` + `PatientPlanEntry.jsx` (`targetPlanId`), `src/components/SchedaPaz.jsx` (prefill state, no effect added — guard respected), `src/components/DocFiscale.jsx` (`iniziale` tipo/voci); tests `tests/pianiStandbyFatturaRimborso.test.mjs`, `tests/preventivoDaPrestazioni.test.mjs`, `tests/prestazioniElimina.test.mjs`, visual `tests/visual/piani-standby.*`.
+- DB changes: none. Financial semantics: unchanged (existing `stato` values only; Standby = rifiutato).
+- Tests: npm test 2067/2067 PASS; build PASS; build:personal PASS; visual piani-standby PASS. Pre-existing: visual preventivo-prestazioni fails also on master.
+- Unresolved / risks: «Standby» label here vs «Non accettato» in Piani (same stato) — if the PO wants a distinct «sospeso» state separate from «non accettato», that is a new stato with financial impact → PRODUCT_OWNER_DECISION_REQUIRED. Not verified on a real phone.
+- Next action: PO review on phone; PR on request.

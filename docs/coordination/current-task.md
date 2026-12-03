@@ -1,3 +1,16 @@
+# Current task — PIANI-STANDBY e FATTURA-RIMBORSO da prestazioni (2026-12-03)
+- OWNER Claude Code; branch `ccr-d81ab1e2-4wdbap` (from master b72b352 = PR #369 merged).
+- REQUEST PO 2026-12-03 (verbatim, with a phone screenshot of «Denti e cure»): "Voglio il tastino per aggiungere prestazioni direttamente ai preventivi , inoltre se ci sono più preventivi (piani cura) , quello che non deve essere eseguito ma non cancellato deve potersi chiudere con un tastino come se fosse a scomparsa , magari con etichetta standby o annullato , e quello che invece é da fare che abbia etichetta che sia accettato , inoltre quando seleziono una o più prestazioni o tutto il orev, oltre che genera oreventvo deve essere anche genera rimborso o fattura ,".
+- DONE («Denti e cure», `PatientDentalOverview`):
+  - Every plan of the patient has its header (also with one plan; an empty plan shows in «Tutte» without a tooth filter): title, count, total, state chip, «+ Prestazione», Apri/Chiudi.
+  - State chip → menu Accettato (accettato) · In attesa (attivo) · Standby (rifiutato). ONLY the states Piani already uses, same rule as PianoDrillDown `setStato` (`{...plan, stato}`); «Standby» here = «Non accettato» in Piani. No new state, no new formula: a plan in standby is out of «Da incassare» exactly as a non-accepted plan already was.
+  - Standby plan: closed by default (grey), «non si esegue», no «+ Prestazione»; «Apri» shows its rows again. Its to-do voci no longer count in Da eseguire / Tutte / teeth (before, they disappeared completely: `patientDentalOverview` now returns them in `parked`). «Tutte» ticks only rows in view.
+  - «+ Prestazione» opens the existing entry form with that plan already chosen as «Salva nel piano» (`targetPlanId`, only if attivo/accettato).
+  - Under «Crea preventivo»: «Genera fattura» and «Genera rimborso» (enabled with ticked rows) open the existing Fattura / rimborso (DocFiscale) already set to that type and filled with the ticked voci («nome (d.dente)», voce price — same format as «Importa da piano»). Closing returns to Denti e cure. Only in SchedaPaz (V2 workspace unchanged).
+- DB: none. SCRIPT: none. DEPLOY: Vercel.
+- VALIDATION: npm test 2067/2067 (new `tests/pianiStandbyFatturaRimborso.test.mjs`; 2 old source assertions updated); build and build:personal PASS; new visual `tests/visual/piani-standby.mjs` PASS (Pixel 7). Existing visual `preventivo-prestazioni.mjs` fails identically on unchanged master (row-order assertion, pre-existing, not touched).
+- NOT VERIFIED: real phone; real PDF generation from the prefilled voci (same DocFiscale code path as manual voci). ROLLBACK: revert the PR; plans set to Standby stay `rifiutato` (reversible from the chip or from Piani).
+
 # Current task — CALL-LINK tasto «Entra nella call» negli impegni (2026-11-30)
 - OWNER Claude Code; branch `ccr-a9a3489d-hagtcg` (from master 498dac5 = PR #368 merged).
 - REQUEST PO 2026-11-30 (verbatim): "Aggiungi in calendario poliedra questo sia con link che impegno, tasto cliccabile per portarmi al link di call" + "https://careers.smile2impress.com/it/video_meetings/729a1f2d-… domani 12 1230".

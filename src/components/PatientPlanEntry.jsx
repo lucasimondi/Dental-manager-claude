@@ -18,7 +18,7 @@ import { dentalEntryTeeth } from '../lib/patientDentalOverview.js';
 import { expandRowsPerTooth, isMultiToothRow, rowsByTooth, toothList } from '../lib/patientToothEntry.js';
 
 const blankRow = () => ({ description: '', price: '', tooth: '' });
-export default function PatientPlanEntry({ patient, mode, initialTooth = '', plans = [], pricelist = [], si, onSave, onClose, documentClient = supabase, sourcePlan, sourceRefs = null, sourcePlans: refPlans = [], onUpdateSourcePrices, onUpdateSourcePlan }) {
+export default function PatientPlanEntry({ patient, mode, initialTooth = '', plans = [], pricelist = [], si, onSave, onClose, documentClient = supabase, sourcePlan, sourceRefs = null, sourcePlans: refPlans = [], targetPlanId = null, onUpdateSourcePrices, onUpdateSourcePlan }) {
   const quote = mode === 'quote';
   const seedTeeth = dentalEntryTeeth(initialTooth), fromChart = !!seedTeeth;
   const eligible = plans.filter(p => String(p.pazienteId) === String(patient.id) && ['attivo', 'accettato'].includes(p.stato));
@@ -31,7 +31,9 @@ export default function PatientPlanEntry({ patient, mode, initialTooth = '', pla
   const multiPlan = Array.isArray(sourceRefs) && new Set(sourceRefs.map(r => String(r.planId))).size > 1;
   const selection = !!(sourcePlan && quote && Array.isArray(sourceRefs) && sourceRefs.some(voceRef));
   const [rows, setRows] = useState(() => selection ? sourceRefs.filter(voceRef).map(r => { const v = voceRef(r); return { description: v.prestazione || 'Prestazione', price: String(v.prezzo ?? ''), tooth: v.dente || '', sourcePlanId: r.planId, sourceIndex: r.index }; }) : sourcePlan ? sourcePlan.voci.map(v=>({description:v.prestazione,price:String(v.prezzo),tooth:v.dente || ''})) : [{...blankRow(),tooth:seedTeeth}]);
-  const [planId, setPlanId] = useState(eligible.length === 1 ? String(eligible[0].id) : eligible.length ? '' : 'new');
+  // PIANI-STANDBY (PO 2026-12-03): «+ Prestazione» sulla testata di un piano lo sceglie già come destinazione.
+  const target = targetPlanId != null && eligible.find(p => String(p.id) === String(targetPlanId));
+  const [planId, setPlanId] = useState(target ? String(target.id) : eligible.length === 1 ? String(eligible[0].id) : eligible.length ? '' : 'new');
   const [quoteScope, setQuoteScope] = useState(quote ? 'all' : 'entered');
   const [pdfPlanId, setPdfPlanId] = useState('');
   const archiveIds = useRef(new Map()), documentLock = useRef(false), deliveryLock = useRef(false);

@@ -224,3 +224,32 @@
 .patient-dental-home .patient-dental-actionbar-info { flex:1; min-width:0; text-align:left; }
 .patient-dental-home .patient-dental-actionbar-buttons { flex:none; flex-wrap:nowrap; }
 .patient-dental-home .patient-dental-actionbar-buttons button { flex:none; min-height:42px; }
+
+/* PIANI-STANDBY (PO 2026-12-03): testata del piano su due righe — titolo e totale, poi stato
+   (Accettato · In attesa · Standby), «+ Prestazione» nel piano, Apri/Chiudi. Standby = chiuso, grigio. */
+.patient-dental-history li.patient-dental-plan-head { flex-direction:column; align-items:stretch; gap:8px; }
+.patient-dental-plan-top { display:flex; align-items:center; gap:10px; min-width:0; }
+.patient-dental-plan-top > span { flex:1; display:flex; flex-direction:column; min-width:0; }
+.patient-dental-plan-top > b { flex:none; font-size:13px; font-weight:700; color:#19394f; font-variant-numeric:tabular-nums; }
+.patient-dental-plan-tools { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.patient-dental-plan-tools button, .patient-dental-plan-stato { display:inline-flex; align-items:center; gap:4px; min-height:32px; padding:0 11px; border:1px solid #cfdde7; border-radius:999px; background:#fff; color:#216b99; font:inherit; font-size:12px; font-weight:650; cursor:pointer; }
+.patient-dental-plan-tools svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.patient-dental-plan-stato.is-accettato { border-color:#1f8a5b; background:#e6f5ee; color:#16704a; }
+.patient-dental-plan-stato.is-attivo { border-color:#e3b04b; background:#fdf6e6; color:#8a5a00; }
+.patient-dental-plan-stato.is-rifiutato, .patient-dental-plan-stato.is-annullato, .patient-dental-plan-stato.is-archiviato { border-color:#b8c4cd; background:#eef1f4; color:#55697a; }
+.patient-dental-plan-tools .patient-dental-plan-fold { margin-left:auto; border-color:transparent; background:transparent; color:#40657d; }
+.patient-dental-history li.patient-dental-plan-head.is-rifiutato, .patient-dental-history li.patient-dental-plan-head.is-annullato, .patient-dental-history li.patient-dental-plan-head.is-archiviato { background:#f2f4f6; }
+.patient-dental-history li.patient-dental-plan-head.is-rifiutato strong { color:#55697a; }
+.patient-dental-plan-states { display:grid; gap:6px; }
+.patient-dental-plan-states button { display:flex; flex-direction:column; align-items:flex-start; gap:1px; padding:8px 12px; border:1px solid #d8e4ec; border-radius:10px; background:#fff; font:inherit; text-align:left; cursor:pointer; }
+.patient-dental-plan-states button strong { font-size:13px; }
+.patient-dental-plan-states button small { font-size:11px; color:#5c7a8f; }
+.patient-dental-plan-states button[aria-pressed="true"].is-accettato { border-color:#1f8a5b; background:#e6f5ee; }
+.patient-dental-plan-states button[aria-pressed="true"].is-attivo { border-color:#e3b04b; background:#fdf6e6; }
+.patient-dental-plan-states button[aria-pressed="true"].is-rifiutato { border-color:#8e9eab; background:#eef1f4; }
+
+/* FATTURA-RIMBORSO-DA-PRESTAZIONI: sotto «Crea preventivo», stesse voci spuntate. */
+.patient-dental-fiscal { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.patient-dental-fiscal button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:40px; padding:0 10px; border:1px solid #cfdde7; border-radius:12px; background:#fff; color:#176ba3; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+.patient-dental-fiscal button:disabled { color:#8aa0b0; background:#f6f9fb; cursor:default; }
+.patient-dental-fiscal svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }

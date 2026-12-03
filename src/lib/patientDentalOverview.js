@@ -32,14 +32,20 @@ export function toggleDentalGroup(selected, teeth) {
 export function dentalTeeth(site) {
   return [...new Set((String(site || '').match(/\b[1-4][1-8]\b/g) || []).map(Number))];
 }
+// Stato del piano nella lista «Denti e cure»: gli stati già esistenti di Piani (nessuno nuovo).
+export const PLAN_PARKED_STATES = ['rifiutato','annullato','archiviato'];
+export const isPlanParked = plan => PLAN_PARKED_STATES.includes(String(plan?.stato || '').toLowerCase());
 export function patientDentalOverview(plans, patientId) {
   const scoped = patientId == null || !String(patientId).trim() ? [] : (Array.isArray(plans) ? plans : []).filter(p => p && String(p.pazienteId ?? p.paziente_id ?? '') === String(patientId));
-  const rows = treatmentsFromPlans(scoped.map(p => ({...p,voci:Array.isArray(p.voci) ? p.voci.filter(v=>v && typeof v === 'object') : []})))
+  const all = treatmentsFromPlans(scoped.map(p => ({...p,voci:Array.isArray(p.voci) ? p.voci.filter(v=>v && typeof v === 'object') : []})))
     .filter(row => row.status !== TREATMENT_STATUS.CANCELLED)
-    .filter(row => row.status === TREATMENT_STATUS.COMPLETED || !['rifiutato','annullato','archiviato'].includes(String(scoped.find(p=>p.id === row.planId)?.stato || '').toLowerCase()))
     .map(row => ({...row,teeth:dentalTeeth(row.site)}));
+  // PIANI-STANDBY (PO 2026-12-03): le voci da fare di un piano messo in standby (non accettato) non
+  // contano tra le «da eseguire» né sui denti, ma restano elencate a parte (parked) per riaprirlo.
+  const isParked = row => row.status !== TREATMENT_STATUS.COMPLETED && isPlanParked(scoped.find(p=>p.id === row.planId));
+  const rows = all.filter(row => !isParked(row)), parked = all.filter(isParked);
   const done = rows.filter(r => r.status === TREATMENT_STATUS.COMPLETED).sort((a,b)=>String(b.dataEsec || '').localeCompare(String(a.dataEsec || '')));
   const pending = rows.filter(r => r.status !== TREATMENT_STATUS.COMPLETED);
   const teeth = Object.fromEntries([...permanent].map(tooth => [tooth,{done:done.filter(r=>r.teeth.includes(tooth)).length,pending:pending.filter(r=>r.teeth.includes(tooth)).length}]));
-  return {done,pending,teeth};
+  return {done,pending,teeth,parked};
 }
