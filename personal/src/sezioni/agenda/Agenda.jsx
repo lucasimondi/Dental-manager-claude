@@ -225,7 +225,7 @@ function useFonteRicerca({ ctx, etichette, coloriTipi, setGiorno, versione }) {
     ...(fonti ? { cercaAltro: fonti.cercaAltro, nuovaNota: fonti.nuovaNota } : {}),
     apriNote: () => ctx.vai('note'), apriPassword: (q) => ctx.vai('password', q || null), apriDocumenti: () => ctx.vai('documenti'),
     acquisisci: () => ctx.apri({ tipo: 'carica', opzioni: {} }),
-    chiediPoliedron: (domanda) => { ctx.setChat((c) => ({ ...c, bozza: domanda })); ctx.vai('poliedron'); },
+    chiediPoliedron: (domanda) => { ctx.setChat((c) => ({ ...c, invia: domanda })); ctx.vai('poliedron'); },
   };
 }
 

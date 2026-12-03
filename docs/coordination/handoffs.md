@@ -5208,3 +5208,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2067/2067 PASS; build PASS; build:personal PASS; visual piani-standby PASS. Pre-existing: visual preventivo-prestazioni fails also on master.
 - Unresolved / risks: «Standby» label here vs «Non accettato» in Piani (same stato) — if the PO wants a distinct «sospeso» state separate from «non accettato», that is a new stato with financial impact → PRODUCT_OWNER_DECISION_REQUIRED. Not verified on a real phone.
 - Next action: PO review on phone; PR on request.
+
+## 2026-12-03 — Claude Code — RICERCA-AI barra della Home come Poliedron AI
+- Task ID: RICERCA-AI. Previous agent: none (new PO request). Branch `ccr-ba424fdc-g7v1gm` from master ff93a37.
+- Objective: Home search bar answers like an AI (Gemini-style) in place; going to the chat keeps the question.
+- Files: `personal/src/sezioni/poliedron/Poliedron.jsx` (`rispostaPoliedron`, `MessaggioAssistente`, `RispostaRicerca`, auto-send `chat.invia`), `personal/src/sezioni/altro/HomeTelefono.jsx`, `personal/src/sezioni/agenda/Agenda.jsx`, `personal/src/personale.css`, tests `tests/ricercaAi.test.mjs`, `tests/visual/personal-ricerca-ai.{mjs,fixture.jsx,html}`, docs.
+- DB changes: none. Script: none.
+- Tests: npm test 2070/2070 PASS; build + build:personal PASS; visual personal-ricerca-ai PASS; personal-home-telefono PASS.
+- Unresolved / risks: AI is asked on Invio, not while typing (each call costs a model request). Not verified on a real phone.
+- Next action: PO review on phone; PR/"Mergia" on request.

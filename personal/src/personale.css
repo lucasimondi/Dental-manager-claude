@@ -278,14 +278,27 @@ html:has(.ppt) body, .pp-app:has(.ppt) { background: #0e3560; }
 .ppt-campanella { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #fff4e0; color: #a35a00; font-weight: 800; }
 .ppt-chiama { width: 44px; height: 44px; flex: none; margin-right: 8px; border-radius: 50%; display: grid; place-items: center; background: #0b6f66; }
 .ppt-chiama svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linejoin: round; }
-.ppt-chiedi { width: 100%; min-height: 46px; margin-top: 14px; border: 1px solid #cfd9e6; border-radius: 12px; background: #fff; color: #0f6cbd; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.ppt-ai-chiedi { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin: 4px 0 8px; padding: 8px 14px; border: 1px solid #cfd9e6; border-radius: 14px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ppt-ai-chiedi > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ppt-ai-chiedi strong { font-size: 15px; color: #0f6cbd; }
+.ppt-ai-chiedi > span:nth-child(2) > span { font-size: 13px; color: #4f5f72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppt-ai-chiedi i { font-style: normal; font-size: 22px; color: #8a97a8; }
+.ppt-ai-stella { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: linear-gradient(135deg, #4f8cff, #8b5cf6 55%, #22c1a6); color: #fff; font-size: 16px; }
+.ppt-ai { margin: 4px 0 10px; padding: 12px 14px; border: 1px solid #cfd9e6; border-radius: 16px; background: #fff; }
+.ppt-ai-testa { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 15px; }
+.ppt-ai-attesa { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: #4f5f72; font-size: 14px; }
+.ppt-ai .ppt-ai-corpo { max-width: none; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.ppt-ai .ppt-ai-corpo .pp-chat-testo { white-space: pre-wrap; font-size: 15px; line-height: 1.45; }
+.ppt-ai-continua { display: block; width: 100%; min-height: 44px; margin-top: 10px; border: 0; border-top: 1px solid #edf1f6; background: none; color: #0f6cbd; font: inherit; font-size: 14px; font-weight: 650; text-align: left; cursor: pointer; }
 
 @media (prefers-color-scheme: dark) {
   .ppt-risultati { background: #0f1622; color: #f2f4f7; }
-  .ppt-gruppo, .ppt-riga, .ppt-chiedi { background: #161b26; border-color: #252c3b; }
+  .ppt-gruppo, .ppt-riga, .ppt-ai-chiedi, .ppt-ai { background: #161b26; border-color: #252c3b; }
+  .ppt-ai-continua { border-color: #252c3b; }
+  .ppt-ai-chiedi > span:nth-child(2) > span, .ppt-ai-attesa { color: #98a2b3; }
   .ppt-riga + .ppt-riga { border-color: #252c3b; }
   .ppt-risultati h2, .ppt-nota, .ppt-riga-apri > span:last-child > span { color: #98a2b3; }
-  .ppt-chiedi { color: #8cc0ff; }
+  .ppt-ai-chiedi strong, .ppt-ai-continua { color: #8cc0ff; }
   .ppt-riga-apri .ppt-presto { color: #ffc46b !important; }
   .ppt-riga-apri .ppt-scaduta { color: #ff9b8f !important; }
 }

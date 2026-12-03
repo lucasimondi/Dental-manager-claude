@@ -14,6 +14,9 @@ import { IconaColore } from '../../IconeColore.jsx';
 import { saluto, dataBreve } from '../../ui.jsx';
 import { PER_TE } from './index.jsx';
 import { ICONE_ALTRO } from '../../../../shared/altro/AltroPage.jsx';
+import { differito } from '../../Differito.jsx';
+// RICERCA-AI: la risposta di Poliedron AI sotto la barra (scaricata solo quando serve).
+const RispostaRicerca = differito(() => import('../poliedron/Poliedron.jsx'), 'RispostaRicerca');
 
 // Aggiunte: [id, nome, icona a colori, come si apre].
 export const AGGIUNTE_TELEFONO = [
@@ -75,6 +78,10 @@ export function HomeTelefono({ ctx }) {
 
   // Ricerca mentre scrivi: rubrica (caricata una volta), sezioni, pratiche e documenti (dopo 250 ms).
   const [q, setQ] = useState('');
+  // RICERCA-AI (PO 2026-12-03): «Invio» nella barra = domanda a Poliedron AI, risposta qui sotto come in Gemini.
+  const [domandaAi, setDomandaAi] = useState('');
+  const chiediAi = () => { const t = q.trim(); if (t) setDomandaAi(t); };
+  const cambiaQ = (v) => { setQ(v); if (v.trim() !== domandaAi) setDomandaAi(''); };
   const rubrica = useRef(null);
   const [trovati, setTrovati] = useState({ contatti: [], promemoria: [], pratiche: [], documenti: [], cerco: false });
   useEffect(() => {
@@ -105,15 +112,18 @@ export function HomeTelefono({ ctx }) {
           <button type="button" className="ppt-tondo ppt-vetro ppt-impostazioni" aria-label="Impostazioni" onClick={() => apri({ tipo: 'impostazioni' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONE_ALTRO.impostazioni} /></svg></button></span>
       </header>}
 
-      <div className="ppt-cerca">
-        <label><Lente /><input type="search" aria-label="Cerca in Personal" placeholder="Cerca app, documenti, contatti…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        {q ? <button type="button" className="ppt-tondo ppt-tondo-chiaro" aria-label="Cancella la ricerca" onClick={() => setQ('')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      <form className="ppt-cerca" role="search" onSubmit={(e) => { e.preventDefault(); chiediAi(); }}>
+        <label><Lente /><input type="search" aria-label="Cerca in Personal" placeholder="Chiedi a Poliedron o cerca…" enterKeyHint="search" value={q} onChange={(e) => cambiaQ(e.target.value)} /></label>
+        {q ? <button type="button" className="ppt-tondo ppt-tondo-chiaro" aria-label="Cancella la ricerca" onClick={() => cambiaQ('')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
           : <button type="button" className="ppt-tondo" aria-label="Aggiungi" onClick={ctx.apriAggiungi}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>}
-      </div>
+      </form>
 
       {q ? (
         <section className="ppt-risultati" aria-label="Risultati della ricerca">
-          <p className="ppt-nota">Cerca insieme in rubrica, promemoria, app, pratiche e documenti</p>
+          {domandaAi
+            ? <RispostaRicerca key={domandaAi} domanda={domandaAi} ctx={ctx} />
+            : q.trim() && <button type="button" className="ppt-ai-chiedi" onClick={chiediAi}><span className="ppt-ai-stella" aria-hidden="true">✦</span><span><strong>Chiedi a Poliedron AI</strong><span>«{q.trim()}»</span></span><i aria-hidden="true">›</i></button>}
+          <p className="ppt-nota">Trovati in rubrica, promemoria, app, pratiche e documenti</p>
           {(trovati.contatti.length > 0 || trovati.promemoria.length > 0) && <><h2>Rubrica e promemoria</h2><div className="ppt-gruppo">
             {trovati.contatti.map((c) => <div key={c.id} className="ppt-riga">
               <button type="button" className="ppt-riga-apri" onClick={() => apri({ tipo: 'rubrica' })}><IconaColore id="rubrica" size={30} /><span><strong>{c.nome}</strong><span>{[nomeCategoria(c), c.note].filter(Boolean).join(' · ')}</span></span></button>
@@ -132,7 +142,6 @@ export function HomeTelefono({ ctx }) {
           </div></>}
           {trovati.cerco && <p className="ppt-nota">Cerco…</p>}
           {nulla && q.trim().length >= 2 && <p className="ppt-nota">Niente con «{q.trim()}».</p>}
-          <button type="button" className="ppt-chiedi" onClick={() => vai('poliedron')}>Chiedi all'Assistente</button>
         </section>
       ) : (<>
         <button type="button" className="ppt-vetro ppt-dafare" onClick={() => vai('dafare')}>
