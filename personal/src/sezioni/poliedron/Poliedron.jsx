@@ -211,6 +211,120 @@ async function agendaPerAI() {
   return agendaPerAssistente({ da, impegni, appuntamenti });
 }
 
+const etichettaFonte = (m) => (m.fonte === 'ai' ? 'Poliedron AI' : m.fonte === 'archivio' ? 'Poliedron · archivio' : m.fonte === 'agenda' ? 'Poliedron · agenda' : m.fonte === 'comandi' ? 'Poliedron · comando' : m.senzaAi ? 'Poliedron · ricerca (senza AI)' : 'Poliedron · ricerca');
+
+// La risposta di Poliedron a una domanda: comandi, giornata, AI o sola ricerca. La usano la chat e la
+// barra di ricerca della Home (RICERCA-AI), così la risposta è la stessa nei due posti.
+// Restituisce il messaggio dell'assistente (o null); `aggiornato` = ha scritto qualcosa (promemoria).
+export async function rispostaPoliedron(q, { allegato = false, modo = 'ai', storia = [], documentoId = null, apri, vai, onAttesa = () => {} }) {
+  const domanda = domandaDa(q, allegato);
+  // Comandi semplici ("ricordami…", "devo pagare…", "apri agenda"): li esegue l'app, senza AI.
+  const comando = !allegato && interpretaComando(q, oggiAgenda());
+  if (comando) {
+    if (comando.tipo === 'aiuto') return { ruolo: 'assistente', fonte: 'comandi', testo: `Anche senza AI eseguo subito comandi come:\n• ${AIUTO_COMANDI.join('\n• ')}\nPer il resto cerco in archivio, pagamenti e pratiche.` };
+    if (comando.tipo === 'chiarisci') return { ruolo: 'assistente', fonte: 'comandi', testo: comando.testo };
+    if (comando.tipo === 'apri') {
+      if (comando.pagina) apri({ tipo: comando.pagina }); else vai(comando.vista);
+      return { ruolo: 'assistente', fonte: 'comandi', testo: `Apro ${comando.nome}.` };
+    }
+    if (comando.tipo === 'promemoria' && !comando.completo) {
+      return { ruolo: 'assistente', fonte: 'comandi', testo: comando.manca.includes('data') ? 'Per quando? Scegli la data e lo aggiungo.' : 'Completa la scheda e lo aggiungo.', proposte: [{ tipo: 'promemoria', ...comando.m }] };
+    }
+    if (comando.tipo === 'promemoria') {
+      onAttesa(comando.m.cosa === 'pagamento' ? 'Aggiungo a Da pagare…' : 'Aggiungo in agenda…');
+      try {
+        const esito = await scriviPromemoria(comando.m);
+        return { ruolo: 'assistente', fonte: 'comandi', aggiornato: true, proposte: [{ tipo: 'promemoria', ...comando.m, fatto: `${esito.messaggio}: ${comando.m.titolo}${comando.m.importo !== '' ? ` (${euro(comando.m.importo)})` : ''}.`, annulla: esito.annulla }] };
+      } catch (e) {
+        return { ruolo: 'assistente', fonte: 'comandi', nota: `Non aggiunto: ${e.message}`, proposte: [{ tipo: 'promemoria', ...comando.m }] };
+      }
+    }
+    return null;
+  }
+  // Domande sulla giornata ("cosa ho domani?"): risponde l'app con l'agenda vera, subito.
+  const richiesta = !allegato && giornataRichiesta(q, oggiAgenda());
+  if (richiesta) {
+    onAttesa('Guardo l\'agenda…');
+    try {
+      return { ruolo: 'assistente', giornata: { ...richiesta, dati: await caricaGiornata(richiesta) }, fonte: 'agenda' };
+    } catch (e) {
+      return { ruolo: 'assistente', fonte: 'agenda', nota: `Agenda non disponibile: ${e.message}` };
+    }
+  }
+  if (modo === 'ai') {
+    onAttesa('Ci penso…');
+    try {
+      const agenda = await agendaPerAI().catch(() => null);
+      const r = await chiediPoliedronCompleto({ token: await tokenSessione(), domanda, documentoId, storia, agenda });
+      return { ruolo: 'assistente', testo: r.risposta, proposte: r.proposte, fonte: 'ai' };
+    } catch (e) {
+      // AI esterna non raggiungibile: risponde la ricerca dell'app, senza messaggi d'errore ripetuti.
+      return q
+        ? { ruolo: 'assistente', risposta: await rispondi(archivioDb, q).catch(() => null), fonte: 'core', senzaAi: true }
+        : { ruolo: 'assistente', fonte: 'core', nota: e.message };
+    }
+  }
+  if (!q) return null;
+  onAttesa('Cerco…');
+  return { ruolo: 'assistente', risposta: await rispondi(archivioDb, q).catch(() => null), fonte: 'core' };
+}
+
+// Un messaggio dell'assistente: testo con i documenti citati, risultati, giornata, proposte da confermare.
+export function MessaggioAssistente({ m, ctx, onEsito }) {
+  const { apri } = ctx;
+  return (
+    <>
+      {m.nota && <p className="pp-riga-meta">{m.nota}</p>}
+      {m.archiviato && <p className="pp-chat-testo">{m.duplicato ? 'Era già in archivio: ' : 'Archiviato: '}
+        <button className="pp-chat-link" onClick={() => apri({ tipo: 'documento', id: m.archiviato.id })}><IconaFile size={14} />{m.archiviato.titolo}</button></p>}
+      {m.testo && <div className="pp-chat-testo">{partiRisposta(m.testo).map((p, j) => (p.doc
+        ? <button key={j} className="pp-chat-link" onClick={() => apri({ tipo: 'documento', id: p.doc })}><IconaFile size={14} />{p.titolo}</button>
+        : <span key={j}>{p.testo}</span>))}</div>}
+      {m.risposta && <Risultato risposta={m.risposta} ctx={ctx} />}
+      {m.giornata && <Giornata giornata={m.giornata} ctx={ctx} />}
+      {(m.proposte || []).map((p, j) => {
+        const fatto = (esito, annulla = null) => onEsito(j, esito, annulla);
+        return p.tipo === 'promemoria'
+          ? <PropostaPromemoria key={j} proposta={p} ctx={ctx} onFatto={fatto} />
+          : <Proposta key={j} proposta={p} ctx={ctx} onFatto={fatto} />;
+      })}
+      {m.fonte === 'core' && (!m.risposta || m.risposta.tipo === 'vuoto') && !m.nota && <p>Nessun risultato. Prova un comando: «{AIUTO_COMANDI[0]}», oppure scrivi «aiuto».</p>}
+      <span className="pp-chat-fonte">{etichettaFonte(m)}</span>
+    </>
+  );
+}
+
+// Risposta di Poliedron AI dentro la barra di ricerca della Home (RICERCA-AI, PO 2026-12-03): come in
+// Gemini, scrivi e invii nella barra e la risposta compare lì sotto, senza cambiare pagina. «Continua
+// nella chat» porta domanda e risposta nella chat di Poliedron, dove si prosegue.
+export function RispostaRicerca({ domanda, ctx }) {
+  const { apri, vai, aggiorna, setChat } = ctx;
+  const [stato, setStato] = useState({ attesa: 'Ci penso…', m: null });
+  useEffect(() => {
+    let vivo = true;
+    setStato({ attesa: 'Ci penso…', m: null });
+    rispostaPoliedron(domanda, { modo: 'ai', apri, vai, onAttesa: (a) => vivo && setStato((s) => ({ ...s, attesa: a })) })
+      .then((m) => { if (!vivo) return; if (m?.aggiornato) aggiorna(); setStato({ attesa: null, m }); })
+      .catch((e) => vivo && setStato({ attesa: null, m: { ruolo: 'assistente', fonte: 'core', nota: e.message } }));
+    return () => { vivo = false; };
+  }, [domanda]);
+  const { attesa, m } = stato;
+  const continua = () => {
+    const utente = { ruolo: 'utente', testo: domanda, allegato: null };
+    setChat((c) => (m ? { ...c, modo: 'ai', messaggi: [...c.messaggi, utente, m] } : { ...c, modo: 'ai', invia: domanda }));
+    vai('poliedron');
+  };
+  return (
+    <div className="ppt-ai" aria-live="polite" aria-label="Risposta di Poliedron AI">
+      <div className="ppt-ai-testa"><span className="ppt-ai-stella" aria-hidden="true">✦</span><strong>Poliedron AI</strong></div>
+      {attesa
+        ? <p className="ppt-ai-attesa"><span className="pp-rotella" /> {attesa}</p>
+        : m && <div className="pp-messaggio-chat assistente ppt-ai-corpo"><MessaggioAssistente m={m} ctx={ctx} onEsito={(j, esito, annulla) => setStato((s) => ({ ...s, m: { ...s.m, proposte: s.m.proposte.map((y, h) => (h === j ? { ...y, fatto: esito, annulla } : y)) } }))} /></div>}
+      <button type="button" className="ppt-ai-continua" onClick={continua}>Continua nella chat ›</button>
+    </div>
+  );
+}
+
 // Poliedron come scheda a pagina intera (PO 2026-10-17): la conversazione resta passando da una
 // scheda all'altra; la graffetta allega una foto, un PDF o un file, che viene archiviato e letto.
 export function VistaPoliedron({ ctx }) {
@@ -258,67 +372,21 @@ export function VistaPoliedron({ ctx }) {
         return;
       }
     }
-    const domanda = domandaDa(q, Boolean(allegato));
-    let nuovo = null;
-    // Comandi semplici ("ricordami…", "devo pagare…", "apri agenda"): li esegue l'app, senza AI.
-    const comando = !allegato && interpretaComando(q, oggiAgenda());
-    if (comando) {
-      if (comando.tipo === 'aiuto') {
-        aggiungi({ ruolo: 'assistente', fonte: 'comandi', testo: `Anche senza AI eseguo subito comandi come:\n• ${AIUTO_COMANDI.join('\n• ')}\nPer il resto cerco in archivio, pagamenti e pratiche.` });
-      } else if (comando.tipo === 'chiarisci') {
-        aggiungi({ ruolo: 'assistente', fonte: 'comandi', testo: comando.testo });
-      } else if (comando.tipo === 'apri') {
-        aggiungi({ ruolo: 'assistente', fonte: 'comandi', testo: `Apro ${comando.nome}.` });
-        if (comando.pagina) apri({ tipo: comando.pagina }); else vai(comando.vista);
-      } else if (comando.tipo === 'promemoria' && !comando.completo) {
-        aggiungi({ ruolo: 'assistente', fonte: 'comandi', testo: comando.manca.includes('data') ? 'Per quando? Scegli la data e lo aggiungo.' : 'Completa la scheda e lo aggiungo.', proposte: [{ tipo: 'promemoria', ...comando.m }] });
-      } else if (comando.tipo === 'promemoria') {
-        setAttesa(comando.m.cosa === 'pagamento' ? 'Aggiungo a Da pagare…' : 'Aggiungo in agenda…');
-        try {
-          const esito = await scriviPromemoria(comando.m);
-          aggiorna();
-          aggiungi({ ruolo: 'assistente', fonte: 'comandi', proposte: [{ tipo: 'promemoria', ...comando.m, fatto: `${esito.messaggio}: ${comando.m.titolo}${comando.m.importo !== '' ? ` (${euro(comando.m.importo)})` : ''}.`, annulla: esito.annulla }] });
-        } catch (e) {
-          aggiungi({ ruolo: 'assistente', fonte: 'comandi', nota: `Non aggiunto: ${e.message}`, proposte: [{ tipo: 'promemoria', ...comando.m }] });
-        }
-        setAttesa(null);
-      }
-      return;
-    }
-    // Domande sulla giornata ("cosa ho domani?"): risponde l'app con l'agenda vera, subito.
-    const richiesta = !allegato && giornataRichiesta(q, oggiAgenda());
-    if (richiesta) {
-      setAttesa('Guardo l\'agenda…');
-      try {
-        aggiungi({ ruolo: 'assistente', giornata: { ...richiesta, dati: await caricaGiornata(richiesta) }, fonte: 'agenda' });
-      } catch (e) {
-        aggiungi({ ruolo: 'assistente', fonte: 'agenda', nota: `Agenda non disponibile: ${e.message}` });
-      }
-      setAttesa(null);
-      return;
-    }
-    if (modo === 'ai') {
-      setAttesa('Ci penso…');
-      try {
-        const agenda = await agendaPerAI().catch(() => null);
-        const r = await chiediPoliedronCompleto({ token: await tokenSessione(), domanda, documentoId, storia, agenda });
-        nuovo = { ruolo: 'assistente', testo: r.risposta, proposte: r.proposte, fonte: 'ai' };
-      } catch (e) {
-        // AI esterna non raggiungibile: risponde la ricerca dell'app, senza messaggi d'errore ripetuti.
-        nuovo = q
-          ? { ruolo: 'assistente', risposta: await rispondi(archivioDb, q).catch(() => null), fonte: 'core', senzaAi: true }
-          : { ruolo: 'assistente', fonte: 'core', nota: e.message };
-      }
-    } else if (q) {
-      setAttesa('Cerco…');
-      nuovo = { ruolo: 'assistente', risposta: await rispondi(archivioDb, q).catch(() => null), fonte: 'core' };
-    }
+    const nuovo = await rispostaPoliedron(q, { allegato: Boolean(allegato), modo, storia, documentoId, apri, vai, onAttesa: setAttesa });
+    if (nuovo?.aggiornato) aggiorna();
     if (nuovo) aggiungi(nuovo);
     setAttesa(null);
   };
+  // Domanda arrivata dalla barra di ricerca (Home, agenda): parte subito, la domanda resta scritta in chat.
+  const daInviare = useRef(chat.invia || '');
+  useEffect(() => {
+    if (!daInviare.current) return;
+    const q = daInviare.current; daInviare.current = '';
+    setChat((c) => ({ ...c, invia: '' }));
+    invia(q);
+  }, []);
 
   const scegliFile = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setFile(f); };
-  const etichettaFonte = (m) => (m.fonte === 'ai' ? 'Poliedron AI' : m.fonte === 'archivio' ? 'Poliedron · archivio' : m.fonte === 'agenda' ? 'Poliedron · agenda' : m.fonte === 'comandi' ? 'Poliedron · comando' : m.senzaAi ? 'Poliedron · ricerca (senza AI)' : 'Poliedron · ricerca');
 
   return (
     <div className="pp-chat">
@@ -341,24 +409,7 @@ export function VistaPoliedron({ ctx }) {
                 {m.testo}
               </>
             ) : (
-              <>
-                {m.nota && <p className="pp-riga-meta">{m.nota}</p>}
-                {m.archiviato && <p className="pp-chat-testo">{m.duplicato ? 'Era già in archivio: ' : 'Archiviato: '}
-                  <button className="pp-chat-link" onClick={() => apri({ tipo: 'documento', id: m.archiviato.id })}><IconaFile size={14} />{m.archiviato.titolo}</button></p>}
-                {m.testo && <div className="pp-chat-testo">{partiRisposta(m.testo).map((p, j) => (p.doc
-                  ? <button key={j} className="pp-chat-link" onClick={() => apri({ tipo: 'documento', id: p.doc })}><IconaFile size={14} />{p.titolo}</button>
-                  : <span key={j}>{p.testo}</span>))}</div>}
-                {m.risposta && <Risultato risposta={m.risposta} ctx={ctx} />}
-                {m.giornata && <Giornata giornata={m.giornata} ctx={ctx} />}
-                {(m.proposte || []).map((p, j) => {
-                  const fatto = (esito, annulla = null) => setChat((c) => ({ ...c, messaggi: c.messaggi.map((x, k) => (k === i ? { ...x, proposte: x.proposte.map((y, h) => (h === j ? { ...y, fatto: esito, annulla } : y)) } : x)) }));
-                  return p.tipo === 'promemoria'
-                    ? <PropostaPromemoria key={j} proposta={p} ctx={ctx} onFatto={fatto} />
-                    : <Proposta key={j} proposta={p} ctx={ctx} onFatto={fatto} />;
-                })}
-                {m.fonte === 'core' && (!m.risposta || m.risposta.tipo === 'vuoto') && !m.nota && <p>Nessun risultato. Prova un comando: «{AIUTO_COMANDI[0]}», oppure scrivi «aiuto».</p>}
-                <span className="pp-chat-fonte">{etichettaFonte(m)}</span>
-              </>
+              <MessaggioAssistente m={m} ctx={ctx} onEsito={(j, esito, annulla) => setChat((c) => ({ ...c, messaggi: c.messaggi.map((x, k) => (k === i ? { ...x, proposte: x.proposte.map((y, h) => (h === j ? { ...y, fatto: esito, annulla } : y)) } : x)) }))} />
             )}
           </div>
         ))}

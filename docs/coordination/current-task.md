@@ -1,3 +1,17 @@
+# Current task — RICERCA-AI barra della Home come Poliedron AI (2026-12-03)
+- OWNER Claude Code; branch `ccr-ba424fdc-g7v1gm` (from master ff93a37 = PR #371 merged).
+- REQUEST PO 2026-12-03 (verbatim, with two phone screenshots: Home and an empty Poliedron chat): "La barra di ricerca deve già essere quella di poliedron , quindi non mi deve portare ad altra pagina con chiedi assistente o meglio se mi porta lì deve già essere scritta la cosa che cercavo perché ora come vedi dalla foto allegata non c'è traccia di cosa abbia chiesto , inoltre deve funzionare esattamente come ai, quindi come quando cerco con gemini , trova il modo di fare questo ,".
+- CAUSE: «Chiedi all'Assistente» under the Home results only did `vai('poliedron')` without the text; the agenda bar passed it as a draft (`bozza`) not sent.
+- DONE (Personal, phone Home):
+  - Bar placeholder «Chiedi a Poliedron o cerca…»; while typing the local results stay (rubrica, app, pratiche, documenti) with on top «✦ Chiedi a Poliedron AI «…»».
+  - Invio (or that row) asks Poliedron AI and the answer appears under the bar, Home stays (`RispostaRicerca`): same answer as the chat (one function `rispostaPoliedron`: comandi, giornata, AI with agenda, fallback search), cited documents clickable, proposals confirmable.
+  - «Continua nella chat ›» opens the chat with question and answer already there (no second AI call); if the answer is still coming, the question is sent at once in the chat (`chat.invia`).
+  - Agenda bar «Chiedi a Poliedron «…»» now also sends at once (`invia` instead of `bozza`).
+  - No AI call while typing: only on Invio/tap (cost).
+- DB: none. SCRIPT: none (same `chiedi` action). DEPLOY: Vercel.
+- VALIDATION: npm test 2070/2070 (new `tests/ricercaAi.test.mjs`); build and build:personal PASS; new visual `tests/visual/personal-ricerca-ai.mjs` PASS (Pixel 7 light/dark); `personal-home-telefono` PASS.
+- NOT VERIFIED: real phone with the real AI. ROLLBACK: revert the PR.
+
 # Current task — PIANI-STANDBY e FATTURA-RIMBORSO da prestazioni (2026-12-03)
 - OWNER Claude Code; branch `ccr-d81ab1e2-4wdbap` (from master b72b352 = PR #369 merged).
 - REQUEST PO 2026-12-03 (verbatim, with a phone screenshot of «Denti e cure»): "Voglio il tastino per aggiungere prestazioni direttamente ai preventivi , inoltre se ci sono più preventivi (piani cura) , quello che non deve essere eseguito ma non cancellato deve potersi chiudere con un tastino come se fosse a scomparsa , magari con etichetta standby o annullato , e quello che invece é da fare che abbia etichetta che sia accettato , inoltre quando seleziono una o più prestazioni o tutto il orev, oltre che genera oreventvo deve essere anche genera rimborso o fattura ,".
