@@ -22,7 +22,7 @@ const saveNumeroProgressivo = (tipo, num, anno) => {
   localStorage.setItem(key, JSON.stringify({ num, anno }));
 };
 
-export default function DocFiscale({ paz, plans, si, onClose }) {
+export default function DocFiscale({ paz, plans, si, onClose, iniziale = null }) {
   const isDentistico = !si?.vertical || si.vertical === 'dentistico';
   const STUDIO = {
     nome: si?.nome || 'Studio',
@@ -47,17 +47,20 @@ export default function DocFiscale({ paz, plans, si, onClose }) {
     : STUDIO.regime_fiscale === 'forfettario'
       ? "Operazione effettuata ai sensi dell'art. 1, commi 54-89, Legge n. 190/2014 — regime forfettario, non soggetta a IVA"
       : "Operazione esente IVA ai sensi dell'art. 10, n. 18 del DPR 633/72";
-  const [tipo, setTipo] = useState('fattura');
+  // FATTURA-RIMBORSO-DA-PRESTAZIONI (PO 2026-12-03): aperto da «Denti e cure» con tipo e voci spuntate.
+  const [tipo, setTipo] = useState(iniziale?.tipo === 'rimborso' ? 'rimborso' : 'fattura');
   const [step, setStep] = useState(1); // 1=tipo+voci, 2=anteprima
   const [generated, setGenerated] = useState(false);
 
-  const initNum = getNumeroProgressivo('fattura');
+  const initNum = getNumeroProgressivo(tipo);
   const [numero, setNumero] = useState(String(initNum.num).padStart(3, '0'));
   const [data, setData] = useState(today());
   const [voci, setVoci, clearVociDraft] = useFormPersistente(`doc_fiscale_voci_${paz?.id || 'x'}`, [], { durata: DURATA_BOZZE_MS });
   // Chiusura volontaria: la bozza non si ripresenta (un ricaricamento dell'app non passa di qui).
   const chiudi = () => { clearVociDraft(); onClose?.(); };
   const [nuovaVoce, setNuovaVoce] = useState({ desc: '', importo: '' });
+  // Le voci spuntate sostituiscono una bozza vecchia (una volta sola, all'apertura).
+  useEffect(() => { if (Array.isArray(iniziale?.voci) && iniziale.voci.length) setVoci(iniziale.voci); }, []);
   const [selectedPiani, setSelectedPiani] = useState([]);
   const [iban, setIban] = useState(STUDIO.iban);
   const [tabView, setTabView] = useState('nuovo'); // 'nuovo' | 'archivio'

@@ -53,5 +53,6 @@ test('«Denti e cure» shows every prestazione with Tutte / Da eseguire / Esegui
   const overview = read('../src/components/PatientDentalOverview.jsx');
   assert.match(overview, /useState\('all'\)/);
   assert.doesNotMatch(overview, /slice\(0,\s*3\)|Mostra tutte/);
-  assert.match(overview, /\['all','Tutte',tutte\.length\],\['pending','Da eseguire',model\.pending\.length\],\['done','Eseguite',model\.done\.length\]/);
+  // PIANI-STANDBY (PO 2026-12-03): «Tutte» counts the active and executed ones, not the to-do of a plan in standby.
+  assert.match(overview, /\['all','Tutte',model\.pending\.length \+ model\.done\.length\],\['pending','Da eseguire',model\.pending\.length\],\['done','Eseguite',model\.done\.length\]/);
 });

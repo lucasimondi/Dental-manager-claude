@@ -30,13 +30,15 @@ test('each prestazione is ticked on its own; «Tutte» ticks the rows in view; w
   const overview = read('../src/components/PatientDentalOverview.jsx');
   assert.match(overview, /className="patient-dental-pick" checked=\{on\} onChange=\{\(\)=>togglePick\(row\.key\)\}/);
   assert.match(overview, /const togglePick = key => setPicked\(p => p\.includes\(key\) \? p\.filter\(k => k !== key\) : \[\.\.\.p, key\]\);/);
-  assert.match(overview, /const toggleAll = \(\) => setPicked\(p => allOn \? p\.filter\(k => !rows\.some\(r => r\.key === k\)\) : \[\.\.\.new Set\(\[\.\.\.p, \.\.\.rows\.map\(r => r\.key\)\]\)\]\);/);
+  // PIANI-STANDBY (PO 2026-12-03): «Tutte» ticks the rows in view, not those of a closed plan.
+  assert.match(overview, /const toggleAll = \(\) => setPicked\(p => allOn \? p\.filter\(k => !inVista\.some\(r => r\.key === k\)\) : \[\.\.\.new Set\(\[\.\.\.p, \.\.\.inVista\.map\(r => r\.key\)\]\)\]\);/);
   assert.ok(overview.indexOf('patient-dental-quotebar') < overview.indexOf('<ul>{groups'), 'the quote bar is rendered above the list');
   assert.match(overview, /className="patient-dental-price">\{fmt\(row\.price\)\}/);
-  // PO 2026-11-13: quotes may mix plans (no block); the list is split per plan only when there are several.
+  // PO 2026-11-13: quotes may mix plans (no block). PIANI-STANDBY (PO 2026-12-03): every plan has its
+  // own header (state, «+ Prestazione», open/close), also when there is only one.
   assert.doesNotMatch(overview, /pickedPlans\.length !== 1/);
   assert.match(overview, /disabled=\{!pickedRows\.length\} onClick=\{creaPreventivo\}/);
-  assert.match(overview, /new Set\(rows\.map\(r => String\(r\.planId\)\)\)\.size > 1/);
+  assert.match(overview, /rows: rows\.filter\(r => String\(r\.planId\) === String\(p\.id\)\)/);
   assert.match(overview, /aria-label=\{`Spunta tutto il piano \$\{g\.title\}`\}/);
   assert.match(overview, /sourceRefs: voci\.map\(r => \(\{ planId: r\.planId, index: r\.itemIndex \}\)\)/);
   assert.match(overview, /setPicked\(\[\]\); \/\/ gli indici/);

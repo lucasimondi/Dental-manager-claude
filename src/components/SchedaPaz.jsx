@@ -61,6 +61,10 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
   });
   // Salvato nel punto in cui si apre o si chiude (questo file non usa effetti post-mount).
   const setDocumentFlow = (flusso) => { setDocumentFlowStato(flusso); if (paz?.id != null) segnaDocumentoAperto('scheda', paz.id, flusso); };
+  // FATTURA-RIMBORSO-DA-PRESTAZIONI (PO 2026-12-03): da «Denti e cure» le prestazioni spuntate aprono
+  // Fattura / rimborso già compilato; chiudendo si torna a Denti e cure.
+  const [fiscaleIniziale, setFiscaleIniziale] = useState(null);
+  const apriFiscaleDaPrestazioni = (iniziale) => { setFiscaleIniziale(iniziale); setDocumentFlow('fiscale'); };
   // POL-UI-020: Product Owner — la croce in header segnala lo stato
   // dell'anamnesi: bianca se mai compilata, verde se compilata senza
   // condizioni a rischio riferite, rossa lampeggiante se ci sono
@@ -308,7 +312,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
         ])}
       </nav>
 
-      {isDentistico && tab === 'info' ? <PatientDentalOverview patientId={paz.id} plans={patPlans} payments={payments} onAddTreatment={onAddTreatment} onCreateQuote={onCreateQuote} setPlans={setPlans} onOpenQuotes={() => apriSezione('preventivi')} /> : <PatientEntryActions onTreatment={onAddTreatment} onQuote={onCreateQuote} />}
+      {isDentistico && tab === 'info' ? <PatientDentalOverview patientId={paz.id} plans={patPlans} payments={payments} onAddTreatment={onAddTreatment} onCreateQuote={onCreateQuote} onCreateFiscal={apriFiscaleDaPrestazioni} setPlans={setPlans} onOpenQuotes={() => apriSezione('preventivi')} /> : <PatientEntryActions onTreatment={onAddTreatment} onQuote={onCreateQuote} />}
 
       {onNuovoAppuntamento && <button type="button" className="patient-clean-appointment" onClick={() => onNuovoAppuntamento(paz.id)}>Fissa prossimo nell’agenda</button>}
 
@@ -449,7 +453,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
               <Btn ch="Nuova ricetta" v="pri" sz="sm" onClick={() => setDocumentFlow('ricetta')} />
               <Btn ch="Documento medico" v="sec" sz="sm" onClick={() => setDocumentFlow('medico')} />
-              <Btn ch="Fattura / rimborso" v="sec" sz="sm" onClick={() => setDocumentFlow('fiscale')} />
+              <Btn ch="Fattura / rimborso" v="sec" sz="sm" onClick={() => { setFiscaleIniziale(null); setDocumentFlow('fiscale'); }} />
               <Btn ch="Nuovo consenso" v="sec" sz="sm" onClick={() => setDocumentFlow('consenso')} />
             </div>
             <Suspense fallback={<div role="status" style={{ padding: 20, textAlign: 'center', color: C.txm }}>Caricamento documenti…</div>}>
@@ -531,7 +535,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
       )}
       {documentFlow === 'fiscale' && (
         <Suspense fallback={<div role="status" style={{ position: 'fixed', inset: 0, zIndex: 700, background: C.bg, padding: 24 }}>Caricamento documento fiscale…</div>}>
-          <DocFiscale paz={paz} plans={plans} si={si} onClose={() => { setDocumentsReloadToken((value) => value + 1); setDocumentFlow(null); setTab('doc'); }} />
+          <DocFiscale paz={paz} plans={plans} si={si} iniziale={fiscaleIniziale} onClose={() => { const daPrestazioni = !!fiscaleIniziale; setFiscaleIniziale(null); setDocumentsReloadToken((value) => value + 1); setDocumentFlow(null); setTab(daPrestazioni ? 'info' : 'doc'); }} />
         </Suspense>
       )}
       {documentFlow === 'consenso' && (
