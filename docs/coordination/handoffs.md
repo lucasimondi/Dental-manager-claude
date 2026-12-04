@@ -5226,3 +5226,10 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2071/2071; both builds PASS; connector SQL/RLS suite PASS locally on PG16.
 - RISKS: none for existing ChatGPT clients (same constraint name, superset). Claude callback URIs from Anthropic connector docs; confirm against the value shown in Claude if the link fails.
 - NEXT ACTION: PO review + Mergia; then runbook «Claude» steps 1-5: apply migration, create OAuth app «Poliedra Claude» in Supabase dashboard, insert its UUID as provider claude, add the custom connector in Claude, synthetic smoke test.
+
+## 2026-12-04 — Claude Code — CONNETTORE-CLAUDE release (partial)
+- TASK CONNETTORE-CLAUDE; OWNER Claude Code; BRANCH `ccr-e94dd8d9-hfb9fm` (master 29a262a merged in for this coordination update).
+- DONE: PR #373 merged with PO authorization (squash 29a262a, checks green). Migration applied on DentalManager (idklxdqebfceplrualgh), recorded as 20261204001641 `connector_claude`; CHECK now chatgpt/gemini/claude; chatgpt client still enabled. Protected-resource metadata responds 200 with the right resource and issuer.
+- NOT DONE: Supabase OAuth app «Poliedra Claude» (dashboard step), registry insert (needs its client ID), Claude custom connector + Connetti, POST /api/mcp 401 check. Reason: this cloud session had no Claude in Chrome, no attached computer, and its proxy blocks poliedrasoft.it. CLIENT ID: none yet.
+- DATA: no patient data read or written; no service-role key; no secret seen.
+- NEXT ACTION: PO (or a session with Claude in Chrome) creates «Poliedra Claude» (public, no secret, redirects https://claude.ai/api/mcp/auth_callback and https://claude.com/api/mcp/auth_callback); then verify in auth.oauth_clients (public, token auth none, two redirects) and insert `('<client id>','claude','https://www.poliedrasoft.it/api/mcp',true)` into public.poliedra_connector_clients; check POST /api/mcp without token = 401; add the connector in Claude (runbook «Claude» step 4) and let the PO log in and consent.

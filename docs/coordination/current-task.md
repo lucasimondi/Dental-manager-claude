@@ -3,7 +3,10 @@
 - REQUEST PO 2026-12-04 (verbatim): "Ok, abilita Claude come client del connettore" (after asking how to use Claude/Gemini without paying API; answer: the user's own Claude plan runs the model, Poliedra only supplies data via MCP).
 - PRODUCTION STATE (read-only metadata, no patient data): connector tables live (migration 20261024140257 applied but not recorded), one enabled client `chatgpt` on `https://www.poliedrasoft.it/api/mcp`, Supabase OAuth client «Poliedra ChatGPT» public/PKCE/token auth none.
 - DONE: migration `20261204120000_connector_claude.sql` (provider CHECK + `claude`, nothing else); `server/connectorMcp.js` accepts origins https://claude.ai and https://claude.com; /connector/setup text names Claude and where to put the client ID; runbook «Claude» section with exact release steps; architecture note.
-- DB: new migration NOT applied (apply_migration refused by this session's permissions). No OAuth client created, no registry row inserted.
+- MERGED 2026-12-04: PR #373 (squash 29a262a), all checks green (verify ×3, Vercel, Netlify).
+- DB: migration APPLIED 2026-12-04 with apply_migration (recorded as version 20261204001641 `connector_claude`; file name keeps 20261204120000). Verified: CHECK = chatgpt, gemini, claude; the `chatgpt` client is still enabled on `https://www.poliedrasoft.it/api/mcp`.
+- NOT DONE (session had no Claude in Chrome and no attached computer): OAuth app «Poliedra Claude» NOT created in the Supabase dashboard → no client ID → no registry row inserted; custom connector NOT added in Claude. No SQL write to `auth.oauth_clients` (dashboard only).
+- SMOKE: `/.well-known/oauth-protected-resource/api/mcp` → 200, resource `https://www.poliedrasoft.it/api/mcp`, authorization server `https://idklxdqebfceplrualgh.supabase.co/auth/v1` (read via Vercel fetch; the session proxy blocks poliedrasoft.it). POST /api/mcp without token → 401 NOT VERIFIED (no POST channel).
 - VALIDATION: npm test 2071/2071 (new origin test incl. lookalike origins refused); build and build:personal PASS; fixture + both migrations + `supabase/tests/assistant_connectors.sql` (new claude row + unknown provider rejected) PASS on local PostgreSQL 16 (CI uses 17).
 - NOT VERIFIED: real Claude OAuth link and tool calls. ROLLBACK: revert PR; in DB disable/delete claude rows, restore two-value CHECK, delete the OAuth app.
 
