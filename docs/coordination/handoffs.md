@@ -5226,3 +5226,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2071/2071; both builds PASS; connector SQL/RLS suite PASS locally on PG16.
 - RISKS: none for existing ChatGPT clients (same constraint name, superset). Claude callback URIs from Anthropic connector docs; confirm against the value shown in Claude if the link fails.
 - NEXT ACTION: PO review + Mergia; then runbook «Claude» steps 1-5: apply migration, create OAuth app «Poliedra Claude» in Supabase dashboard, insert its UUID as provider claude, add the custom connector in Claude, synthetic smoke test.
+
+## 2026-12-04 — Claude Code — PASSWORD-DIMENTICATA
+- TASK PASSWORD-DIMENTICATA; OWNER Claude Code; previous task CONNETTORE-CLAUDE (merged #373); BRANCH `ccr-f17bba77-84fjxk` from 29a262a.
+- OBJECTIVE: self-service password reset from the studio login (PO needed it for Isa Bergese).
+- FILES: src/components/LoginScreen.jsx, src/components/NuovaPasswordScreen.jsx (new), src/App.jsx, src/lib/supabase.js, tests/passwordDimenticata.test.mjs, coordination.
+- DATABASE: none. No RLS/tenancy change; Supabase Auth standard recovery.
+- TESTS: npm test 2074/2074 PASS; build PASS; Playwright check of the request screen PASS (mocked).
+- RISKS: Redirect URL allowlist in Supabase Auth must include https://www.poliedrasoft.it; default mailer rate limit. Not tested with a real email.
+- NEXT ACTION: PO review + Mergia; then try «Password dimenticata?» with Isa's email on www.poliedrasoft.it.
