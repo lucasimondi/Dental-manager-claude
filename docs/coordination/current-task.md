@@ -1,3 +1,13 @@
+# Current task — FIX-RICETTA-ANTEPRIMA-INVIO (2026-12-04)
+- OWNER Claude Code; branch `ccr-5447ca8e-ourrj5` (from master 605d4a7 = PR #374 merged).
+- REQUEST PO 2026-12-04 (verbatim): "Non funziona più la generazione ricetta e PDF ed invia documenti controlla e sistema veloce".
+- EVIDENCE: Supabase logs 2026-12-04 17:59/18:02 UTC → `documenti_medici` POST 201: the PDF was generated and archived. Reproduced (Pixel 7, Playwright): after «Genera PDF» the «Apri anteprima» tap showed nothing.
+- CAUSE: `PdfViewerModal` default zIndex 2000 (portal on body) while the DocMedico editor is fixed at 9999 → the preview opened UNDER the editor. Also «Invia documento → paziente» (and Poliedron's send) awaited the clipboard copy before `navigator.share`, which on phones can lose the tap and the share sheet does not open.
+- FIX: PdfViewerModal default zIndex 12500 (callers with explicit zIndex unchanged); clipboard copy and share start together (share called immediately on tap) in `PannelloInvioDocumento` and `Poliedron.sendPreparedDocument`.
+- DB: none. DEPLOY: Vercel.
+- VALIDATION: npm test 2074/2074; build PASS; ad-hoc Playwright on `tests/visual/poliedron-ricetta.html` (Pixel 7): Genera PDF → panel, Invia documento → Altro contatto shares `Mario Rossi.pdf` application/pdf (share mocked), Apri anteprima → preview visible on top.
+- NOT VERIFIED: real phone share sheet. ROLLBACK: revert the PR.
+
 # Current task — PASSWORD-DIMENTICATA tasto nel login dello studio (2026-12-04)
 - OWNER Claude Code; branch `ccr-f17bba77-84fjxk` (from master 29a262a = PR #373 merged).
 - REQUEST PO 2026-12-04 (verbatim): "Dammi link per accedere a studio per Isa bergese" → answer https://www.poliedrasoft.it (Isa already admin/attivo, last login 2026-07-07; login only email+password, no reset) → "Aggiungi tasto".

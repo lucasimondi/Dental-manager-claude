@@ -26,16 +26,19 @@ export default function PannelloInvioDocumento({ pronto, paziente, archiviato, o
   const [stato, setStato] = useState('');
   const [anteprimaAperta, setAnteprimaAperta] = useState(false);
 
+  // navigator.share va chiamato subito al tocco: se prima si aspetta altro
+  // (es. la copia del numero) il telefono può rifiutare di aprire il menu.
   const condividi = async (messaggioSuccesso) => {
     setMenuAperto(false);
     setStato('Apertura condivisione…');
     const ok = await condividiPdf(pronto.dataUrl, pronto.filename);
-    setStato(ok ? messaggioSuccesso || '' : 'Condivisione non disponibile su questo dispositivo — usa Scarica qui sotto.');
+    const msg = typeof messaggioSuccesso === 'function' ? await messaggioSuccesso() : messaggioSuccesso;
+    setStato(ok ? msg || '' : 'Condivisione non disponibile su questo dispositivo — usa Scarica qui sotto.');
   };
 
-  const inviaPaziente = async () => {
-    const copiato = await copiaNumero(paziente.telefono);
-    await condividi(copiato
+  const inviaPaziente = () => {
+    const copia = copiaNumero(paziente.telefono);
+    return condividi(async () => (await copia)
       ? `Numero di ${paziente.nome} copiato (${paziente.telefono}) — scegli WhatsApp e incollalo nella ricerca contatti.`
       : `Cerca ${paziente.nome} ${paziente.cognome} (${paziente.telefono}) tra i contatti WhatsApp.`);
   };
