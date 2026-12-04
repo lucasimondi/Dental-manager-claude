@@ -24,7 +24,7 @@ jobs:
       - run: npm ci
       - run: node --test tests/connectorMcp.test.mjs tests/agenteImpianti.test.mjs
       - name: Verify connector migration and two-tenant RLS
-        run: psql postgresql://postgres@localhost:5432/connector_test -v ON_ERROR_STOP=1 -f supabase/tests/assistant_connectors_fixture.sql -f supabase/migrations/20261024140257_assistant_connectors.sql -f supabase/tests/assistant_connectors.sql
+        run: psql postgresql://postgres@localhost:5432/connector_test -v ON_ERROR_STOP=1 -f supabase/tests/assistant_connectors_fixture.sql -f supabase/migrations/20261024140257_assistant_connectors.sql -f supabase/migrations/20261204120000_connector_claude.sql -f supabase/tests/assistant_connectors.sql
       - name: Use HTTPS Ubuntu mirror for browser dependencies
         run: |
           if [ -f /etc/apt/apt-mirrors.txt ]; then sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt; fi

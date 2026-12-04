@@ -77,7 +77,7 @@ export default function ConnectorAccess({ client = supabase }) {
   const expired = details?.expires_at && Date.parse(details.expires_at) <= Date.now();
   return <main className="connector-page"><div className="connector-card">
     <div className="connector-brand">POLIEDRA · ASSISTENTI</div>
-    <h1>{mode === 'consent' ? 'Collega il tuo assistente' : mode === 'review' ? 'Controlla e registra' : 'ChatGPT e Gemini'}</h1>
+    <h1>{mode === 'consent' ? 'Collega il tuo assistente' : mode === 'review' ? 'Controlla e registra' : 'ChatGPT, Gemini e Claude'}</h1>
     {error && <p className="connector-error" role="alert">{error}</p>}
     {message && <p className="connector-message" role="status">{message}</p>}
     {mode === 'consent' && details && <>
@@ -91,10 +91,10 @@ export default function ConnectorAccess({ client = supabase }) {
       {details.status === 'pending' && !expired ? <><p>Controlla paziente, denti, data e valori. Conferma tutte le righe con un solo tocco.</p><div className="connector-actions"><button disabled={busy} onClick={() => decideRequest(true)}>Annulla</button><button className="primary" disabled={busy} onClick={() => decideRequest(false)}>Conferma e registra</button></div></> : <p role="status">{expired && details.status === 'pending' ? 'Richiesta scaduta: preparane una nuova dalla chat.' : details.status === 'done' ? 'Registrazione completata. Puoi tornare alla chat.' : details.status === 'cancelled' ? 'Richiesta annullata.' : 'Esito da verificare nella scheda paziente. Non ripetere automaticamente.'}</p>}
     </>}
     {mode === 'setup' && <>
-      <p>Lo stesso collegamento funziona con entrambi gli assistenti. Ognuno usa il proprio accesso revocabile.</p>
+      <p>Lo stesso collegamento funziona con tutti e tre gli assistenti. Ognuno usa il proprio accesso revocabile.</p>
       <label>Indirizzo del connettore<input readOnly value={configured?.resource || `${window.location.origin}/api/mcp`} onFocus={event => event.target.select()} /></label>
       {!configured && <p>Attivazione server ancora da completare. Questo indirizzo non indica che il collegamento sia già operativo.</p>}
-      <p className="connector-muted">Aggiungi un’app personalizzata nelle impostazioni web dell’assistente, inserisci l’indirizzo e completa l’accesso a Poliedra. Le credenziali OAuth del client vengono configurate dall’amministratore. Google limita attualmente i connettori personalizzati Gemini Apps a USA/inglese; la presenza sul tuo account va verificata.</p>
+      <p className="connector-muted">Aggiungi un’app personalizzata nelle impostazioni web dell’assistente, inserisci l’indirizzo e completa l’accesso a Poliedra. Le credenziali OAuth del client vengono configurate dall’amministratore. Su Claude: Impostazioni → Connettori → Aggiungi connettore personalizzato, poi in Impostazioni avanzate l’ID client. Google limita attualmente i connettori personalizzati Gemini Apps a USA/inglese; la presenza sul tuo account va verificata.</p>
       <h2>Accessi autorizzati</h2>{!grants.length && <p>Nessun accesso esterno disponibile.</p>}
       {grants.map(grant => <div className="connector-row" key={grant.client.id}><span>{grant.client.name}</span><button disabled={busy} onClick={() => act(async () => { const out = await client.auth.oauth.revokeGrant({ clientId: grant.client.id }); if (out.error) throw new Error('Revoca non confermata.'); setGrants(items => items.filter(x => x.client.id !== grant.client.id)); })}>Revoca accesso</button></div>)}
       <h2>Richieste recenti</h2>{requests.map(request => <a className="connector-request" key={request.id} href={`/connector/review?id=${request.id}`}><strong>{request.summary.split('\n')[0]}</strong><span>{request.status === 'pending' && Date.parse(request.expires_at) <= Date.now() ? 'Scaduta' : request.status}</span></a>)}

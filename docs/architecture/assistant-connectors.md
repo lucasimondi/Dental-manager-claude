@@ -1,4 +1,11 @@
-# Connettori ChatGPT e Gemini
+# Connettori ChatGPT, Gemini e Claude
+
+## PO update — Claude as third client (2026-12-04)
+PO request: "abilita Claude come client del connettore". Claude (claude.ai, apps,
+Claude Code) uses the same server, OAuth flow, tools, confirmation and RLS as
+ChatGPT; only `provider` gains `claude` and the server accepts the claude.ai /
+claude.com origins. The model is paid by the user's own Claude plan; Poliedra
+never uses a consumer subscription as its backend. Release steps: runbook.
 
 ## PO update — confirmation inside the assistant chat (2026-10-24)
 This section supersedes the earlier mandatory browser-review wording below.

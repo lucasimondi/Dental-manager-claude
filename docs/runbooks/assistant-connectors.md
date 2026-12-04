@@ -90,6 +90,29 @@ feature for an unsupported Italian account. The server is protocol-compatible;
 a native Gemini account link has NOT been verified. Do not suggest country
 spoofing or share administrative keys as a workaround.
 
+## Claude (CONNETTORE-CLAUDE, PO 2026-12-04)
+
+Same MCP URL, same OAuth server, third pre-registered client. The model runs
+inside the user's own Claude plan (claude.ai, desktop/mobile app, Claude Code):
+Poliedra makes no model call and holds no Anthropic credential.
+
+1. Migration `20261204120000_connector_claude.sql` adds `claude` to the provider
+   list (nothing else).
+2. Supabase → Authentication → OAuth Apps → new client «Poliedra Claude»: public,
+   PKCE S256, token auth `none` (same shape as the live «Poliedra ChatGPT» client),
+   redirect URIs `https://claude.ai/api/mcp/auth_callback` and
+   `https://claude.com/api/mcp/auth_callback`. For Claude Code add only the
+   localhost callback it prints, if used. No wildcard.
+3. Insert its client UUID: `insert into public.poliedra_connector_clients
+   (client_id, provider, resource_uri, enabled) values ('<uuid>','claude',
+   'https://www.poliedrasoft.it/api/mcp', true);` — the same resource as ChatGPT.
+4. Claude web: Settings → Connectors → Add custom connector → name Poliedra,
+   URL `https://www.poliedrasoft.it/api/mcp` → Advanced settings → OAuth Client ID
+   = that UUID, secret empty → Add → Connect → Poliedra login/consent.
+   Connectors added on the web are then available in the Claude apps.
+5. Smoke test with a synthetic request, as for ChatGPT. Rollback: `enabled=false`
+   on the claude row, revoke the grant from /connector/setup, delete the OAuth app.
+
 ## User workflow
 
 Attach the photo to the linked assistant and state the patient. It searches real

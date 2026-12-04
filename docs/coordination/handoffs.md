@@ -5217,3 +5217,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2070/2070 PASS; build + build:personal PASS; visual personal-ricerca-ai PASS; personal-home-telefono PASS.
 - Unresolved / risks: AI is asked on Invio, not while typing (each call costs a model request). Not verified on a real phone.
 - Next action: PO review on phone; PR/"Mergia" on request.
+
+## 2026-12-04 — Claude Code — CONNETTORE-CLAUDE
+- TASK CONNETTORE-CLAUDE; OWNER Claude Code; previous task RICERCA-AI (Claude Code, merged #372); BRANCH `ccr-e94dd8d9-hfb9fm`.
+- OBJECTIVE: let Claude (web/app/Claude Code) use the existing Poliedra MCP connector with the PO's own Claude plan, like ChatGPT.
+- FILES: supabase/migrations/20261204120000_connector_claude.sql, server/connectorMcp.js, src/components/ConnectorAccess.jsx, supabase/tests/assistant_connectors.sql, .github/workflows/assistant-connectors.yml, tests/connectorMcp.test.mjs, docs/runbooks/assistant-connectors.md, docs/architecture/assistant-connectors.md, coordination.
+- DATABASE: one migration (provider CHECK widened). Not applied: production apply was refused by session permissions. No RLS, grant, hook or data change.
+- TESTS: npm test 2071/2071; both builds PASS; connector SQL/RLS suite PASS locally on PG16.
+- RISKS: none for existing ChatGPT clients (same constraint name, superset). Claude callback URIs from Anthropic connector docs; confirm against the value shown in Claude if the link fails.
+- NEXT ACTION: PO review + Mergia; then runbook «Claude» steps 1-5: apply migration, create OAuth app «Poliedra Claude» in Supabase dashboard, insert its UUID as provider claude, add the custom connector in Claude, synthetic smoke test.

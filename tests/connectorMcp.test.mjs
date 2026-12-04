@@ -48,3 +48,7 @@ test('malformed, batch, oversized, notification and unsupported requests never e
  assert.equal((await request(s.handler,undefined,undefined,'GET')).code,405);
  assert.equal(s.calls.filter(x=>x.url.includes('functions/v1')).length,0);
 });
+test('Claude web origins are accepted like ChatGPT and Gemini; lookalikes are not',async()=>{
+ for(const origin of ['https://claude.ai','https://claude.com','https://chatgpt.com']){const s=setup();const out=await request(s.handler,undefined,{authorization:'Bearer test','content-type':'application/json',origin});assert.notEqual(out.code,403,origin);assert.equal(out.headers['Access-Control-Allow-Origin'],origin);}
+ for(const origin of ['https://claude.ai.evil.test','http://claude.ai','https://evil-claude.ai']){const s=setup();const out=await request(s.handler,undefined,{authorization:'Bearer test',origin});assert.equal(out.code,403,origin);assert.equal(s.calls.length,0);}
+});
