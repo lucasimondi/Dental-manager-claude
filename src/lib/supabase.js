@@ -3,6 +3,12 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = 'https://idklxdqebfceplrualgh.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_7M4i2tZLVEcGrglOmPdgZA_T7flmU4T';
 
+// Link «Password dimenticata?» aperto dall'email: va letto prima che il client
+// consumi l'indirizzo, perché l'evento PASSWORD_RECOVERY può arrivare prima che
+// App si metta in ascolto.
+export const arrivoDaRecuperoPassword = typeof window !== 'undefined'
+  && /(^|[#&?])type=recovery(&|$)/.test(window.location.hash + window.location.search);
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ── MAPPATURA CHIAVI LOCALI -> TABELLE SUPABASE ── */

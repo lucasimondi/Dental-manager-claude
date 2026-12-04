@@ -5,7 +5,7 @@ import { persistPatientAgendaBooking } from './lib/patientAgendaBooking.js';
 import { readAgendaLocation, readSectionLocation, readSectionNew, sectionDestination } from '../shared/agenda/navigation.js';
 ﻿import React, { useState, useEffect, useMemo, useRef, Suspense, lazy } from 'react';
 import { createPortal } from 'react-dom';
-import { supabase, DB } from './lib/supabase.js';
+import { supabase, DB, arrivoDaRecuperoPassword } from './lib/supabase.js';
 import { C, DEF_PRICE, DEF_TPL, DEF_STUDIO, DEF_TPL_GENERICO, getAppTypesDefault, getLogoSlug, NAV, NAV_BY_ID, PIANI_FEATURES_DEFAULT, computeFeatures, DEF_AGENDA_SETTINGS, today, uid, applyBrandColors, applyHeaderColor } from './lib/utils';
 import { generaRichiamiBot } from './lib/richiamiBot';
 import { salvaPosizione, leggiPosizione, pulisciPosizione, segnaDocumentoAperto, documentoAperto } from './lib/posizioneNavigazione';
@@ -53,6 +53,7 @@ import logoMedicalWhite from './assets/logo-poliedra-medical-outline.png';
 
 const LOGO_WHITE_PER_SLUG = { dental: logoDentalWhite, salus: logoSalusWhite, fisio: logoFisioWhite, mind: logoMindWhite, wellness: logoWellnessWhite, fit: logoFitWhite, medical: logoMedicalWhite };
 import LoginScreen from './components/LoginScreen.jsx';
+import NuovaPasswordScreen from './components/NuovaPasswordScreen.jsx';
 import LoadingScreen from './components/LoadingScreen.jsx';
 
 import QuickBookingModal from './components/QuickBookingModal.jsx';
@@ -98,6 +99,7 @@ export default function App() {
   const { theme, toggleTheme } = useTheme();
   const isMobile = useIsMobile();
   const [session, setSession] = useState(undefined);
+  const [recuperoPassword, setRecuperoPassword] = useState(arrivoDaRecuperoPassword);
   const [dataLoading, setDataLoading] = useState(true);
   // Poliedron app: a page asked for while studio data is still loading.
   const [pendingPage, setPendingPage] = useState(null);
@@ -274,6 +276,7 @@ export default function App() {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, sess) => {
+      if (_event === 'PASSWORD_RECOVERY') setRecuperoPassword(true);
       resolved = true;
       clearTimeout(timeout);
       setSession(sess ?? null);
@@ -283,6 +286,9 @@ export default function App() {
     });
     return () => { listener.subscription.unsubscribe(); clearTimeout(timeout); };
   }, []);
+
+  // Link di recupero scaduto o già usato: nessuna sessione, si torna al login normale.
+  useEffect(() => { if (session === null && recuperoPassword) setRecuperoPassword(false); }, [session, recuperoPassword]);
 
   useEffect(() => {
     if (!session) return;
@@ -727,6 +733,7 @@ export default function App() {
   }), [studioIdSessione, archivioAttivo]);
   ultimi.current = { patients, goSchedaPaz: (p, tab) => goSchedaPaz(p, tab), goNuovoElemento };
   if (session === undefined) return <LoadingScreen />;
+  if (recuperoPassword && session) return <NuovaPasswordScreen onFatto={() => setRecuperoPassword(false)} />;
   if (session === null) return <LoginScreen onLogin={() => {}} brand={phoneApp ? 'Poliedron' : 'Poliedra'} />;
   // The Poliedron app opens on the chat at once (WhatsApp style); studio data
   // keeps loading in the background and other pages open once it is ready.

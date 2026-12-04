@@ -1,3 +1,11 @@
+# Current task — PASSWORD-DIMENTICATA tasto nel login dello studio (2026-12-04)
+- OWNER Claude Code; branch `ccr-f17bba77-84fjxk` (from master 29a262a = PR #373 merged).
+- REQUEST PO 2026-12-04 (verbatim): "Dammi link per accedere a studio per Isa bergese" → answer https://www.poliedrasoft.it (Isa already admin/attivo, last login 2026-07-07; login only email+password, no reset) → "Aggiungi tasto".
+- DONE: LoginScreen «Password dimenticata?» → email → `resetPasswordForEmail` (redirect = same origin+path), neutral message (does not reveal if the email exists), rate-limit message. Link from the email: `arrivoDaRecuperoPassword` (read before createClient) or event PASSWORD_RECOVERY → new `NuovaPasswordScreen` (min 8, repeat) → `updateUser({password})` → enters the studio. Expired link → normal login.
+- DB: none. DEPLOY: Vercel. Supabase Auth: Redirect URLs must allow www.poliedrasoft.it (otherwise Site URL is used); default Supabase mailer has low hourly limits.
+- VALIDATION: npm test 2074/2074 (new `tests/passwordDimenticata.test.mjs`); build PASS; Playwright Pixel 7 on vite preview: tap «Password dimenticata?», send (recover request mocked) → confirmation shown.
+- NOT VERIFIED: real email delivery and the real link → new password. ROLLBACK: revert the PR.
+
 # Current task — CONNETTORE-CLAUDE Claude come terzo client del connettore MCP (2026-12-04)
 - OWNER Claude Code; branch `ccr-e94dd8d9-hfb9fm` (from master 286695f = PR #372 merged).
 - REQUEST PO 2026-12-04 (verbatim): "Ok, abilita Claude come client del connettore" (after asking how to use Claude/Gemini without paying API; answer: the user's own Claude plan runs the model, Poliedra only supplies data via MCP).
