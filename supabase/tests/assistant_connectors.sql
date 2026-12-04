@@ -1,7 +1,12 @@
 -- Run fixture + migration + this file against disposable PostgreSQL 17 only.
 INSERT INTO public.poliedra_connector_clients(client_id,provider,resource_uri,enabled) VALUES
 ('00000000-0000-4000-8000-000000000011','chatgpt','https://clinic.example/api/mcp',true),
-('00000000-0000-4000-8000-000000000012','gemini','https://clinic.example/api/mcp',true);
+('00000000-0000-4000-8000-000000000012','gemini','https://clinic.example/api/mcp',true),
+('00000000-0000-4000-8000-000000000013','claude','https://clinic.example/api/mcp',true);
+DO $$ BEGIN
+ BEGIN INSERT INTO public.poliedra_connector_clients(client_id,provider,resource_uri) VALUES ('00000000-0000-4000-8000-000000000014','other','https://clinic.example/api/mcp'); RAISE EXCEPTION 'unknown provider accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $$;
 SET ROLE supabase_auth_admin;
 DO $$ DECLARE output jsonb; BEGIN
  output:=public.poliedra_connector_access_token_hook('{"client_id":"00000000-0000-4000-8000-000000000011","claims":{"aud":"authenticated","sub":"test"}}');

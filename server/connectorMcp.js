@@ -1,10 +1,10 @@
-// Shared MCP transport for ChatGPT and Gemini. No model calls and no SQL tools.
+// Shared MCP transport for ChatGPT, Gemini and Claude. No model calls and no SQL tools.
 export const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 export function connectorConfig(env) {
   const resource = new URL(env.POLIEDRA_MCP_URL || '');
   const supabase = new URL(env.SUPABASE_URL || '');
   if (resource.protocol !== 'https:' || resource.pathname !== '/api/mcp' || resource.search || resource.hash || (resource.username || resource.password) || supabase.protocol !== 'https:' || !env.SUPABASE_ANON_KEY) throw new Error('Connector configuration incomplete');
-  return { resource: resource.href, issuer: `${supabase.origin}/auth/v1`, supabase: supabase.origin, key: env.SUPABASE_ANON_KEY, origins: new Set([resource.origin, 'https://chatgpt.com', 'https://gemini.google.com', ...(env.POLIEDRA_MCP_ORIGINS || '').split(',').filter(Boolean)]) };
+  return { resource: resource.href, issuer: `${supabase.origin}/auth/v1`, supabase: supabase.origin, key: env.SUPABASE_ANON_KEY, origins: new Set([resource.origin, 'https://chatgpt.com', 'https://gemini.google.com', 'https://claude.ai', 'https://claude.com', ...(env.POLIEDRA_MCP_ORIGINS || '').split(',').filter(Boolean)]) };
 }
 export const protectedMetadata = config => ({ resource: config.resource, authorization_servers: [config.issuer], scopes_supported: ['openid'], bearer_methods_supported: ['header'] });
 export function checkClaims(claims, config, now = Date.now() / 1000) {
