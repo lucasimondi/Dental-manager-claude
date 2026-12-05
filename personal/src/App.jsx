@@ -32,6 +32,7 @@ import { INGRESSI, PAGINE_AGGIUNGI, LIVELLI_AGGIUNGI, voceDaIndirizzo } from './
 import { Accesso, NuovaPassword } from './Accesso.jsx';
 import { sezione, pagina, titoloPagina } from './sezioni/index.js';
 import { IconaPiu, IconaImpostazioni } from './Icone.jsx';
+import IconaGiorno from '../../shared/altro/IconaGiorno.jsx';
 
 impostaToken(tokenSessione);
 
@@ -140,7 +141,7 @@ function Archivio({ email }) {
     <div className={`pp-app pp-vista-${vista}`}>
       {Object.entries(INGRESSI).map(([id, c]) => <input key={id} ref={(el) => { ingressi.current[id] = el; }} type="file" accept={c.accept} capture={c.capture} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) apri(c.pagina(f)); }} />)}
       <header className={`pp-testata${attuale.classeTestata && !sopra ? ` ${attuale.classeTestata}` : ''}`}>
-        {!attuale.senzaTitolo && <div className="pp-testata-titoli"><button className="pp-brand" onClick={() => vai('agenda')} aria-label="Poliedron Personal · Home"><span className="pp-brand-moderno"><img src="/poliedron-v2-192.png" alt="" width="24" height="24" /></span><span>Poliedron <small>PERSONAL</small></span></button><h1>{vista === 'oggi' ? saluto() : attuale.nome}</h1></div>}
+        {!attuale.senzaTitolo && <div className="pp-testata-titoli"><button className="pp-brand" onClick={() => vai('agenda')} aria-label="Poliedron Personal · Home"><span className="pp-brand-moderno"><IconaGiorno size={24} className="pp-icona-giorno" /></span><span>Poliedron <small>PERSONAL</small></span></button><h1>{vista === 'oggi' ? saluto() : attuale.nome}</h1></div>}
         {!sopra && !foglio && <span className="pp-testata-azioni">
           {AzioniTestata && <AzioniTestata ctx={ctx} />}
           <button className="pp-icona-bottone" onClick={() => apri({ tipo: 'impostazioni' })} aria-label="Impostazioni"><IconaImpostazioni size={20} /></button>

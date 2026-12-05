@@ -99,7 +99,7 @@ export default function StudioHome({
     <div className="sh">
       <header className="sh-testa">
         <span className="sh-testa-testi">
-          <span className="sh-marchio"><img src="/poliedron-v2-192.png" alt="" width="16" height="16" />Poliedron</span>
+          <span className="sh-marchio"><img src="/poliedron-v3-192.png" alt="" width="16" height="16" />Poliedron</span>
           <h1>Studio</h1>
           <p>{saluto()} · {giorno()}</p>
         </span>

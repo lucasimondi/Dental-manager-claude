@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { archivioDb } from './lib/supabasePersonal.js';
 import { INDIRIZZO_APP } from './ui.jsx';
+import IconaGiorno from '../../shared/altro/IconaGiorno.jsx';
 
 /* ---------- accesso ---------- */
 export function Accesso() {
@@ -26,7 +27,7 @@ export function Accesso() {
 
   return (
     <main className="pp-accesso">
-      <div className="pp-accesso-marchio"><img src="/poliedron-v2-192.png" alt="" width="56" height="56" /></div>
+      <div className="pp-accesso-marchio"><IconaGiorno size={56} className="pp-icona-giorno" /></div>
       <p className="pp-accesso-eyebrow">IL TUO SPAZIO PERSONALE</p>
       <h1>Poliedron</h1>
       <p className="pp-accesso-sotto">Documenti, impegni e pensieri. Tutto, in un unico posto.</p>
@@ -60,7 +61,7 @@ export function NuovaPassword({ onFatto }) {
   };
   return (
     <main className="pp-accesso">
-      <div className="pp-accesso-marchio"><img src="/poliedron-v2-192.png" alt="" width="56" height="56" /></div>
+      <div className="pp-accesso-marchio"><IconaGiorno size={56} className="pp-icona-giorno" /></div>
       <h1>Scegli la password</h1>
       <p className="pp-accesso-sotto">La userai per entrare nell'app dalla schermata Home. L'iPhone può ricordarla con Face ID.</p>
       <form onSubmit={salva} className="pp-modulo">

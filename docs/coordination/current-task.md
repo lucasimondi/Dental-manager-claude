@@ -1,3 +1,13 @@
+# Current task — ICONA-GEMMA-PASTELLO icona di Luca (2026-12-05)
+- OWNER Claude Code; branch `ccr-c325a9aa-xhvuh1` (from master 8576494 = PR #375 merged).
+- REQUEST PO 2026-12-05 (verbatim): "Lavoriamo su icona , sulla mia e poi su quella di app bimbe , proponi deve essere bella professionale proponi sia per me che per bimbe" → proposals canvas (private artifact) → "C e c" → "In realtà mi piacciono di più quelle delle bimbe tipo la c , anche per me fammi proposte in questi sensi" → "Fammi proposta anche con il numero del giorno" → "Gemma pastello".
+- DONE: Poliedron/Personal icon = «Gemma pastello» (pastel 10-facet gem on cream). New versioned assets `public/poliedron-v3-{180,192,512,maskable-512}.png` from `scripts/poliedron-v3-gemma-pastello.svg`; every v2 reference switched to v3 (manifests poliedron/personal/personal-dominio, poliedron+personal index.html, main.jsx apple-touch, sw-notifiche, in-app marks in StudioHome, PoliedronInstall, Personal App/Accesso/Personale). Root Poliedra brand unchanged.
+- ADDENDUM 2026-12-05: PO "Mergia dentro app va bene se cambia il numero" → `shared/altro/IconaGiorno.jsx` (pastel gem + today's number, updates at local midnight and when the app becomes visible again) replaces the static mark in the Personal header (24 px) and login screen (56 px). Home-screen icon stays the static v3 PNG. Test `tests/iconaGiorno.test.mjs`; npm test 2076/2076.
+- OPEN: app «Bimbe» not found in the repo; PO's preferred icon for it = «Arcobaleno» (C). Waiting for PO: where the app is / create it. Day-number icon: Home-screen icons of installed web apps are static (iOS/Android); a daily number is only possible inside the app — PO decision pending.
+- DB: none. DEPLOY: Vercel.
+- VALIDATION: npm test 2074/2074 (poliedronIcon test updated to v3); build and build:personal PASS; v3 PNGs in dist + Workbox precache.
+- NOT VERIFIED: fresh install on a real iPhone/Android (already-installed icons refresh depends on the OS). ROLLBACK: revert the commit.
+
 # Current task — FIX-RICETTA-ANTEPRIMA-INVIO (2026-12-04)
 - OWNER Claude Code; branch `ccr-5447ca8e-ourrj5` (from master 605d4a7 = PR #374 merged).
 - REQUEST PO 2026-12-04 (verbatim): "Non funziona più la generazione ricetta e PDF ed invia documenti controlla e sistema veloce".

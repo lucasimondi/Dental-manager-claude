@@ -12,7 +12,7 @@ fi
 for task_size in 180 192 512; do
   convert "$task_source" -colorspace sRGB -filter Lanczos \
     -resize "${task_size}x${task_size}" -alpha off -strip \
-    -define png:color-type=2 "$task_root/public/poliedron-v2-${task_size}.png"
+    -define png:color-type=2 "$task_root/public/poliedron-v3-${task_size}.png"
 done
 # Approved symbol is already inside the central 80%-diameter safe circle.
-cp "$task_root/public/poliedron-v2-512.png" "$task_root/public/poliedron-v2-maskable-512.png"
+cp "$task_root/public/poliedron-v3-512.png" "$task_root/public/poliedron-v3-maskable-512.png"
