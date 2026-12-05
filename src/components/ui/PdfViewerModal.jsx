@@ -41,7 +41,9 @@ function dataUrlToBytes(dataUrl) {
 // onExport (opzionale): chiamato dopo "Condividi" o "Scarica", per chi deve
 // sapere che il documento è uscito dall'app (Poliedron lo archivia).
 // zIndex (opzionale): per aprirlo sopra un'altra pagina a schermo intero (es. PdfView).
-export default function PdfViewerModal({ titolo, dataUrl, filename, onClose, onExport, zIndex = 2000 }) {
+// Default sopra gli editor a schermo intero (DocMedico 9999, schede 10001–12000):
+// con 2000 l'anteprima si apriva SOTTO l'editor e «Apri anteprima» sembrava non fare nulla.
+export default function PdfViewerModal({ titolo, dataUrl, filename, onClose, onExport, zIndex = 12500 }) {
   const [errore, setErrore] = useState(false);
   const [erroreDettaglio, setErroreDettaglio] = useState('');
   const [caricamento, setCaricamento] = useState(true);

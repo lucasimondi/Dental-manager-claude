@@ -445,8 +445,11 @@ export default function Poliedron({
     const name = `${prepared.patient.nome} ${prepared.patient.cognome}`;
     try {
       // The share sheet must open straight from the tap: archive afterwards.
-      const copied = prepared.patient.telefono ? await copiaNumero(prepared.patient.telefono) : false;
+      // Copia e condivisione partono insieme: aspettare la copia prima di
+      // navigator.share fa perdere il tocco e il telefono non apre il menu.
+      const copia = prepared.patient.telefono ? copiaNumero(prepared.patient.telefono) : Promise.resolve(false);
       const shared = await condividiPdf(prepared.pdf.dataUrl, prepared.pdf.filename);
+      const copied = await copia;
       const saved = await archivePreparedDocument(prepared);
       const where = prepared.kind === 'preventivo' ? ' È salvato nei Preventivi e nella scheda del paziente.' : saved ? ' È salvata nell\u2019archivio della scheda.' : '';
       const notice = shared
