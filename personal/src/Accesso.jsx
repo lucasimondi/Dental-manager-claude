@@ -26,7 +26,7 @@ export function Accesso() {
 
   return (
     <main className="pp-accesso">
-      <div className="pp-accesso-marchio"><img src="/poliedron-v2-192.png" alt="" width="56" height="56" /></div>
+      <div className="pp-accesso-marchio"><img src="/poliedron-v3-192.png" alt="" width="56" height="56" /></div>
       <p className="pp-accesso-eyebrow">IL TUO SPAZIO PERSONALE</p>
       <h1>Poliedron</h1>
       <p className="pp-accesso-sotto">Documenti, impegni e pensieri. Tutto, in un unico posto.</p>
@@ -60,7 +60,7 @@ export function NuovaPassword({ onFatto }) {
   };
   return (
     <main className="pp-accesso">
-      <div className="pp-accesso-marchio"><img src="/poliedron-v2-192.png" alt="" width="56" height="56" /></div>
+      <div className="pp-accesso-marchio"><img src="/poliedron-v3-192.png" alt="" width="56" height="56" /></div>
       <h1>Scegli la password</h1>
       <p className="pp-accesso-sotto">La userai per entrare nell'app dalla schermata Home. L'iPhone può ricordarla con Face ID.</p>
       <form onSubmit={salva} className="pp-modulo">

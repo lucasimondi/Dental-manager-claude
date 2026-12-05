@@ -8,8 +8,8 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { testo: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.titolo || 'Poliedron', {
     body: d.testo || '',
-    icon: '/poliedron-v2-192.png',
-    badge: '/poliedron-v2-192.png',
+    icon: '/poliedron-v3-192.png',
+    badge: '/poliedron-v3-192.png',
     tag: d.tag || 'promemoria',
     data: { url: d.url || '/personal/' },
   }));

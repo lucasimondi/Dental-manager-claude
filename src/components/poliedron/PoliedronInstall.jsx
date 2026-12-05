@@ -38,7 +38,7 @@ function Sheet({ prompt, onInstall, onClose, appUrl, fromInstalledApp }) {
   return ReactDOM.createPortal(
     <div className="poliedron-install__backdrop" onClick={onClose}>
       <div className="poliedron-install__help" role="dialog" aria-modal="true" aria-label="Installa Poliedron" onClick={(e) => e.stopPropagation()}>
-        <img src="/poliedron-v2-180.png" width="64" height="64" alt="" />
+        <img src="/poliedron-v3-180.png" width="64" height="64" alt="" />
         <strong>Poliedron sulla schermata Home</strong>
         {prompt ? (
           <>

@@ -43,3 +43,17 @@ Merge requires PO approval. After release, check a fresh Home-screen install on
 iPhone and Android; existing installed-icon refresh is OS-dependent and not
 verified here. Revert this frontend commit to restore old references: no data
 rollback, migration, Edge deploy, permission or financial change required.
+
+## v3 — Gemma pastello (2026-12-05)
+
+PO request 2026-12-05: "Lavoriamo su icona, sulla mia e poi su quella di app bimbe…";
+after the proposals canvas the PO chose «Gemma pastello» ("Gemma pastello").
+- Same 10-facet gem geometry, peach/pink/lilac facets on cream `#FFF1E8`.
+- Source: `scripts/poliedron-v3-gemma-pastello.svg` (vector), rendered at 1024 px
+  with Chromium (SHA-256 `0a3825c454ece89c389d062df86221c57c096e39c31ab9044c71a2c486b6f45d`), exported with
+  `bash scripts/export-poliedron-icon.sh <png>` (now writes `poliedron-v3-*`).
+- 512 and maskable SHA-256: `a511092178425bdd47f5b6bae478800d86fdda6971ba55be15a9bd563c1ec1ca`.
+- Gem inside the central 80%-diameter safe circle (farthest vertex 30/100 from centre).
+- All v2 references (Studio Poliedron entry, Personal manifests/HTML/notifications,
+  in-app marks) now point to v3; v2 files stay in `public/` for rollback.
+- Rollback: revert the commit (references go back to v2).

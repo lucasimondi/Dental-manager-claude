@@ -5235,3 +5235,11 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2074/2074 PASS; build PASS; Playwright check of the request screen PASS (mocked).
 - RISKS: Redirect URL allowlist in Supabase Auth must include https://www.poliedrasoft.it; default mailer rate limit. Not tested with a real email.
 - NEXT ACTION: PO review + Mergia; then try «Password dimenticata?» with Isa's email on www.poliedrasoft.it.
+
+## 2026-12-05 — Claude Code — ICONA-GEMMA-PASTELLO
+- TASK ICONA-GEMMA-PASTELLO; OWNER Claude Code; previous task FIX-RICETTA-ANTEPRIMA-INVIO (merged #375); BRANCH `ccr-c325a9aa-xhvuh1` from 8576494.
+- OBJECTIVE: new phone/app icon for Luca chosen by the PO («Gemma pastello»).
+- FILES: public/poliedron-v3-*.png (new), scripts/poliedron-v3-gemma-pastello.svg (new), scripts/export-poliedron-icon.sh, manifests (poliedron, personal, personal-dominio), poliedron/index.html, personal/index.html, src/main.jsx, src/components/StudioHome.jsx, src/components/poliedron/PoliedronInstall.jsx, personal/src/{App,Accesso}.jsx, personal/src/sezioni/altro/Personale.jsx, public/personal/sw-notifiche.js, tests/poliedronIcon.test.mjs, docs/architecture/poliedron-app-icon.md, coordination.
+- DATABASE: none. TESTS: npm test 2074/2074 PASS; build + build:personal PASS.
+- RISKS: installed icons may keep the old image until reinstall (OS-dependent). Not checked on a real phone.
+- NEXT ACTION: PO review + "Mergia"; then app «Bimbe» (icon «Arcobaleno», move the sparkle inside the safe circle) once the PO says where it lives or asks to create it.
