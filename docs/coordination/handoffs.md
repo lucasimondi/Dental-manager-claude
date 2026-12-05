@@ -5243,3 +5243,4 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - DATABASE: none. TESTS: npm test 2074/2074 PASS; build + build:personal PASS.
 - RISKS: installed icons may keep the old image until reinstall (OS-dependent). Not checked on a real phone.
 - NEXT ACTION: PO review + "Mergia"; then app «Bimbe» (icon «Arcobaleno», move the sparkle inside the safe circle) once the PO says where it lives or asks to create it.
+- Addendum ICONA-GIORNO (2026-12-05): PO "Mergia dentro app va bene se cambia il numero" → IconaGiorno (pastel gem + day number, midnight/visibility refresh) in Personal header and login; files shared/altro/{IconaGiorno.jsx,giorno.js}, personal/src/{App,Accesso}.jsx, personal/src/pro.css, tests/iconaGiorno.test.mjs. npm test 2076/2076; build + build:personal PASS. Next: PR + merge after green checks (PO asked "Mergia").

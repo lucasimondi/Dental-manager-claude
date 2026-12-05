@@ -20,7 +20,7 @@
 }
 .pp-testata-titoli { min-width: 0; }
 .pp-brand { display: inline-flex; gap: 8px; align-items: center; text-align: left; color: var(--pp-inchiostro); min-height: 28px; }
-.pp-brand img { border-radius: 7px; }
+.pp-brand img, .pp-brand .pp-icona-giorno { border-radius: 7px; display: block; }
 .pp-brand > span { display: inline-flex; align-items: baseline; gap: 7px; font-size: 14px; font-weight: 750; letter-spacing: -.025em; }
 .pp-brand small { font-size: 8px; letter-spacing: .14em; color: var(--pp-grigio); font-weight: 650; }
 .pp-testata h1 { font-size: clamp(25px, 5.5vw, 31px); margin-top: 10px; letter-spacing: -.035em; line-height: 1.2; }
@@ -86,7 +86,7 @@
 .pp-testata-agenda .pp-testata-azioni { right: 86px; }
 .pp-accesso { max-width: 440px; padding: 48px 28px; }
 .pp-accesso-marchio { background: none; box-shadow: none; width: 64px; height: 64px; margin-bottom: 24px; }
-.pp-accesso-marchio img { border-radius: 17px; }
+.pp-accesso-marchio img, .pp-accesso-marchio .pp-icona-giorno { border-radius: 17px; display: block; }
 .pp-accesso-eyebrow { color: var(--pp-blu); font-size: 10px; font-weight: 750; letter-spacing: .15em; margin-bottom: 8px; }
 .pp-accesso h1 { font-size: 40px; letter-spacing: -.045em; }
 .pp-accesso-sotto { line-height: 1.65; font-size: 15px; margin-top: 12px; }
