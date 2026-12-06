@@ -8,11 +8,11 @@ const esito = ({ data, error }) => { if (error) throw new Error(error.message); 
 const pulito = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
 export const COLORI = ['blu', 'ambra', 'verde', 'viola', 'cielo', 'rosa'];
-export const TIPI_CAMPO = [['testo', 'Testo'], ['data', 'Data'], ['numero', 'Numero']];
+export const TIPI_CAMPO = [['testo', 'Testo'], ['data', 'Data'], ['numero', 'Numero'], ['password', 'Password']]; // BIMBE-PASSWORD: nascosta, «Mostra»
 export const CAMPI_CONTATTO = [['ruolo', 'Ruolo'], ['nome', 'Nome'], ['telefono', 'Telefono'], ['email', 'Email'], ['indirizzo', 'Indirizzo'], ['note', 'Note']];
 
 // t = testo (predefinito), d = data, da = data con avviso (scadenza), n = numero
-const C = (gruppo, etichetta, t = '') => ({ gruppo, etichetta, tipo: t.startsWith('d') ? 'data' : t === 'n' ? 'numero' : 'testo', avviso: t === 'da' });
+const C = (gruppo, etichetta, t = '') => ({ gruppo, etichetta, tipo: t.startsWith('d') ? 'data' : t === 'n' ? 'numero' : t === 'p' ? 'password' : 'testo', avviso: t === 'da' });
 
 const VEICOLO = [
   C('veicolo', 'Marca e modello'), C('veicolo', 'Targa'), C('veicolo', 'Telaio (VIN)'), C('veicolo', 'Immatricolazione', 'd'), C('veicolo', 'Alimentazione'), C('veicolo', 'Km attuali', 'n'),
@@ -79,16 +79,27 @@ export const AMBITI = {
     nuovo: 'Nuova persona',
   },
 };
+// BIMBE-PASSWORD (PO 2026-12-06: "Metti anche sezione password e poi si può collegare a classroom ?"): account della
+// scuola e password, visibili a chi entra in Bimbe (Luca, la mamma, le bimbe), nascoste finché non si tocca «Mostra».
+export const ACCOUNT_BIMBE = [C('account', 'Account Google della scuola (Classroom)'), C('account', 'Password Google della scuola', 'p'),
+  C('account', 'Registro elettronico: utente'), C('account', 'Registro elettronico: password', 'p')];
+const ETICHETTA_CLASSROOM = /^account google della scuola/i;
+// Classroom si apre con l'account della scuola della bimba (authuser accetta l'email).
+export function indirizzoClassroom(s) {
+  const email = pulito((s.campi || []).find((c) => ETICHETTA_CLASSROOM.test(pulito(c.etichetta)))?.valore).toLowerCase();
+  return `https://classroom.google.com/${/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? `?authuser=${encodeURIComponent(email)}` : ''}`;
+}
 // BIMBE (PO 2026-12-05): una scheda per bimba: dati, scuola, salute, taglie, attività; registro di visite,
 // colloqui e attività; contatti di scuola, pediatra, babysitter.
 AMBITI.bimbe = {
   id: 'bimbe', nome: 'Bimbe', breve: 'Bimbe', colore: '#8B5CF6', cosa: 'bimba',
   sotto: 'Scuola, pediatra, vaccini, taglie, attività',
-  gruppi: [['bimba', 'Dati'], ['scuola', 'Scuola'], ['salute', 'Salute'], ['taglie', 'Taglie'], ['attivita', 'Attività e sport'], ['altro', 'Altro']],
+  gruppi: [['bimba', 'Dati'], ['scuola', 'Scuola'], ['account', 'Account e password'], ['salute', 'Salute'], ['taglie', 'Taglie'], ['attivita', 'Attività e sport'], ['altro', 'Altro']],
   tipi: [['bimba', 'Bimba'], ['altro', 'Altro']],
   base: {
     bimba: [C('bimba', 'Nome e cognome'), C('bimba', 'Data di nascita', 'd'), C('bimba', 'Codice fiscale'), C('bimba', "Carta d'identità: scadenza", 'da'), C('bimba', 'Passaporto: scadenza', 'da'),
       C('scuola', 'Scuola'), C('scuola', 'Classe e sezione'), C('scuola', 'Maestre / insegnanti'), C('scuola', 'Orari'), C('scuola', 'Iscrizione prossimo anno', 'da'), C('scuola', 'Mensa e trasporto'),
+      ...ACCOUNT_BIMBE,
       C('salute', 'Pediatra'), C('salute', 'Telefono pediatra'), C('salute', 'Allergie'), C('salute', 'Gruppo sanguigno'), C('salute', 'Prossimo vaccino', 'da'), C('salute', 'Bilancio di salute', 'da'), C('salute', 'Controllo dentista', 'da'),
       C('taglie', 'Altezza (cm)', 'n'), C('taglie', 'Peso (kg)', 'n'), C('taglie', 'Taglia vestiti'), C('taglie', 'Numero di scarpe'),
       C('attivita', 'Sport / corso'), C('attivita', 'Giorni e orari'), C('attivita', 'Certificato medico sportivo', 'da')],
@@ -181,7 +192,7 @@ export const euro = (n) => n.toLocaleString('it-IT', { style: 'currency', curren
 export function testoCosa(s) {
   const parti = [pulito(s.nome)];
   for (const [g, titolo] of gruppiDi(s.ambito)) {
-    const r = campiDi(s, g).filter((c) => pulito(c.valore));
+    const r = campiDi(s, g).filter((c) => pulito(c.valore) && c.tipo !== 'password'); // le password non escono con «Copia tutto»
     if (r.length) parti.push('', titolo.toUpperCase(), ...r.map((c) => `${pulito(c.etichetta)}: ${c.tipo === 'data' && dataIso(c.valore) ? dataBreve(dataIso(c.valore)) : pulito(c.valore)}`));
   }
   if (s.persone?.length) parti.push('', 'CONTATTI', ...s.persone.map(testoContatto));
@@ -193,7 +204,7 @@ const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-
 export function filtra(schede, q) {
   const t = norm(q).trim();
   if (!t) return schede;
-  const testo = (s) => norm([s.nome, s.descrizione, s.note, ...(s.campi || []).flatMap((c) => [c.etichetta, c.valore]), ...(s.registro || []).flatMap((r) => [r.voce, r.note]), ...(s.persone || []).flatMap((p) => Object.values(p))].join(' '));
+  const testo = (s) => norm([s.nome, s.descrizione, s.note, ...(s.campi || []).flatMap((c) => [c.etichetta, c.tipo === 'password' ? '' : c.valore]), ...(s.registro || []).flatMap((r) => [r.voce, r.note]), ...(s.persone || []).flatMap((p) => Object.values(p))].join(' '));
   return schede.filter((s) => t.split(/\s+/).every((p) => testo(s).includes(p)));
 }
 
@@ -225,7 +236,7 @@ export function campiCosa(s, idAmbito = s.ambito) {
   if ('campi' in s) {
     out.campi = (s.campi || []).map((c) => {
       const tipo = TIPI_CAMPO.some(([t]) => t === c.tipo) ? c.tipo : 'testo';
-      const valore = tipo === 'data' ? (dataIso(c.valore) || pulito(c.valore)) : pulito(c.valore);
+      const valore = tipo === 'data' ? (dataIso(c.valore) || pulito(c.valore)) : tipo === 'password' ? String(c.valore ?? '').slice(0, 200) : pulito(c.valore); // una password resta com'è
       return { gruppo: gruppi.includes(c.gruppo) ? c.gruppo : 'altro', etichetta: pulito(c.etichetta) || 'Campo', valore, tipo, avviso: tipo === 'data' && Boolean(c.avviso) };
     });
   }

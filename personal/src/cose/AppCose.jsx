@@ -5,12 +5,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { archivioDb } from '../lib/supabasePersonal.js';
 import {
-  ambito as datiAmbito, archiviaCosa, caricaCose, campiDi, CAMPI_CONTATTO, COLORI, creaCosa, daCompilare, dataBreve, dataIso, euro, filtra,
+  ACCOUNT_BIMBE, ambito as datiAmbito, archiviaCosa, indirizzoClassroom, caricaCose, campiDi, CAMPI_CONTATTO, COLORI, creaCosa, daCompilare, dataBreve, dataIso, euro, filtra,
   FOTO_MASSIMA, numero, nuovaCosa, registroDi, ordinaRegistro, PASSI_FOTO, salvaCosa, scadenzeDi, scadenzeTutte, testoContatto, testoCosa, testoScadenza, TIPI_CAMPO, totaleRegistro,
 } from '../lib/mieCose.js';
 import { Conferma, Vuoto } from '../ui.jsx';
 import { IconaApp } from './IconeCose.jsx';
 import { Allegati } from './Allegati.jsx';
+import { AccessoFamiglia } from './AccessoFamiglia.jsx'; // BIMBE-FAMIGLIA
 import './cose.css';
 
 const ATTESA = 700;
@@ -38,7 +39,7 @@ async function fotoRidotta(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export function AppCose({ ambito: idAmbito, ctx, aParte = false }) {
+export function AppCose({ ambito: idAmbito, ctx, aParte = false, famiglia = false }) {
   const a = datiAmbito(idAmbito);
   const [schede, setSchede] = useState(null), [cerca, setCerca] = useState(''), [attiva, setAttiva] = useState(null);
   const [stato, setStato] = useState('');
@@ -121,7 +122,7 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false }) {
       <button type="button" className="pp-md-linguetta-piu" onClick={() => vaiA('nuova')}>+ Aggiungi</button>
     </div>
     <div className="pp-md-striscia" ref={striscia} onScroll={alloScorrere}>
-      {visibili.map((s) => <Scheda key={s.id} s={s} a={a} ctx={ctx} aParte={aParte} cambia={(p, subito) => cambia(s.id, p, subito)} archivia={() => archivia(s.id)} mostra={ctx.mostra} />)}
+      {visibili.map((s) => <Scheda key={s.id} s={s} a={a} ctx={ctx} aParte={aParte} famiglia={famiglia} cambia={(p, subito) => cambia(s.id, p, subito)} archivia={() => archivia(s.id)} mostra={ctx.mostra} />)}
       {!visibili.length && cerca && <div className="pp-md-scheda pp-md-vuota">Nessuna scheda contiene «{cerca}».</div>}
       <div className="pp-md-scheda pp-md-nuova" data-scheda="nuova">
         <strong>{schede.length ? 'Aggiungi' : `Inizia: aggiungi ${idAmbito === 'auto' ? 'il tuo primo veicolo' : idAmbito === 'casa' ? 'la tua casa' : 'una persona'}`}</strong>
@@ -129,6 +130,7 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false }) {
         {a.tipi.map(([t, n]) => <button key={t} type="button" className="pp-bottone pp-bottone-chiaro" onClick={() => aggiungi(t)}>+ {n}</button>)}
       </div>
     </div>
+    {idAmbito === 'bimbe' && !famiglia && <AccessoFamiglia ctx={ctx} />}
   </div>;
 }
 
@@ -150,6 +152,8 @@ function Foto({ s, cambia, mostra, modifica, a }) {
 
 function Campo({ s, c, metti, togli, modifica, mostra }) {
   const id = `ac-v-${s.id}-${c.i}`;
+  const [vedi, setVedi] = useState(false); // BIMBE-PASSWORD: nascosta finché non si tocca «Mostra»
+  const segreta = c.tipo === 'password' && !vedi;
   const valore = c.tipo === 'data' ? (dataIso(c.valore) || '') : (c.valore || '');
   const sc = c.avviso && dataIso(c.valore) ? scadenzeDi({ ...s, campi: [c] })[0] : null;
   return <div className={`pp-md-campo pp-ac-campo${sc ? ` ${sc.stato}` : ''}`}>
@@ -158,8 +162,10 @@ function Campo({ s, c, metti, togli, modifica, mostra }) {
       <select value={c.tipo || 'testo'} onChange={(e) => metti(c.i, { tipo: e.target.value, avviso: e.target.value === 'data' && c.avviso })} aria-label="Tipo di campo">{TIPI_CAMPO.map(([t, n]) => <option key={t} value={t}>{n}</option>)}</select>
       {c.tipo === 'data' && <label className="pp-ac-avviso"><input type="checkbox" checked={Boolean(c.avviso)} onChange={(e) => metti(c.i, { avviso: e.target.checked })} />Scadenza</label>}
     </span> : <label htmlFor={id}>{c.etichetta}{sc && <em className={`pp-ac-quando ${sc.stato}`}> · {testoScadenza(sc).split(' · ')[1]}</em>}</label>}
-    <input className={`pp-md-valore${c.valore ? '' : ' vuoto'}`} id={id} type={c.tipo === 'data' ? 'date' : 'text'} inputMode={c.tipo === 'numero' ? 'numeric' : undefined}
+    <input className={`pp-md-valore${c.valore ? '' : ' vuoto'}`} id={id} type={c.tipo === 'data' ? 'date' : segreta ? 'password' : 'text'} inputMode={c.tipo === 'numero' ? 'numeric' : undefined}
+      autoComplete={c.tipo === 'password' ? 'off' : undefined}
       value={valore} placeholder="Da compilare" onChange={(e) => metti(c.i, { valore: e.target.value })} aria-label={c.etichetta} spellCheck={false} />
+    {c.tipo === 'password' && !modifica && c.valore && <button type="button" className="pp-md-copia" aria-pressed={vedi} aria-label={`${vedi ? 'Nascondi' : 'Mostra'} ${c.etichetta}`} onClick={() => setVedi((x) => !x)}>{vedi ? 'Nascondi' : 'Mostra'}</button>}
     {modifica ? <button type="button" className="pp-md-x" aria-label={`Togli ${c.etichetta}`} onClick={() => togli(c.i)}>✕</button>
       : <button type="button" className="pp-md-copia" disabled={!c.valore} aria-label={`Copia ${c.etichetta}`} onClick={() => copia(c.tipo === 'data' && dataIso(c.valore) ? dataBreve(dataIso(c.valore)) : c.valore, mostra, `${c.etichetta} copiato`)}>Copia</button>}
   </div>;
@@ -207,7 +213,7 @@ function Registro({ s, a: app, cambia, modifica }) {
   </section>;
 }
 
-function Scheda({ s, a, ctx, aParte, cambia, archivia, mostra }) {
+function Scheda({ s, a, ctx, aParte, famiglia, cambia, archivia, mostra }) {
   const [modifica, setModifica] = useState(Boolean(s._nuova)), [chiedi, setChiedi] = useState(false);
   const campi = s.campi || [], persone = s.persone || [];
   const metti = (i, patch) => cambia({ campi: campi.map((c, j) => (j === i ? { ...c, ...patch } : c)) });
@@ -237,15 +243,22 @@ function Scheda({ s, a, ctx, aParte, cambia, archivia, mostra }) {
 
     {a.gruppi.map(([g, titolo]) => {
       const righe = campiDi(s, g);
+      // BIMBE-PASSWORD: le schede create prima hanno il gruppo vuoto: un tocco aggiunge account e password.
+      if (!righe.length && !modifica && g === 'account') return <section key={g} className="pp-md-gruppo"><h4>{titolo}</h4>
+        <button type="button" className="pp-md-piu" onClick={() => cambia({ campi: [...campi, ...ACCOUNT_BIMBE.map((c) => ({ ...c, valore: '' }))] }, true)}>+ Aggiungi Classroom e registro elettronico</button>
+        <button type="button" className="pp-bottone pp-bottone-chiaro" onClick={() => window.open(indirizzoClassroom(s), '_blank', 'noopener')}>Apri Classroom</button>
+      </section>;
       if (!righe.length && !modifica) return null;
       return <section key={g} className="pp-md-gruppo">
         <h4>{titolo}</h4>
         {righe.map((c) => <Campo key={c.i} s={s} c={c} metti={metti} togli={togli} modifica={modifica} mostra={mostra} />)}
         {modifica && <button type="button" className="pp-md-piu" onClick={() => cambia({ campi: [...campi, { gruppo: g, etichetta: '', valore: '', tipo: 'testo' }] })}>+ Aggiungi campo</button>}
+        {g === 'account' && <button type="button" className="pp-bottone pp-bottone-chiaro" onClick={() => window.open(indirizzoClassroom(s), '_blank', 'noopener')}>Apri Classroom</button>}
       </section>;
     })}
 
-    <Allegati s={s} a={a} ctx={ctx} aParte={aParte} modifica={modifica} />
+    {/* BIMBE-FAMIGLIA: i documenti stanno nell'archivio di Luca (Drive), un account famiglia non li vede. */}
+    {famiglia ? <p className="pp-md-mancano">I documenti (pagelle, certificati, referti) si vedono dall'account principale.</p> : <Allegati s={s} a={a} ctx={ctx} aParte={aParte} modifica={modifica} />}
 
     <Registro s={s} a={a} cambia={cambia} modifica={modifica} />
 

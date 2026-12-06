@@ -5254,3 +5254,14 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - NEXT ACTION: PO "Vai" → apply migration; PO "Mergia" → PR + merge; then PO installs /bimbe/ and adds the cards.
 - Addendum BIMBE (2026-12-06): PO "Vai e mergia" → migration applied on archivio-documenti and verified. git push refused with 403 (Claude GitHub access for the repo) although `gh api` reads work; merge blocked until access is fixed.
 - Addendum BIMBE (2026-12-06, session 2): patch applied on branch `claude/apply-patch-merge-pr-9nk7l7` from master 847912a; npm test 2077/2077, build + build:personal PASS; PR opened and merged per PO request.
+
+## 2026-12-06 — Claude Code — BIMBE-FAMIGLIA
+- TASK BIMBE-FAMIGLIA; OWNER Claude Code; previous task BIMBE (merged #377, d48334c); BRANCH `claude/bimbe-famiglia-17965521721433`.
+- OBJECTIVE: the mamma and the bimbe enter «Bimbe» with their own account, read and edit only the bimbe cards (PO 2026-12-06).
+- FILES: supabase/archivio/migrations/20261206120000_bimbe_famiglia.sql (new), personal/src/lib/famiglia.js (new), personal/src/cose/AccessoFamiglia.jsx (new), personal/src/{App,Accesso}.jsx, personal/src/cose/{AppCose,AppSola}.jsx, tests/bimbeFamiglia.test.mjs (new), tests/{archivioPersonale,personalCaricamento}.test.mjs, coordination.
+- DATABASE: one migration (new table famiglia_accessi with owner RLS, e_famiglia_bimbe, chi_sono, archivio_blocca_registrazioni widened to the active family list, three mie_cose policies limited to ambito 'bimbe'). NOT applied.
+- TESTS: npm test 2086/2086; build + build:personal PASS; visual personal-app-cose PASS.
+- RISKS: RLS change on the personal archive (only mie_cose 'bimbe' rows opened; documents/Drive stay owner-only, family sees no attachments). Production policies not re-read in this session: before applying, read-only check that no table has a policy not based on e_proprietario().
+- NEXT ACTION: PO "Vai" → read-only policy check, apply migration, verify; PO enables sign-ups in Supabase Auth and adds the /bimbe/ redirect URLs; PO "Mergia" → merge PR; PO adds emails from Bimbe › Accesso famiglia.
+- Addendum BIMBE-PASSWORD (2026-12-06): PO "Metti anche sezione password e poi si può collegare a classroom ?" → plain passwords protected by access; Classroom link now, API later. Files: personal/src/lib/mieCose.js, personal/src/cose/AppCose.jsx, tests/bimbePassword.test.mjs (new), tests/mieCose.test.mjs. No DB change. npm test 2090/2090; build + build:personal PASS; visual PASS. Next: PO "Vai" (migration famiglia) and "Mergia"; Classroom API only after PO decision and school consent.
+- Addendum BIMBE-FAMIGLIA (2026-12-06): PO "Vai" → migration applied on archivio-documenti with the missing `archivio_solo_proprietario` trigger added (it had never existed in production). Verified policies, trigger, grants and a rolled-back RLS simulation (see current-task). Next: PO enables sign-ups + /bimbe/ redirect URLs in Supabase Auth; PO "Mergia".
