@@ -111,7 +111,7 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false }) {
     </section>}
 
     <div className="pp-ac-barra">
-      {schede.length > 2 && <input className="pp-md-cerca" type="search" placeholder={`Cerca: targa, polizza, ${idAmbito === 'salute' ? 'medico, allergie' : idAmbito === 'casa' ? 'POD, caldaia' : 'officina'}…`} value={cerca} onChange={(e) => setCerca(e.target.value)} aria-label={`Cerca in ${a.nome}`} />}
+      {schede.length > 2 && <input className="pp-md-cerca" type="search" placeholder={`Cerca: targa, polizza, ${idAmbito === 'salute' ? 'medico, allergie' : idAmbito === 'bimbe' ? 'scuola, pediatra' : idAmbito === 'casa' ? 'POD, caldaia' : 'officina'}…`} value={cerca} onChange={(e) => setCerca(e.target.value)} aria-label={`Cerca in ${a.nome}`} />}
       {documenti && <button type="button" className="pp-bottone pp-bottone-chiaro" onClick={documenti}>{idAmbito === 'salute' ? 'Referti ed esami' : 'Documenti'}</button>}
     </div>
     <div className="pp-md-linguette" role="tablist">

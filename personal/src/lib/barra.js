@@ -75,6 +75,7 @@ export const AGGIUNTE = [
   { id: 'rubrica', nome: 'Rubrica', azione: { apri: { tipo: 'rubrica' } } }, // RUBRICA
   { id: 'liste', nome: 'Spesa e regali', azione: { apri: { tipo: 'liste' } } }, // SPESA-REGALI
   { id: 'banche', nome: 'Banche', azione: { apri: { tipo: 'banche' } } }, // BANCHE
+  { id: 'bimbe', nome: 'Bimbe', azione: { apri: { tipo: 'bimbe' } } }, // BIMBE
   { id: 'studio', nome: 'Studio', azione: { href: 'studio' } },
   { id: 'impostazioni', nome: 'Impostazioni', azione: { apri: { tipo: 'impostazioni' } } },
 ];
@@ -109,7 +110,7 @@ export const cartellaStart = (id) => CARTELLE_START[id] || null;
 // ICONE-START (PO 2026-11-26): «Tutte le app» in Start, a gruppi, come le app del telefono. Ogni app nuova aggiunta
 // ad AGGIUNTE compare da sola (senza gruppo assegnato va in «Le tue app»). Google e Office mostrano le loro app.
 const GRUPPO_APP = {
-  auto: 'cose', casa: 'cose', salute: 'cose', rubrica: 'cose', liste: 'cose', banche: 'cose', dati: 'cose', conti: 'cose', personali: 'cose',
+  auto: 'cose', casa: 'cose', salute: 'cose', rubrica: 'cose', liste: 'cose', banche: 'cose', bimbe: 'cose', dati: 'cose', conti: 'cose', personali: 'cose',
   studio: 'lavoro', legal: 'lavoro', pratiche: 'lavoro', concordato: 'lavoro',
   impostazioni: 'sistema', google: null, office: null, // le cartelle diventano i gruppi Google e Office
 };

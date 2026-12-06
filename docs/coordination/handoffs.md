@@ -5244,3 +5244,13 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - RISKS: installed icons may keep the old image until reinstall (OS-dependent). Not checked on a real phone.
 - NEXT ACTION: PO review + "Mergia"; then app «Bimbe» (icon «Arcobaleno», move the sparkle inside the safe circle) once the PO says where it lives or asks to create it.
 - Addendum ICONA-GIORNO (2026-12-05): PO "Mergia dentro app va bene se cambia il numero" → IconaGiorno (pastel gem + day number, midnight/visibility refresh) in Personal header and login; files shared/altro/{IconaGiorno.jsx,giorno.js}, personal/src/{App,Accesso}.jsx, personal/src/pro.css, tests/iconaGiorno.test.mjs. npm test 2076/2076; build + build:personal PASS. Next: PR + merge after green checks (PO asked "Mergia").
+
+## 2026-12-05 — Claude Code — BIMBE
+- TASK BIMBE; OWNER Claude Code; previous task ICONA-GEMMA-PASTELLO (merged #376); BRANCH `ccr-c325a9aa-xhvuh1`.
+- OBJECTIVE: «Bimbe» app (cards per child) in Personal and installable on its own, icon «Arcobaleno».
+- FILES: personal/src/lib/{mieCose,appCose,barra,iconeColore}.js, personal/src/sezioni/bimbe/index.jsx (new), personal/src/sezioni/{index.js,altro/index.jsx,altro/HomeTelefono.jsx,altro/Personale.jsx}, personal/src/cose/{IconeCose,AppCose}.jsx, personal/src/IconeFinestre.jsx, personal/index.html, vite.config.js, vercel.json, scripts/icone-app-cose{,-dati}.mjs, public/bimbe*, migration 20261205120000_mie_cose_bimbe.sql, tests (mieCose, archivioPersonale, iconeStart, personalSezioni, visual personal-app-cose), coordination.
+- DATABASE: one migration (CHECK widened), not applied.
+- TESTS: npm test 2077/2077; build + build:personal PASS; visual personal-app-cose PASS.
+- NEXT ACTION: PO "Vai" → apply migration; PO "Mergia" → PR + merge; then PO installs /bimbe/ and adds the cards.
+- Addendum BIMBE (2026-12-06): PO "Vai e mergia" → migration applied on archivio-documenti and verified. git push refused with 403 (Claude GitHub access for the repo) although `gh api` reads work; merge blocked until access is fixed.
+- Addendum BIMBE (2026-12-06, session 2): patch applied on branch `claude/apply-patch-merge-pr-9nk7l7` from master 847912a; npm test 2077/2077, build + build:personal PASS; PR opened and merged per PO request.

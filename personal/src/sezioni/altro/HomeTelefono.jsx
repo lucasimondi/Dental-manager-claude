@@ -26,6 +26,7 @@ export const AGGIUNTE_TELEFONO = [
   ['salute', 'Salute', 'salute', { apri: 'saluteApp' }], ['rubrica', 'Rubrica', 'rubrica', { apri: 'rubrica' }],
   ['liste', 'Spesa e regali', 'liste', { apri: 'liste' }], // SPESA-REGALI
   ['banche', 'Banche', 'banche', { apri: 'banche' }], // BANCHE
+  ['bimbe', 'Bimbe', 'bimbe', { apri: 'bimbe' }], // BIMBE
   ['dati', 'I miei dati', 'dati', { vai: 'dati' }], ['personali', 'Identità', 'portafoglio', { vai: 'documenti', sotto: 'personali' }],
   ['note', 'Note', 'note', { vai: 'note' }], ['legal', 'Pratiche', 'pratiche', { vai: 'legal' }],
 ];

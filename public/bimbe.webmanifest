@@ -1,0 +1,30 @@
+{
+  "name": "Poliedron Bimbe",
+  "short_name": "Bimbe",
+  "description": "Bimbe: scuola, pediatra, vaccini, taglie e attività di ogni bimba",
+  "id": "/poliedron/bimbe/",
+  "start_url": "/poliedron/bimbe/",
+  "scope": "/poliedron/bimbe/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f4f7",
+  "theme_color": "#7C3AED",
+  "icons": [
+    {
+      "src": "/bimbe-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/bimbe-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/bimbe-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

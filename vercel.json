@@ -137,6 +137,22 @@
       "destination": "/personal/index.html"
     },
     {
+      "source": "/poliedron/bimbe",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/poliedron/bimbe/",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/bimbe",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/bimbe/",
+      "destination": "/personal/index.html"
+    },
+    {
       "source": "/poliedron/archivio",
       "destination": "/archivio/index.html"
     },

@@ -90,7 +90,7 @@ test('app a sé: indirizzi /poliedron/auto/ e /auto/ sul dominio personale, mani
   assert.equal(indirizzoAppCosa('casa', altro), '/poliedron/casa/');
   assert.equal(manifestAppCosa('salute', dominio), '/salute-dominio.webmanifest');
   const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')).rewrites;
-  for (const id of ['auto', 'casa', 'salute', 'rubrica', 'liste', 'banche']) {
+  for (const id of ['auto', 'casa', 'salute', 'rubrica', 'liste', 'banche', 'bimbe']) {
     for (const [file, base] of [[`${id}.webmanifest`, '/poliedron/'], [`${id}-dominio.webmanifest`, '/']]) {
       const m = JSON.parse(readFileSync(`public/${file}`, 'utf8'));
       assert.equal(m.start_url, `${base}${id}/`); assert.equal(m.scope, `${base}${id}/`); assert.equal(m.display, 'standalone');
@@ -98,7 +98,7 @@ test('app a sé: indirizzi /poliedron/auto/ e /auto/ sul dominio personale, mani
     }
     for (const s of [`/poliedron/${id}`, `/poliedron/${id}/`, `/${id}`, `/${id}/`]) assert.ok(vercel.some((r) => r.source === s && r.destination === '/personal/index.html'), s);
   }
-  assert.match(readFileSync('personal/index.html', 'utf8'), /\(auto\|casa\|salute\|rubrica\|liste\|banche\)/);
+  assert.match(readFileSync('personal/index.html', 'utf8'), /\(auto\|casa\|salute\|rubrica\|liste\|banche\|bimbe\)/);
 });
 
 test('migrazione: tabella del proprietario, solo aggiunte, nessuna cancellazione né dato vero', () => {
@@ -116,8 +116,8 @@ test('migrazione: tabella del proprietario, solo aggiunte, nessuna cancellazione
 
 test('app a sé: il service worker dello Studio non risponde su /auto/, /casa/, /salute/', () => {
   const cfg = readFileSync('vite.config.js', 'utf8');
-  assert.match(cfg.match(/navigateFallbackDenylist: \[(.*)\]/)[1], /\(auto\|casa\|salute\|rubrica\|liste\|banche\)/);
-  assert.match(cfg, /\/\^\\\/\(auto\|casa\|salute\|rubrica\|liste\|banche\)\(\\\/\|\$\)\/\.test\(url\.pathname\)/);
+  assert.match(cfg.match(/navigateFallbackDenylist: \[(.*)\]/)[1], /\(auto\|casa\|salute\|rubrica\|liste\|banche\|bimbe\)/);
+  assert.match(cfg, /\/\^\\\/\(auto\|casa\|salute\|rubrica\|liste\|banche\|bimbe\)\(\\\/\|\$\)\/\.test\(url\.pathname\)/);
 });
 
 test('documenti della scheda: tag cosa/allegato, chiavi per trovarli in archivio', async () => {
@@ -132,4 +132,20 @@ test('documenti della scheda: tag cosa/allegato, chiavi per trovarli in archivio
   const vista = readFileSync('personal/src/cose/Allegati.jsx', 'utf8') + readFileSync('personal/src/lib/mieCose.js', 'utf8');
   assert.match(vista, /clinico_pazienti/, 'i documenti dei pazienti non si collegano');
   assert.doesNotMatch(vista, /\.delete\(/);
+});
+
+test('BIMBE: ambito con scuola, salute, taglie e attività; migrazione che allarga solo il controllo', async () => {
+  const { ambito, nuovaCosa, ID_AMBITI, FASCICOLO_ALLEGATI, TIPI_ALLEGATO } = await import('../personal/src/lib/mieCose.js');
+  const a = ambito('bimbe');
+  assert.ok(ID_AMBITI.includes('bimbe'));
+  assert.deepEqual(a.gruppi.map(([g]) => g), ['bimba', 'scuola', 'salute', 'taglie', 'attivita', 'altro']);
+  const s = nuovaCosa('bimbe', 'bimba', 'Prova', 0);
+  assert.equal(s.ambito, 'bimbe');
+  const scadenze = a.base.bimba.filter((c) => c.avviso).map((c) => c.etichetta);
+  assert.ok(scadenze.includes('Prossimo vaccino') && scadenze.includes('Certificato medico sportivo'));
+  assert.equal(FASCICOLO_ALLEGATI.bimbe, 'famiglia_scuola');
+  assert.ok(TIPI_ALLEGATO.bimbe.includes('Pagella'));
+  const sql = readFileSync('supabase/archivio/migrations/20261205120000_mie_cose_bimbe.sql', 'utf8');
+  assert.match(sql, /check \(ambito in \('auto', 'casa', 'salute', 'bimbe'\)\)/);
+  assert.doesNotMatch(sql, /drop table|delete from|truncate|update /i);
 });
