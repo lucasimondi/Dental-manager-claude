@@ -29,7 +29,7 @@ import { eScan } from './lib/scan.js';
 import { appCosaDaIndirizzo } from './lib/appCose.js';
 const AppSola = differito(() => import('./cose/AppSola.jsx'), 'AppSola'); // APP-AUTO-CASA-SALUTE: app a sé
 import { INGRESSI, PAGINE_AGGIUNGI, LIVELLI_AGGIUNGI, voceDaIndirizzo } from './lib/ingressi.js';
-import { Accesso, NuovaPassword } from './Accesso.jsx';
+import { Accesso, NuovaPassword, SenzaAccesso, useRuolo } from './Accesso.jsx';
 import { sezione, pagina, titoloPagina } from './sezioni/index.js';
 import { IconaPiu, IconaImpostazioni } from './Icone.jsx';
 import IconaGiorno from '../../shared/altro/IconaGiorno.jsx';
@@ -183,9 +183,13 @@ export default function App() {
     });
     return () => sub.subscription.unsubscribe();
   }, []);
+  const [ruolo, riprova] = useRuolo(sessione?.user?.id); // BIMBE-FAMIGLIA: un account famiglia vede solo «Bimbe»
   if (sessione === undefined) return null;
   if (recupero && sessione) return <NuovaPassword onFatto={() => setRecupero(false)} />;
   if (!sessione) return <Accesso />;
+  if (!ruolo) return null;
+  if (ruolo === 'errore' || ruolo === 'nessuno') return <SenzaAccesso errore={ruolo === 'errore'} email={sessione.user?.email} onRiprova={riprova} />;
+  if (ruolo === 'famiglia') return <AppSola id="bimbe" famiglia />;
   if (appCosaDaIndirizzo()) return <AppSola id={appCosaDaIndirizzo()} />;
   return eScan() ? <Scan email={sessione.user?.email} /> : <Archivio email={sessione.user?.email} />;
 }

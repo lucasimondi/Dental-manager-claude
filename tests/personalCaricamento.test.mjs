@@ -90,7 +90,10 @@ test('app: login con password che resta valido sulla Home e recupero password vi
   assert.match(app, /const INDIRIZZO_APP = \(\) => `\$\{location\.origin\}\$\{location\.pathname\}`;/);
   assert.match(app, /evento === 'PASSWORD_RECOVERY'/);
   assert.match(app, /auth\.updateUser\(\{ password \}\)/);
-  assert.doesNotMatch(app, /signInWithOtp|signUp\(/, 'niente link magici né nuove registrazioni');
+  assert.doesNotMatch(app, /signInWithOtp/, 'niente link magici');
+  // BIMBE-FAMIGLIA (PO 2026-12-06): nuove registrazioni solo da «Bimbe» (il database ammette solo la lista famiglia).
+  assert.equal(app.match(/signUp\(/g)?.length, 1);
+  assert.match(app, /modo === 'crea'\) \{[\s\S]*?auth\.signUp\(/);
 });
 
 test('dominio proprio: personal.poliedrasoft.it porta a Poliedron Personal con il suo manifest', () => {

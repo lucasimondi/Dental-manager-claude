@@ -11,6 +11,7 @@ import {
 import { Conferma, Vuoto } from '../ui.jsx';
 import { IconaApp } from './IconeCose.jsx';
 import { Allegati } from './Allegati.jsx';
+import { AccessoFamiglia } from './AccessoFamiglia.jsx'; // BIMBE-FAMIGLIA
 import './cose.css';
 
 const ATTESA = 700;
@@ -38,7 +39,7 @@ async function fotoRidotta(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export function AppCose({ ambito: idAmbito, ctx, aParte = false }) {
+export function AppCose({ ambito: idAmbito, ctx, aParte = false, famiglia = false }) {
   const a = datiAmbito(idAmbito);
   const [schede, setSchede] = useState(null), [cerca, setCerca] = useState(''), [attiva, setAttiva] = useState(null);
   const [stato, setStato] = useState('');
@@ -121,7 +122,7 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false }) {
       <button type="button" className="pp-md-linguetta-piu" onClick={() => vaiA('nuova')}>+ Aggiungi</button>
     </div>
     <div className="pp-md-striscia" ref={striscia} onScroll={alloScorrere}>
-      {visibili.map((s) => <Scheda key={s.id} s={s} a={a} ctx={ctx} aParte={aParte} cambia={(p, subito) => cambia(s.id, p, subito)} archivia={() => archivia(s.id)} mostra={ctx.mostra} />)}
+      {visibili.map((s) => <Scheda key={s.id} s={s} a={a} ctx={ctx} aParte={aParte} famiglia={famiglia} cambia={(p, subito) => cambia(s.id, p, subito)} archivia={() => archivia(s.id)} mostra={ctx.mostra} />)}
       {!visibili.length && cerca && <div className="pp-md-scheda pp-md-vuota">Nessuna scheda contiene «{cerca}».</div>}
       <div className="pp-md-scheda pp-md-nuova" data-scheda="nuova">
         <strong>{schede.length ? 'Aggiungi' : `Inizia: aggiungi ${idAmbito === 'auto' ? 'il tuo primo veicolo' : idAmbito === 'casa' ? 'la tua casa' : 'una persona'}`}</strong>
@@ -129,6 +130,7 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false }) {
         {a.tipi.map(([t, n]) => <button key={t} type="button" className="pp-bottone pp-bottone-chiaro" onClick={() => aggiungi(t)}>+ {n}</button>)}
       </div>
     </div>
+    {idAmbito === 'bimbe' && !famiglia && <AccessoFamiglia ctx={ctx} />}
   </div>;
 }
 
@@ -207,7 +209,7 @@ function Registro({ s, a: app, cambia, modifica }) {
   </section>;
 }
 
-function Scheda({ s, a, ctx, aParte, cambia, archivia, mostra }) {
+function Scheda({ s, a, ctx, aParte, famiglia, cambia, archivia, mostra }) {
   const [modifica, setModifica] = useState(Boolean(s._nuova)), [chiedi, setChiedi] = useState(false);
   const campi = s.campi || [], persone = s.persone || [];
   const metti = (i, patch) => cambia({ campi: campi.map((c, j) => (j === i ? { ...c, ...patch } : c)) });
@@ -245,7 +247,8 @@ function Scheda({ s, a, ctx, aParte, cambia, archivia, mostra }) {
       </section>;
     })}
 
-    <Allegati s={s} a={a} ctx={ctx} aParte={aParte} modifica={modifica} />
+    {/* BIMBE-FAMIGLIA: i documenti stanno nell'archivio di Luca (Drive), un account famiglia non li vede. */}
+    {famiglia ? <p className="pp-md-mancano">I documenti (pagelle, certificati, referti) si vedono dall'account principale.</p> : <Allegati s={s} a={a} ctx={ctx} aParte={aParte} modifica={modifica} />}
 
     <Registro s={s} a={a} cambia={cambia} modifica={modifica} />
 

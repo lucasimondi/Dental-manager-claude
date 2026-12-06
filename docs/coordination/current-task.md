@@ -1,3 +1,11 @@
+# Current task — BIMBE-FAMIGLIA accesso famiglia a «Bimbe» (2026-12-06)
+- OWNER Claude Code; branch `claude/apply-patch-merge-pr-9nk7l7` (from master d48334c = PR #377 BIMBE merged).
+- REQUEST PO 2026-12-06: "Come le facciamo accedere ?" → option 2 «Accesso famiglia solo per Bimbe»; who: "Le bimbe, La mamma / partner"; permissions: "Leggere e modificare".
+- DONE (code): migration `supabase/archivio/migrations/20261206120000_bimbe_famiglia.sql` (table `famiglia_accessi` owner-only; `e_famiglia_bimbe()`, `chi_sono()`; registrations open only to Luca + active family list; mie_cose policies select/insert/update only where ambito='bimbe'; no delete, no other table). App: `useRuolo`/`SenzaAccesso` + «Prima volta? Crea il tuo accesso» (signUp) on /bimbe/ in `Accesso.jsx`; family account → only `AppSola bimbe` (Esci, no documents); owner panel «Accesso famiglia» in Bimbe (`cose/AccessoFamiglia.jsx`, `lib/famiglia.js`).
+- DB: migration NOT applied. Needs PO "Vai". Supabase Auth must allow sign-ups (the DB trigger still blocks every email not in the list) and Redirect URLs must include the /bimbe/ addresses for the confirmation link.
+- VALIDATION: npm test 2086/2086; build + build:personal PASS; visual personal-app-cose PASS. NOT VERIFIED: real sign-up/confirmation email, RLS on production (after Vai: test with a family account).
+- ROLLBACK: revert the PR; DB: statements in the migration header.
+
 # Current task — BIMBE app «Bimbe» (2026-12-05)
 - OWNER Claude Code; branch `ccr-c325a9aa-xhvuh1` (master 847912a = PR #376 merged, merged into the branch).
 - REQUEST PO 2026-12-05 (verbatim): "Ora costruisci app per bimbe così come ci siamo detti" (icon chosen earlier: «C · Arcobaleno»).
