@@ -5,6 +5,7 @@
 - DB: migration NOT applied. Needs PO "Vai". Supabase Auth must allow sign-ups (the DB trigger still blocks every email not in the list) and Redirect URLs must include the /bimbe/ addresses for the confirmation link.
 - VALIDATION: npm test 2086/2086; build + build:personal PASS; visual personal-app-cose PASS. NOT VERIFIED: real sign-up/confirmation email, RLS on production (after Vai: test with a family account).
 - ROLLBACK: revert the PR; DB: statements in the migration header.
+- ADDENDUM BIMBE-PASSWORD (PO 2026-12-06: "Metti anche sezione password e poi si può collegare a classroom ?" → "Semplici, protette dall'accesso" + "Prima entrambe, poi vediamo"): group «Account e password» in each Bimbe card (Google school account, its password, registro elettronico user/password); field type `password` hidden until «Mostra», kept verbatim, excluded from «Copia tutto» and search; «Apri Classroom» opens classroom.google.com with `authuser` = the school email; older cards get «+ Aggiungi Classroom e registro elettronico». Passwords are plain text in mie_cose (RLS: Luca + family accounts). No DB change. Classroom API (compiti e scadenze) NOT started: needs a Google Cloud OAuth project, Google verification of Classroom scopes and the school's admin consent → PO decision later. npm test 2090/2090; build + build:personal PASS; visual personal-app-cose PASS.
 
 # Current task — BIMBE app «Bimbe» (2026-12-05)
 - OWNER Claude Code; branch `ccr-c325a9aa-xhvuh1` (master 847912a = PR #376 merged, merged into the branch).

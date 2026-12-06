@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { archivioDb } from '../lib/supabasePersonal.js';
 import {
-  ambito as datiAmbito, archiviaCosa, caricaCose, campiDi, CAMPI_CONTATTO, COLORI, creaCosa, daCompilare, dataBreve, dataIso, euro, filtra,
+  ACCOUNT_BIMBE, ambito as datiAmbito, archiviaCosa, indirizzoClassroom, caricaCose, campiDi, CAMPI_CONTATTO, COLORI, creaCosa, daCompilare, dataBreve, dataIso, euro, filtra,
   FOTO_MASSIMA, numero, nuovaCosa, registroDi, ordinaRegistro, PASSI_FOTO, salvaCosa, scadenzeDi, scadenzeTutte, testoContatto, testoCosa, testoScadenza, TIPI_CAMPO, totaleRegistro,
 } from '../lib/mieCose.js';
 import { Conferma, Vuoto } from '../ui.jsx';
@@ -152,6 +152,8 @@ function Foto({ s, cambia, mostra, modifica, a }) {
 
 function Campo({ s, c, metti, togli, modifica, mostra }) {
   const id = `ac-v-${s.id}-${c.i}`;
+  const [vedi, setVedi] = useState(false); // BIMBE-PASSWORD: nascosta finché non si tocca «Mostra»
+  const segreta = c.tipo === 'password' && !vedi;
   const valore = c.tipo === 'data' ? (dataIso(c.valore) || '') : (c.valore || '');
   const sc = c.avviso && dataIso(c.valore) ? scadenzeDi({ ...s, campi: [c] })[0] : null;
   return <div className={`pp-md-campo pp-ac-campo${sc ? ` ${sc.stato}` : ''}`}>
@@ -160,8 +162,10 @@ function Campo({ s, c, metti, togli, modifica, mostra }) {
       <select value={c.tipo || 'testo'} onChange={(e) => metti(c.i, { tipo: e.target.value, avviso: e.target.value === 'data' && c.avviso })} aria-label="Tipo di campo">{TIPI_CAMPO.map(([t, n]) => <option key={t} value={t}>{n}</option>)}</select>
       {c.tipo === 'data' && <label className="pp-ac-avviso"><input type="checkbox" checked={Boolean(c.avviso)} onChange={(e) => metti(c.i, { avviso: e.target.checked })} />Scadenza</label>}
     </span> : <label htmlFor={id}>{c.etichetta}{sc && <em className={`pp-ac-quando ${sc.stato}`}> · {testoScadenza(sc).split(' · ')[1]}</em>}</label>}
-    <input className={`pp-md-valore${c.valore ? '' : ' vuoto'}`} id={id} type={c.tipo === 'data' ? 'date' : 'text'} inputMode={c.tipo === 'numero' ? 'numeric' : undefined}
+    <input className={`pp-md-valore${c.valore ? '' : ' vuoto'}`} id={id} type={c.tipo === 'data' ? 'date' : segreta ? 'password' : 'text'} inputMode={c.tipo === 'numero' ? 'numeric' : undefined}
+      autoComplete={c.tipo === 'password' ? 'off' : undefined}
       value={valore} placeholder="Da compilare" onChange={(e) => metti(c.i, { valore: e.target.value })} aria-label={c.etichetta} spellCheck={false} />
+    {c.tipo === 'password' && !modifica && c.valore && <button type="button" className="pp-md-copia" aria-pressed={vedi} aria-label={`${vedi ? 'Nascondi' : 'Mostra'} ${c.etichetta}`} onClick={() => setVedi((x) => !x)}>{vedi ? 'Nascondi' : 'Mostra'}</button>}
     {modifica ? <button type="button" className="pp-md-x" aria-label={`Togli ${c.etichetta}`} onClick={() => togli(c.i)}>✕</button>
       : <button type="button" className="pp-md-copia" disabled={!c.valore} aria-label={`Copia ${c.etichetta}`} onClick={() => copia(c.tipo === 'data' && dataIso(c.valore) ? dataBreve(dataIso(c.valore)) : c.valore, mostra, `${c.etichetta} copiato`)}>Copia</button>}
   </div>;
@@ -239,11 +243,17 @@ function Scheda({ s, a, ctx, aParte, famiglia, cambia, archivia, mostra }) {
 
     {a.gruppi.map(([g, titolo]) => {
       const righe = campiDi(s, g);
+      // BIMBE-PASSWORD: le schede create prima hanno il gruppo vuoto: un tocco aggiunge account e password.
+      if (!righe.length && !modifica && g === 'account') return <section key={g} className="pp-md-gruppo"><h4>{titolo}</h4>
+        <button type="button" className="pp-md-piu" onClick={() => cambia({ campi: [...campi, ...ACCOUNT_BIMBE.map((c) => ({ ...c, valore: '' }))] }, true)}>+ Aggiungi Classroom e registro elettronico</button>
+        <button type="button" className="pp-bottone pp-bottone-chiaro" onClick={() => window.open(indirizzoClassroom(s), '_blank', 'noopener')}>Apri Classroom</button>
+      </section>;
       if (!righe.length && !modifica) return null;
       return <section key={g} className="pp-md-gruppo">
         <h4>{titolo}</h4>
         {righe.map((c) => <Campo key={c.i} s={s} c={c} metti={metti} togli={togli} modifica={modifica} mostra={mostra} />)}
         {modifica && <button type="button" className="pp-md-piu" onClick={() => cambia({ campi: [...campi, { gruppo: g, etichetta: '', valore: '', tipo: 'testo' }] })}>+ Aggiungi campo</button>}
+        {g === 'account' && <button type="button" className="pp-bottone pp-bottone-chiaro" onClick={() => window.open(indirizzoClassroom(s), '_blank', 'noopener')}>Apri Classroom</button>}
       </section>;
     })}
 
