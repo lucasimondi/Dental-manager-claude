@@ -79,6 +79,25 @@ export const AMBITI = {
     nuovo: 'Nuova persona',
   },
 };
+// BIMBE (PO 2026-12-05): una scheda per bimba: dati, scuola, salute, taglie, attività; registro di visite,
+// colloqui e attività; contatti di scuola, pediatra, babysitter.
+AMBITI.bimbe = {
+  id: 'bimbe', nome: 'Bimbe', breve: 'Bimbe', colore: '#8B5CF6', cosa: 'bimba',
+  sotto: 'Scuola, pediatra, vaccini, taglie, attività',
+  gruppi: [['bimba', 'Dati'], ['scuola', 'Scuola'], ['salute', 'Salute'], ['taglie', 'Taglie'], ['attivita', 'Attività e sport'], ['altro', 'Altro']],
+  tipi: [['bimba', 'Bimba'], ['altro', 'Altro']],
+  base: {
+    bimba: [C('bimba', 'Nome e cognome'), C('bimba', 'Data di nascita', 'd'), C('bimba', 'Codice fiscale'), C('bimba', "Carta d'identità: scadenza", 'da'), C('bimba', 'Passaporto: scadenza', 'da'),
+      C('scuola', 'Scuola'), C('scuola', 'Classe e sezione'), C('scuola', 'Maestre / insegnanti'), C('scuola', 'Orari'), C('scuola', 'Iscrizione prossimo anno', 'da'), C('scuola', 'Mensa e trasporto'),
+      C('salute', 'Pediatra'), C('salute', 'Telefono pediatra'), C('salute', 'Allergie'), C('salute', 'Gruppo sanguigno'), C('salute', 'Prossimo vaccino', 'da'), C('salute', 'Bilancio di salute', 'da'), C('salute', 'Controllo dentista', 'da'),
+      C('taglie', 'Altezza (cm)', 'n'), C('taglie', 'Peso (kg)', 'n'), C('taglie', 'Taglia vestiti'), C('taglie', 'Numero di scarpe'),
+      C('attivita', 'Sport / corso'), C('attivita', 'Giorni e orari'), C('attivita', 'Certificato medico sportivo', 'da')],
+    altro: [C('bimba', 'Descrizione')],
+  },
+  registro: { titolo: 'Visite, scuola e attività', voci: ['Pediatra', 'Vaccino', 'Dentista', 'Colloquio scuola', 'Pagella', 'Gita', 'Sport', 'Festa', 'Spesa', 'Altro'], km: false, aggiungi: 'visita, colloquio o attività' },
+  contatti: { titolo: 'Contatti', ruoli: ['Pediatra', 'Scuola', 'Maestra', 'Babysitter', 'Allenatore', 'Nonni', 'Genitori amici'] },
+  nuovo: 'Nuova bimba',
+};
 AMBITI.casa.base.ufficio = AMBITI.casa.base.casa;
 AMBITI.casa.base.box = AMBITI.casa.base.casa.filter((c) => !['utenze', 'manutenzione'].includes(c.gruppo));
 export const ambito = (id) => AMBITI[id] || null;
@@ -257,8 +276,9 @@ export const TIPI_ALLEGATO = {
   auto: ['Assicurazione', 'Libretto', 'Bollo', 'Revisione', 'Tagliando', 'Multa', 'Altro'],
   casa: ['Contratto / atto', 'Catasto', 'Bolletta', 'Assicurazione', 'Manutenzione', 'Altro'],
   salute: ['Referto', 'Ricetta', 'Tessera sanitaria', 'Vaccino', 'Altro'],
+  bimbe: ['Scuola', 'Pagella', 'Referto', 'Vaccino', 'Certificato', 'Documento', 'Altro'],
 };
-export const FASCICOLO_ALLEGATI = { auto: 'veicoli', casa: 'immobili', salute: 'sanitario_famiglia' };
+export const FASCICOLO_ALLEGATI = { auto: 'veicoli', casa: 'immobili', salute: 'sanitario_famiglia', bimbe: 'famiglia_scuola' };
 export const tagCosa = (id) => `cosa:${id}`;
 const tagTipo = (tipo) => `allegato:${pulito(tipo).toLowerCase()}`;
 export const tipoAllegato = (doc, idAmbito) => {

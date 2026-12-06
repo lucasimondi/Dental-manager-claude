@@ -23,6 +23,8 @@ export const PER_TE = [
   ['liste', 'Spesa e regali', 'liste', 'media', 'Lista della spesa, regali per Giulia, Martina e altri'],
   // BANCHE (2026-11-28): conti, IBAN e carte da copiare, con la Cassaforte dei codici.
   ['banche', 'Banche', 'banche', 'media', 'Conti, IBAN, carte e codici da copiare'],
+  // BIMBE (2026-12-05): una scheda per bimba, anche app a sé sulla Home del telefono.
+  ['bimbe', 'Bimbe', 'bimbe', 'media', 'Scuola, pediatra, vaccini, taglie, attività'],
   ['personali', 'Documenti personali', 'personali', 'media', "Carta d'identità, patente, codice fiscale"],
   ['foto', 'Foto', 'foto', 'media'],
   ['note', 'Note', 'nota', 'piccola'], ['diario', 'Diario', 'diario', 'piccola'], ['legal', 'Pratiche', 'pratiche', 'piccola'],

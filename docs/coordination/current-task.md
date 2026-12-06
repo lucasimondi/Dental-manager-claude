@@ -1,3 +1,11 @@
+# Current task — BIMBE app «Bimbe» (2026-12-05)
+- OWNER Claude Code; branch `ccr-c325a9aa-xhvuh1` (master 847912a = PR #376 merged, merged into the branch).
+- REQUEST PO 2026-12-05 (verbatim): "Ora costruisci app per bimbe così come ci siamo detti" (icon chosen earlier: «C · Arcobaleno»).
+- DONE: new ambito `bimbe` of the existing «mie cose» app (same as Auto/Casa/Salute): one card per child with Dati (nome, nascita, CF, scadenze carta d'identità/passaporto), Scuola, Salute (pediatra, allergie, prossimo vaccino, bilancio di salute, dentista), Taglie, Attività e sport (certificato medico sportivo); register «Visite, scuola e attività»; contacts; attachments in fascicolo `famiglia_scuola`. Installable on its own: /poliedron/bimbe/ and /bimbe/ on personal.poliedrasoft.it, manifests and icons `bimbe-*.png` = «Arcobaleno» (sparkle inside the 80% safe circle); Start/Home/barra/Personale entries.
+- DB: migration `supabase/archivio/migrations/20261205120000_mie_cose_bimbe.sql` widens `mie_cose_ambito_check` with 'bimbe' only. APPLIED 2026-12-06 after PO "Vai e mergia" (archivio-documenti, verified: CHECK now auto, casa, salute, bimbe).
+- VALIDATION: npm test 2077/2077; build + build:personal PASS; visual `tests/visual/personal-app-cose.mjs` PASS (Bimbe inside Personal and on its own).
+- NOT VERIFIED: real phone install. ROLLBACK: revert the PR; DB: restore the three-value CHECK (only if no 'bimbe' rows).
+
 # Current task — ICONA-GEMMA-PASTELLO icona di Luca (2026-12-05)
 - OWNER Claude Code; branch `ccr-c325a9aa-xhvuh1` (from master 8576494 = PR #375 merged).
 - REQUEST PO 2026-12-05 (verbatim): "Lavoriamo su icona , sulla mia e poi su quella di app bimbe , proponi deve essere bella professionale proponi sia per me che per bimbe" → proposals canvas (private artifact) → "C e c" → "In realtà mi piacciono di più quelle delle bimbe tipo la c , anche per me fammi proposte in questi sensi" → "Fammi proposta anche con il numero del giorno" → "Gemma pastello".

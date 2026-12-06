@@ -24,6 +24,9 @@ const COSE = {
     campi: [C('immobile', 'Indirizzo', 'Via Esempio 1, Città'), C('utenze', 'POD', 'IT000E00000000'), C('manutenzione', 'Revisione caldaia', tra(20), 'data', true)], registro: [], persone: [{ ruolo: 'Idraulico', nome: 'Idraulico Finto' }], note: null }],
   salute: [{ id: 's1', ambito: 'salute', tipo: 'persona', nome: 'Persona di prova', descrizione: null, colore: 'rosa', ordine: 0, foto: null,
     campi: [C('persona', 'Gruppo sanguigno', '0+'), C('medico', 'Medico di base', 'Dott. Finto'), C('medico', 'Tessera sanitaria: scadenza', tra(200), 'data', true), C('clinica', 'Allergie', 'Nessuna nota')], registro: [], persone: [], note: null }],
+  bimbe: [{ id: 'b1', ambito: 'bimbe', tipo: 'bimba', nome: 'Bimba di prova', descrizione: 'Prima elementare', colore: 'viola', ordine: 0, foto: null,
+    campi: [C('scuola', 'Scuola', 'Scuola Esempio'), C('scuola', 'Classe e sezione', '1ª B'), C('salute', 'Pediatra', 'Dott.ssa Finta'), C('salute', 'Prossimo vaccino', tra(30), 'data', true), C('taglie', 'Numero di scarpe', '28')],
+    registro: [{ data: '2026-11-10', voce: 'Colloquio scuola', importo: '' }], persone: [{ ruolo: 'Maestra', nome: 'Maestra Finta' }], note: null }],
 };
 // Una foto PNG finta (gradiente) da caricare.
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDK+mmyAAAAABJRU5ErkJggg==', 'base64');
@@ -106,7 +109,7 @@ try {
     // nuovo veicolo
     await page.getByRole('button', { name: '+ Moto' }).click(); await page.waitForTimeout(800);
     assert.ok(scritture.some((w) => w.metodo === 'POST' && w.body.ambito === 'auto' && w.body.tipo === 'moto' && w.body.campi.some((c) => c.etichetta === 'Scadenza bollo' && c.avviso)), `${nome}: si aggiunge una moto`);
-    for (const a of ['casa', 'salute']) {
+    for (const a of ['casa', 'bimbe', 'salute']) {
       await page.goto(`http://127.0.0.1:5187/tests/visual/personal-app-cose.html?ambito=${a}`);
       await page.locator('.pp-ac-scheda h3').first().waitFor();
       await page.screenshot({ path: `${out}/${nome}-${a}.png` });
@@ -117,6 +120,10 @@ try {
     await page.getByRole('link', { name: 'Apri Personal' }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Documenti' }).count(), 0, `${nome}: l'app a sé non apre pagine di Personal`);
     await page.screenshot({ path: `${out}/${nome}-casa-a-se.png` });
+    await page.goto('http://127.0.0.1:5187/tests/visual/personal-app-cose.html?ambito=bimbe&sola=1');
+    await page.getByRole('link', { name: 'Apri Personal' }).waitFor(); await page.locator('.pp-ac-scheda h3').first().waitFor();
+    assert.match(await page.locator('.pp-ac-sola-barra').innerText(), /Bimbe/);
+    await page.screenshot({ path: `${out}/${nome}-bimbe-a-se.png` });
     assert.deepEqual(errors, [], `${nome}: nessun errore`);
     await context.close();
   }
