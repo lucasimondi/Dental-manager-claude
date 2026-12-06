@@ -5256,7 +5256,7 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Addendum BIMBE (2026-12-06, session 2): patch applied on branch `claude/apply-patch-merge-pr-9nk7l7` from master 847912a; npm test 2077/2077, build + build:personal PASS; PR opened and merged per PO request.
 
 ## 2026-12-06 — Claude Code — BIMBE-FAMIGLIA
-- TASK BIMBE-FAMIGLIA; OWNER Claude Code; previous task BIMBE (merged #377, d48334c); BRANCH `claude/apply-patch-merge-pr-9nk7l7`.
+- TASK BIMBE-FAMIGLIA; OWNER Claude Code; previous task BIMBE (merged #377, d48334c); BRANCH `claude/bimbe-famiglia-17965521721433`.
 - OBJECTIVE: the mamma and the bimbe enter «Bimbe» with their own account, read and edit only the bimbe cards (PO 2026-12-06).
 - FILES: supabase/archivio/migrations/20261206120000_bimbe_famiglia.sql (new), personal/src/lib/famiglia.js (new), personal/src/cose/AccessoFamiglia.jsx (new), personal/src/{App,Accesso}.jsx, personal/src/cose/{AppCose,AppSola}.jsx, tests/bimbeFamiglia.test.mjs (new), tests/{archivioPersonale,personalCaricamento}.test.mjs, coordination.
 - DATABASE: one migration (new table famiglia_accessi with owner RLS, e_famiglia_bimbe, chi_sono, archivio_blocca_registrazioni widened to the active family list, three mie_cose policies limited to ambito 'bimbe'). NOT applied.
