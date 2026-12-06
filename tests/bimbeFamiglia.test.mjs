@@ -63,6 +63,7 @@ test('migration: registrazioni aperte solo a Luca e alla lista attiva', () => {
   assert.match(f, /<> 'luca\.simondi@gmail\.com'/);
   assert.match(f, /from public\.famiglia_accessi f[\s\S]*f\.tolto_il is null/);
   assert.match(f, /registrazioni chiuse/);
+  assert.match(SQL, /create trigger archivio_solo_proprietario\s+before insert or update of email on auth\.users\s+for each row execute function archivio_blocca_registrazioni\(\);/);
 });
 
 test('migration: la famiglia tocca solo le schede bimbe, senza cancellare', () => {

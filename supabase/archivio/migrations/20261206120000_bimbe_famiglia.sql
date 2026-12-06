@@ -8,7 +8,8 @@
 -- ROLLBACK (solo se serve):
 --   drop policy if exists famiglia_bimbe_leggi on mie_cose; drop policy if exists famiglia_bimbe_aggiungi on mie_cose;
 --   drop policy if exists famiglia_bimbe_modifica on mie_cose; drop function if exists chi_sono();
---   ripristinare archivio_blocca_registrazioni() di 20261013090000; drop function if exists e_famiglia_bimbe();
+--   ripristinare archivio_blocca_registrazioni() di 20261013090000 (il trigger archivio_solo_proprietario resta: blocca
+--   tutti tranne Luca); drop function if exists e_famiglia_bimbe();
 --   drop table if exists famiglia_accessi;  (gli account famiglia restano in auth.users ma non vedono più nulla)
 
 create table if not exists famiglia_accessi (
@@ -68,6 +69,12 @@ begin
   end if;
   return new;
 end $$;
+-- In produzione il trigger di 20261013090000 non era mai stato creato (verificato il 2026-12-06: nessun trigger su
+-- auth.users): lo si crea qui, così con le registrazioni aperte in Supabase Auth entrano solo Luca e la lista.
+drop trigger if exists archivio_solo_proprietario on auth.users;
+create trigger archivio_solo_proprietario
+  before insert or update of email on auth.users
+  for each row execute function archivio_blocca_registrazioni();
 
 -- Bimbe: lettura, aggiunta e modifica delle sole schede 'bimbe' (le policy si sommano a «proprietario»).
 do $$
