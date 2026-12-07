@@ -1,3 +1,10 @@
+# Current task — SKILL-UI-UX-PRO-MAX skill UI nel repo (2026-12-07)
+- OWNER Claude Code; branch `ccr-e1a6e8d2-jahkci` (from master 2dbf8de = PR #378 merged).
+- REQUEST PO 2026-12-07: "Mi serve una in particolare per la ui" → "Ui pro max ?" → "Vai, mettila nel repo".
+- DONE: project skill `.claude/skills/ui-ux-pro-max/` copied from github.com/nextlevelbuilder/ui-ux-pro-max-skill @ ad81b31 (MIT, LICENSE included); upstream `scripts/tests` left out. Content: SKILL.md, references, offline CSV/JSON data, Python 3 search scripts (stdlib only; no network calls or subprocess found on review). No app code, no DB, no deploy impact.
+- NOT VERIFIED: running `scripts/search.py` — blocked by the session permission classifier; the skill instructions (SKILL.md/references) are readable regardless.
+- ROLLBACK: delete `.claude/skills/ui-ux-pro-max/` (revert the commit).
+
 # Current task — BIMBE-FAMIGLIA accesso famiglia a «Bimbe» (2026-12-06)
 - OWNER Claude Code; branch `claude/bimbe-famiglia-17965521721433` (from master d48334c = PR #377 BIMBE merged).
 - REQUEST PO 2026-12-06: "Come le facciamo accedere ?" → option 2 «Accesso famiglia solo per Bimbe»; who: "Le bimbe, La mamma / partner"; permissions: "Leggere e modificare".
