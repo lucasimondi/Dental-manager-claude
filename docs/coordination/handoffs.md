@@ -5265,3 +5265,11 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - NEXT ACTION: PO "Vai" → read-only policy check, apply migration, verify; PO enables sign-ups in Supabase Auth and adds the /bimbe/ redirect URLs; PO "Mergia" → merge PR; PO adds emails from Bimbe › Accesso famiglia.
 - Addendum BIMBE-PASSWORD (2026-12-06): PO "Metti anche sezione password e poi si può collegare a classroom ?" → plain passwords protected by access; Classroom link now, API later. Files: personal/src/lib/mieCose.js, personal/src/cose/AppCose.jsx, tests/bimbePassword.test.mjs (new), tests/mieCose.test.mjs. No DB change. npm test 2090/2090; build + build:personal PASS; visual PASS. Next: PO "Vai" (migration famiglia) and "Mergia"; Classroom API only after PO decision and school consent.
 - Addendum BIMBE-FAMIGLIA (2026-12-06): PO "Vai" → migration applied on archivio-documenti with the missing `archivio_solo_proprietario` trigger added (it had never existed in production). Verified policies, trigger, grants and a rolled-back RLS simulation (see current-task). Next: PO enables sign-ups + /bimbe/ redirect URLs in Supabase Auth; PO "Mergia".
+
+## 2026-12-07 — Claude Code — SKILL-UI-UX-PRO-MAX
+- TASK: SKILL-UI-UX-PRO-MAX. BRANCH: `ccr-e1a6e8d2-jahkci` from `master@2dbf8de`. OBJECTIVE: add the UI/UX skill «UI UX Pro Max» as a project skill (PO request).
+- FILES: `.claude/skills/ui-ux-pro-max/**` (upstream nextlevelbuilder/ui-ux-pro-max-skill @ ad81b31, MIT, without upstream tests), `docs/coordination/current-task.md`, this handoff.
+- DATABASE: none. DEPLOY: none (not part of the app build).
+- TESTS: script reviewed (stdlib only, offline data); execution NOT VERIFIED (blocked by session permissions).
+- RISKS: third-party content; future upstream updates must be copied by hand.
+- NEXT ACTION: PO decides on PR/merge; first UI task: run `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --stack react` (may need PO approval of the permission prompt).
