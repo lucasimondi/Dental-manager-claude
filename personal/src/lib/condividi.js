@@ -50,6 +50,8 @@ export async function condividi({ titolo, link, file, files }, nav = globalThis.
 }
 
 export function scaricaDocumento(file) {
+  // PDF-APP: dentro l'APK «Poliedra PDF» non ci sono download: salva l'app nativa (pdf/nativo.js).
+  if (typeof globalThis.__poliedraSalva === 'function') { void globalThis.__poliedraSalva(file); return; }
   const url=URL.createObjectURL(file);
   const a=document.createElement('a');a.href=url;a.download=file.name;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),60000);

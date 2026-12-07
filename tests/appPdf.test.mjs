@@ -89,3 +89,60 @@ test('PDF: i Recenti dell\'app mostrano solo PDF e restano sul telefono', () => 
   assert.match(readFileSync('personal/src/pdf/PdfHome.jsx', 'utf8'), /<RecentiFile [^>]*soloPdf/);
   assert.doesNotMatch(r, /fetch\(|archivioDb|supabase/);
 });
+
+/* ---------- APK «Poliedra PDF» (android/pdf) ---------- */
+import { leggiMessaggio, collegaApk, ponte, comeBase64 } from '../personal/src/pdf/nativo.js';
+
+test('APK: il messaggio con i file diventa File, tipi e dimensioni controllati', async () => {
+  const pdf = Buffer.from('%PDF-1.4 prova').toString('base64');
+  const r = leggiMessaggio(JSON.stringify({ tipo: 'file', files: [{ nome: 'a/b:c.pdf', mime: 'application/pdf', dati: pdf }, { nome: 'x.exe', mime: 'application/x-msdownload', dati: pdf }] }));
+  assert.equal(r.files.length, 1);
+  assert.equal(r.files[0].name, 'a_b_c.pdf'); assert.equal(r.files[0].type, 'application/pdf');
+  assert.equal(await r.files[0].text(), '%PDF-1.4 prova');
+  assert.deepEqual(leggiMessaggio(JSON.stringify({ tipo: 'file', files: [{ mime: 'text/html', dati: pdf }] })), { errore: 'Si possono aprire solo PDF e foto.' });
+  assert.deepEqual(leggiMessaggio(JSON.stringify({ tipo: 'errore', testo: 'troppo grande' })), { errore: 'troppo grande' });
+  for (const x of ['non json', JSON.stringify({ tipo: 'altro' }), JSON.stringify(null), 42]) assert.equal(leggiMessaggio(x), null);
+  const grande = Buffer.alloc(21 * 1024 * 1024).toString('base64');
+  assert.deepEqual(leggiMessaggio(JSON.stringify({ tipo: 'file', files: [{ mime: 'application/pdf', dati: grande }, { mime: 'application/pdf', dati: grande }] })), { errore: 'Il totale supera 40 MB.' });
+});
+
+test('APK: fuori dall\'APK nessun effetto; dentro: pronto, file ricevuti, condividi e salva verso l\'app', async () => {
+  assert.equal(ponte({}), null);
+  assert.equal(typeof collegaApk({ onFiles() {} }, { navigator: {} }), 'function');
+  const inviati = []; const nav = {};
+  const win = { navigator: nav, PoliedraPdf: { postMessage: (m) => inviati.push(JSON.parse(m)) } };
+  const ricevuti = []; const errori = [];
+  const stacca = collegaApk({ onFiles: (f) => ricevuti.push(...f), onErrore: (e) => errori.push(e) }, win);
+  assert.deepEqual(inviati[0], { tipo: 'pronto' });
+  win.PoliedraPdf.onmessage({ data: JSON.stringify({ tipo: 'file', files: [{ nome: 'm.pdf', mime: 'application/pdf', dati: Buffer.from('%PDF').toString('base64') }] }) });
+  win.PoliedraPdf.onmessage({ data: JSON.stringify({ tipo: 'errore', testo: 'no' }) });
+  assert.equal(ricevuti[0].name, 'm.pdf'); assert.deepEqual(errori, ['no']);
+  const f = new File(['%PDF-1.7'], 'firmato.pdf', { type: 'application/pdf' });
+  assert.equal(nav.canShare({ files: [f] }), true);
+  assert.equal(nav.canShare({ files: [new File(['x'], 'x.html', { type: 'text/html' })] }), false);
+  await nav.share({ files: [f], title: 'Firmato' });
+  assert.deepEqual(inviati[1], { tipo: 'condividi', titolo: 'Firmato', files: [{ nome: 'firmato.pdf', mime: 'application/pdf', dati: await comeBase64(f) }] });
+  await win.__poliedraSalva(f);
+  assert.equal(inviati[2].tipo, 'salva'); assert.equal(inviati[2].file.nome, 'firmato.pdf');
+  stacca(); assert.equal(win.__poliedraSalva, undefined);
+});
+
+test('APK: modulo separato, Apri con / Condividi per i PDF, stessa sicurezza dell\'APK agenda', () => {
+  const man = readFileSync('android/pdf/app/src/main/AndroidManifest.xml', 'utf8');
+  assert.match(man, /android:label="Poliedra PDF"/);
+  assert.match(man, /android\.intent\.action\.VIEW/); assert.match(man, /android\.intent\.action\.SEND_MULTIPLE/);
+  assert.match(man, /android:mimeType="application\/pdf"/);
+  assert.match(man, /allowBackup="false"/); assert.match(man, /usesCleartextTraffic="false"/);
+  assert.match(man, /FileProvider" android:authorities="it\.poliedrasoft\.pdf\.file" android:exported="false" android:grantUriPermissions="true"/);
+  assert.match(readFileSync('android/pdf/app/build.gradle', 'utf8'), /applicationId 'it\.poliedrasoft\.pdf'/);
+  const java = readFileSync('android/pdf/app/src/main/java/it/poliedrasoft/pdf/MainActivity.java', 'utf8');
+  assert.match(java, /HOME = ORIGIN \+ "\/pdf\/"/);
+  assert.match(java, /addWebMessageListener\(web, "PoliedraPdf", Collections\.singleton\(ORIGIN\)/);
+  assert.match(java, /if \(!mainFrame \|\| !trusted\(sourceOrigin\)/);
+  assert.match(java, /setAllowFileAccess\(false\)/); assert.match(java, /handler\.cancel\(\)/);
+  assert.doesNotMatch(java, /addJavascriptInterface|SharedPreferences|token/i);
+  assert.match(java, /MAX_BYTES = 40L \* 1024 \* 1024/);
+  assert.match(readFileSync('android/pdf/app/src/main/res/xml/file_paths.xml', 'utf8'), /cache-path name="condivisi" path="condivisi\/"/);
+  assert.match(readFileSync('personal/src/pdf/AppPdf.jsx', 'utf8'), /collegaApk\(/);
+  assert.match(readFileSync('personal/src/lib/condividi.js', 'utf8'), /__poliedraSalva/);
+});

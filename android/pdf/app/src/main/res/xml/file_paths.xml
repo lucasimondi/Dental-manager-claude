@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo la cartella temporanea dei PDF da condividere (svuotata a ogni nuova condivisione e all'avvio). -->
+<paths><cache-path name="condivisi" path="condivisi/"/></paths>

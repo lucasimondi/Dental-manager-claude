@@ -17,6 +17,7 @@ import { pagina, titoloPagina, eModulo } from '../sezioni/index.js';
 import { ricordaFile } from '../lib/recenti.js';
 import { PAGINE_SCAN } from '../scan/pagineScan.jsx';
 import { useIngressoPdf } from './useIngressoPdf.js';
+import { collegaApk } from './nativo.js';
 import { PdfHome } from './PdfHome.jsx';
 import './app-pdf.css';
 
@@ -63,6 +64,8 @@ export function AppPdf({ email }) {
     else apri(p);
   }, [apri]);
   useIngressoPdf(ricevi, setErrore);
+  // APK «Poliedra PDF»: «Apri con» e «Condividi» di Android arrivano qui; condividi e salva passano all'app.
+  useEffect(() => collegaApk({ onFiles: (files) => ricevi({ tipo: 'pdf', files }), onErrore: setErrore }), [ricevi]);
   useEffect(() => {
     const coda = window.launchQueue;
     let daFile = false;
