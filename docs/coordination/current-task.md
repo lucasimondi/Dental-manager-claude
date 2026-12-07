@@ -1,3 +1,9 @@
+# Current task — PDF-APP gestore PDF separato da Scan + APK «Poliedra PDF» (2026-12-07)
+- OWNER Claude Code; branch `ccr-b675ad27-8bmhoi` (from master 2dbf8de = PR #378 merged).
+- REQUEST PO 2026-12-07 (verbatim): "Allora controlla a che punto siamo con il gestore PDF , voglio ancora modificare la grafica della pagina del PDF 3 poi fare apk per averlo come scelta in apri con" → answers: "Il gestore PDF lo dobbiamo separare da Scan , ma in realtà poi possono essere richiamati dalle rispettive app in app" and APK = "App separata «Poliedra PDF»".
+- PLAN: (1) SCAN-PDF-SEPARATI (decided 2026-11-25, never done): «Poliedron PDF» own app on /poliedron/pdf/ and /pdf/ (manifest, icon, Home, share target + file handler for PDF), Scan keeps scanning tools and opens the PDF manager in-app, the PDF app opens the scanner in-app; Personal Start gets «PDF». (2) ANDROID-DOCUMENTI-1 as a separate module `android/pdf` («Poliedra PDF»): ACTION_VIEW/SEND for application/pdf → WebView on /pdf/ → existing manager. No DB.
+- STATUS: in progress.
+
 # Current task — BIMBE-FAMIGLIA accesso famiglia a «Bimbe» (2026-12-06)
 - OWNER Claude Code; branch `claude/bimbe-famiglia-17965521721433` (from master d48334c = PR #377 BIMBE merged).
 - REQUEST PO 2026-12-06: "Come le facciamo accedere ?" → option 2 «Accesso famiglia solo per Bimbe»; who: "Le bimbe, La mamma / partner"; permissions: "Leggere e modificare".

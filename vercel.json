@@ -41,6 +41,22 @@
       "destination": "/personal/index.html"
     },
     {
+      "source": "/poliedron/pdf",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/poliedron/pdf/",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/pdf",
+      "destination": "/personal/index.html"
+    },
+    {
+      "source": "/pdf/",
+      "destination": "/personal/index.html"
+    },
+    {
       "source": "/poliedron/auto",
       "destination": "/personal/index.html"
     },

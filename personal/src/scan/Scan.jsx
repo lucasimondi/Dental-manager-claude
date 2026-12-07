@@ -6,6 +6,7 @@
 // SCAN-HUB (PO 2026-11-12): Scan si apre su una Home (ScanHome) con scanner, strumenti e Recenti;
 // lo scanner è una pagina sopra la Home (archiviare lascia lo scanner aperto sotto).
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useInstalla } from '../lib/useInstalla.js';
 import { Pagina } from '../Pagina.jsx';
 import { archivioDb } from '../lib/supabasePersonal.js';
 import { conteggiFascicoli } from '../lib/archivio.js';
@@ -22,23 +23,6 @@ import { apriStrumentoScan } from './strumenti.js';
 // SCAN-HUB (PO 2026-11-12): le pagine proprie di Scan (scan/pagineScan.jsx, condivise con Personal).
 const paginaScan = (tipo) => PAGINE_SCAN[tipo] || pagina(tipo);
 const titoloScan = (p) => p.titolo || (PAGINE_SCAN[p.tipo] ? PAGINE_SCAN[p.tipo].titolo : titoloPagina(p));
-
-// «Metti sulla Home»: Chrome/Android offre l'installazione, su iPhone si spiega il gesto.
-function useInstalla() {
-  const evento = useRef(null);
-  const [puo, setPuo] = useState(false);
-  const installata = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } })();
-  useEffect(() => {
-    const prendi = (e) => { e.preventDefault(); evento.current = e; setPuo(true); };
-    const fatto = () => setPuo(false);
-    window.addEventListener('beforeinstallprompt', prendi);
-    window.addEventListener('appinstalled', fatto);
-    return () => { window.removeEventListener('beforeinstallprompt', prendi); window.removeEventListener('appinstalled', fatto); };
-  }, []);
-  const iphone = !installata && /iphone|ipad|ipod/i.test(navigator.userAgent || '');
-  const installa = async () => { const e = evento.current; if (!e) return; evento.current = null; setPuo(false); await e.prompt(); };
-  return { installata, puo, iphone, installa };
-}
 
 export function Scan({ email }) {
   const [pagine, setPagine] = useState([]);

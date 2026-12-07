@@ -26,6 +26,8 @@ import { differito } from './Differito.jsx';
 const FoglioAggiungi = differito(() => import('./Aggiungi.jsx'), 'FoglioAggiungi');
 const Scan = differito(() => import('./scan/Scan.jsx'), 'Scan'); // SCAN-HOME: l'app «Scan» della Home
 import { eScan } from './lib/scan.js';
+const AppPdf = differito(() => import('./pdf/AppPdf.jsx'), 'AppPdf'); // PDF-APP: «Poliedron PDF», il gestore PDF a sé
+import { ePdfApp } from './lib/appPdf.js';
 import { appCosaDaIndirizzo } from './lib/appCose.js';
 const AppSola = differito(() => import('./cose/AppSola.jsx'), 'AppSola'); // APP-AUTO-CASA-SALUTE: app a sé
 import { INGRESSI, PAGINE_AGGIUNGI, LIVELLI_AGGIUNGI, voceDaIndirizzo } from './lib/ingressi.js';
@@ -191,5 +193,6 @@ export default function App() {
   if (ruolo === 'errore' || ruolo === 'nessuno') return <SenzaAccesso errore={ruolo === 'errore'} email={sessione.user?.email} onRiprova={riprova} />;
   if (ruolo === 'famiglia') return <AppSola id="bimbe" famiglia />;
   if (appCosaDaIndirizzo()) return <AppSola id={appCosaDaIndirizzo()} />;
+  if (ePdfApp()) return <AppPdf email={sessione.user?.email} />;
   return eScan() ? <Scan email={sessione.user?.email} /> : <Archivio email={sessione.user?.email} />;
 }
