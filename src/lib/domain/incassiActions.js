@@ -86,3 +86,37 @@ export function unassignedPaymentsNeedingAssignment(payments, plans) {
     return (planCountByPatient.get(String(payment.pazienteId)) || 0) > 0;
   });
 }
+
+/** PO 2026-12-08 — «quando inserisco preventivo accettato non aggiorna il
+ *  da pagare»: a payment registered BEFORE the patient had a plan stays
+ *  piano_id-NULL, so get_saldo_piano never subtracts it and «Da pagare»
+ *  shows the whole plan as still owed (real case: three payments made
+ *  before the plan was created, only a later one was counted).
+ *  Same rule as planAssignmentForPatient's 'auto' at write time and as the
+ *  POL-FIN-003 backfill («unambiguous single-plan patients»), applied to
+ *  payments already saved: the patient has exactly ONE plan in total and it
+ *  is active (not concluso/rifiutato) → the link is unambiguous. With more
+ *  than one plan nothing is guessed: the payment stays in «Pagamenti da
+ *  collegare» for a manual choice. Only stato 'pagato' rows, matching what
+ *  get_saldo_piano sums. Returns [{ paymentId, pianoId }]; no formula here. */
+export function collegamentiAutomaticiPagamenti(payments, plans) {
+  const plansByPatient = new Map();
+  (plans || []).forEach((plan) => {
+    if (!plan) return;
+    const key = String(plan.pazienteId);
+    plansByPatient.set(key, [...(plansByPatient.get(key) || []), plan]);
+  });
+  const result = [];
+  (payments || []).forEach((payment) => {
+    if (!payment || (payment.pianoId !== undefined && payment.pianoId !== null && payment.pianoId !== '')) return;
+    if (String(payment.stato || '').toLowerCase() !== 'pagato') return;
+    const patientPlans = plansByPatient.get(String(payment.pazienteId)) || [];
+    if (patientPlans.length !== 1 || !isActivePlan(patientPlans[0])) return;
+    // Rows still being inserted carry a temporary client id (no studio_id
+    // yet, see DB.insert/fromDb): wait until both are saved, otherwise the
+    // link would point at an id that does not exist on the cloud.
+    if (!payment.studio_id || !patientPlans[0].studio_id) return;
+    result.push({ paymentId: payment.id, pianoId: Number(patientPlans[0].id) });
+  });
+  return result;
+}

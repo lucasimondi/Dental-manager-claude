@@ -5322,3 +5322,23 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 
 ## 2026-12-08 — Claude Code — RADIOGRAFIE (Scheda Paziente 2.0, same branch/PR #381)
 - PO: «nella scheda paziente non trovo sezione panoramiche». Cause: studios with `features.patientWorkspaceV2` open `PatientWorkspaceV2`, which has its own tabs. Added «Panoramiche» tab there too (real mode, dental only) rendering `PatientRadiographs`. npm test 2108/2108; build PASS; temporary browser check of V2 tabs PASS (fixture not committed).
+
+## 2026-12-08 — Claude Code — PAGAMENTI-COLLEGA
+- TASK: PAGAMENTI-COLLEGA. BRANCH: `claude/epic-cori-etqtca` from `master@39d20f0`. OBJECTIVE: «Da pagare» must count payments registered before the plan was created/accepted (PO, real patient: 1.780 € ignored).
+- FILES: src/lib/domain/incassiActions.js, src/App.jsx, src/components/SchedaPaz.jsx, tests/incassiActions.test.mjs, tests/visual/pagamenti-collegare.{mjs,html,fixture.jsx}, coordination.
+- DATABASE: none (read-only production queries for the diagnosis). DEPLOY: Vercel.
+- TESTS: npm test 2116/2116; build PASS; visual pagamenti-collegare PASS.
+- RISKS: see current-task (old plan-less payment linked to the only plan).
+- NEXT ACTION: PO "Mergia"; after deploy open the reported patient: «Da pagare» = plan total − 1.781 €.
+
+## 2026-12-08 — Claude Code — PAGAMENTI-COLLEGA (production data correction, PO-instructed)
+- PO 2026-12-08 (verbatim, excerpt): "vela Ale ha fatto un impianto più moncone prezzo totale €500 … Di fede cancella pagamenti non ha fatto niente , dal sasso ha fatto otturazione finito pagato … bruno Dario ha fato devitalizzazione 150 euro di un 26, pagato … Simondi luca niente cancella pure i pagamenti , sciolti luca cancelli un euro di incasso il resto lo aggiorni col piano".
+- WRITES (one transaction, project idklxdqebfceplrualgh, studio 00000000-…-0001; normal sync triggers pol_003b_* ran):
+  - DELETED payments (rollback = re-insert): id 4 (paz 20, 2026-06-28, 160 POS, pagato), id 43 (paz 1, 2026-08-29, 100 Contanti, «Pagamento contestuale — dev»), id 44 (paz 1, 2026-08-29, 200 Contanti, «Pagamento contestuale — ott»), id 67 (paz 45, 2026-12-08, 1 Contanti, piano 40); all user_id 79473dea-…, stato pagato.
+  - payments 5, 16, 63 → piano_id 40 (paz 45): plan 9.700, paid 1.780.
+  - NEW plans, stato accettato: 46 «Otturazione» paz 73 (Otturazione semplice 90, eseguita, incassata) ← payment 11; 47 «Devitalizzazione 26» paz 76 (150, eseguita, incassata) ← payment 14; 48 «Impianto e moncone» paz 106 (Impianto osteointegrato 350 + Moncone implantare 150 = 500, eseguite, not incassate; split 350/150 chosen by Claude from the listino moncone price) ← payment 55 (290) → owes 210.
+  - Rollback: delete plans 46-48 after setting payments 11/14/55 piano_id NULL; set payments 5/16/63 piano_id NULL; re-insert the deleted rows.
+- PENDING PO: Felici (paid recorded 1.400 vs «2.700 pagati tutti»), Conti (price of 2 impianti + 3 corone + 3 monconi; only 40 recorded), Mocellini (total), Morales (later), Di Stefano (only plan rifiutato, not mentioned).
+- PO 2026-12-08 (verbatim): "Felici no deve più niente , conti Cristina deve 60 ,aveva fatto 1900 euro per due impianti e 3 corone . di Stefano finito così lui viene ogni tanto fa qualcosa e paga subito . Vai con tutto quello che mi hai detto e mergia".
+- WRITES 2 (one transaction): NEW plans accettato: 49 paz 119 «3 impianti, monconi e corone» 2.700 (3×impianto 300 + 3×moncone 150 eseguiti; 3×corona 450 da fare) ← payments 61, 62 + NEW payment 68 (1.300, 2026-12-08, Contanti, nota «Saldo registrato a posteriori…») → da pagare 0, acconto 1.350; 50 paz 60 «2 impianti, 3 monconi e 3 corone + sbiancamento» 1.960 (impianti 2×350, monconi 0 «compreso», corone 3×400 eseguiti; sbiancamento 60 da fare) ← payment 59 + NEW payment 69 (1.860, same nota) → da pagare 60; 51 paz 70 «Scheletrato e altre prestazioni» 250 eseguito ← payment 13 (total assumed = paid, PO «tutto pagato … ha finito»). Rollback: delete payments 68, 69; payments 59/13/61/62 piano_id NULL; delete plans 49-51.
+- Price splits and the date/method of the two catch-up payments chosen by Claude (PO gave only totals). Di Stefano left as is (PO). Morales: pending PO.
