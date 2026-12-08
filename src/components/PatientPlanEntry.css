@@ -150,3 +150,51 @@
 .quote-pick-row button:hover:not(:disabled) { background:#f3f2f8; color:#b42318; }
 .quote-pick-row button:disabled { opacity:.35; cursor:default; }
 .quote-pick-note { margin:0; padding:10px 14px; border-top:1px solid #eae8f3; background:#f7f6fb; font-size:12px; color:#5c7389; line-height:1.45; }
+
+/* TELEFONO-PASTELLO (PO 2026-12-08: «quando aggiungi prestazione si apre finestra con grafica non coordinata»):
+   sul telefono la finestra prende i colori Pastello della scheda paziente. Stessi campi, stessi pulsanti. */
+@media(max-width:719px) {
+ .patient-entry-overlay { color:#1e1b2e; }
+ .patient-entry-panel { background:linear-gradient(180deg,#f3ecff 0%,#fbf6f4 360px) #fbf6f4; }
+ .patient-entry-header { background:transparent; border-bottom-color:#ece6f5; }
+ .patient-entry-mark { border:0; border-radius:16px; color:#fff; background:linear-gradient(135deg,#8b7cf0,#d77fb4); }
+ .patient-entry-heading > span { color:#5b5670; }
+ .patient-entry-close { width:44px; min-width:44px; height:44px; border-color:#e4dcf5; border-radius:14px; background:#fff; color:#1e1b2e; }
+ .patient-entry-intro p { color:#5b5670; }
+ .patient-entry-panel .appointment-entry-row { border-color:#efe9f8; border-radius:20px; box-shadow:0 1px 2px rgba(30,27,46,.06); }
+ .patient-entry-panel .appointment-entry-row::before { color:#5a43c0; background:#ece6ff; }
+ .patient-entry-panel .appointment-field { color:#5b5670; }
+ .patient-entry-panel .appointment-field input, .patient-entry-panel .appointment-field select, .patient-entry-option-field input, .patient-entry-option-field select, .quote-pick-row input { border-color:#e4dcf5; border-radius:14px; background:#fcfbff; color:#1e1b2e; }
+ .patient-entry-panel input:focus, .patient-entry-panel select:focus, .quote-pick-row input:focus { border-color:#8b7cf0; box-shadow:0 0 0 3px #ece6ff; }
+ .patient-entry-panel input::placeholder { color:#8c86a3; }
+ .patient-entry-panel .appointment-tooth-picker { border-top-color:#f1ecf8; }
+ .patient-entry-panel .appointment-tooth-picker > summary, .patient-entry-options, .patient-entry-keyboard { color:#5a43c0; }
+ .patient-entry-panel .appointment-tooth-quadrants button { border-color:#ece6f5; border-radius:10px; background:#fcfbff; color:#1e1b2e; }
+ .patient-entry-panel .appointment-tooth-quadrants button[aria-pressed="true"] { border-color:transparent; background:linear-gradient(135deg,#8b7cf0,#d77fb4); color:#fff; }
+ .patient-entry-panel .appointment-add-row { border-color:#c9bcff; border-radius:16px; background:#f6f2fd; color:#5a43c0; }
+ .patient-quote-scope legend { color:#5b5670; }
+ .patient-quote-scope label, .patient-tooth-mode label { border-color:#e4dcf5; border-radius:14px; color:#5b5670; }
+ .patient-quote-scope label.is-selected, .patient-tooth-mode label.is-selected { border-color:#8b7cf0; background:#f3efff; color:#3f2c9c; }
+ .patient-quote-scope input, .patient-tooth-mode input { accent-color:#6d55d8; }
+ .patient-entry-options { border-top-color:#ece6f5; }
+ .patient-entry-footer { border-top-color:#ece6f5; }
+ .patient-entry-summary { color:#5b5670; }
+ .patient-entry-summary strong { color:#1e1b2e; }
+ .patient-entry-save { border:0; border-radius:16px; background:linear-gradient(135deg,#8b7cf0,#d77fb4); box-shadow:0 8px 20px rgba(139,124,240,.3); }
+ .patient-entry-pdf { border-color:#e4dcf5; border-radius:16px; background:#fff; color:#5a43c0; }
+ .patient-entry-success-icon { border-radius:22px; background:#ece6ff; color:#5a43c0; }
+ .patient-entry-saved-summary { border-color:#efe9f8; border-radius:20px; }
+ .patient-entry-saved-summary b { color:#1e1b2e; }
+ .patient-tooth-summary { border-color:#efe9f8; background:#fcfbff; }
+ .patient-tooth-summary li > span { color:#5a43c0; }
+ .quote-pick { border-color:#efe9f8; border-radius:18px; }
+ .quote-pick-note { background:#f6f2fd; color:#5b5670; }
+ .patient-entry-panel button:focus-visible { outline-color:#6d55d8; }
+ .patient-entry-panel .odo-compact { border-top-color:#f1ecf8; }
+ .patient-entry-panel .odo-compact-heading > span, .patient-entry-panel .odo-compact-quadrant > span { color:#5b5670; }
+ .patient-entry-panel .odo-compact-heading small, .patient-entry-panel .odo-compact-clear { color:#5a43c0; }
+ .patient-entry-panel .odo-compact-quadrant button { min-height:44px; border-color:#ece6f5; border-radius:10px; background:#fcfbff; color:#1e1b2e; font-weight:600; }
+ .patient-entry-panel .odo-compact-quadrant button[aria-pressed="true"] { border-color:transparent; background:linear-gradient(135deg,#8b7cf0,#d77fb4); color:#fff; box-shadow:0 3px 8px rgba(139,124,240,.3); }
+ .patient-entry-panel .odo-compact-quadrant button:focus-visible { outline-color:#6d55d8; }
+ .patient-entry-panel .odo-compact-clear { min-height:44px; }
+}

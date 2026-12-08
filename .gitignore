@@ -17,4 +17,5 @@ android/**/local.properties
 tests/visual/results-personal-cartelle/
 tests/visual/results-radiografie/
 tests/visual/results-desktop-shell/
+tests/visual/results-dock-pastello/
 tests/visual/results-pastello-giro/
