@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { aggiungiNota, aggiornaNota, eliminaNota, leggiNote, pulisciTesto, dividiNota, messaggioErroreNote, areaNota } from '../shared/note/note.js';
+import { pulisciScadenza, aggiungiNota, aggiornaNota, eliminaNota, leggiNote, pulisciTesto, dividiNota, messaggioErroreNote, areaNota } from '../shared/note/note.js';
 
 // Client finto: registra le chiamate, nessun database reale.
 function fakeDb(rows = []) {
@@ -50,4 +50,24 @@ test('Note is wired in Studio (page, search, dock) and Personal (section, dock) 
   assert.match(readFileSync('src/lib/utils.js', 'utf8'), /\{ id: 'note', l: 'Note', ic: 'edit' \}/);
   assert.match(readFileSync('personal/src/sezioni/note/Note.jsx', 'utf8'), /<NotePage db=\{studioDb\} studioId=\{studioId\} scriviSubito=\{ctx\?\.sotto === 'scrivi'\} \/>/);
   assert.match(readFileSync('shared/note/note.js', 'utf8'), /from\('note_personali'\)/);
+});
+
+test('note scadenza: optional, validated, and the app keeps working before the column exists', async () => {
+  assert.equal(pulisciScadenza(''), null);
+  assert.equal(pulisciScadenza('2026-12-16'), '2026-12-16');
+  assert.throws(() => pulisciScadenza('16/12'), /Data non valida/);
+  const db = fakeDb();
+  await aggiungiNota(db, { studioId: 's1', testo: 'F24', scadenza: '2026-12-16' });
+  assert.equal(db.calls[0].ops.find(o => o[0] === 'insert')[1].scadenza, '2026-12-16');
+  assert.match(db.calls[0].ops.find(o => o[0] === 'select')[1], /scadenza/);
+  // Database senza la colonna: si riprova senza, una volta sola.
+  const calls = [];
+  const vecchio = { from: () => { const call = { ops: [] }; calls.push(call); const chain = new Proxy({}, { get: (_, op) => op === 'then'
+    ? (ok, ko) => Promise.resolve(/scadenza/.test(call.ops.find(o => o[0] === 'select')?.[1] || '') ? { data: null, error: { code: '42703', message: 'column note_personali.scadenza does not exist' } } : { data: [{ id: 'x' }], error: null }).then(ok, ko)
+    : (...a) => { call.ops.push([op, ...a]); return chain; } }); return chain; } };
+  const mod = await import('../shared/note/note.js?vecchio');
+  assert.deepEqual(await mod.leggiNote(vecchio), [{ id: 'x' }]);
+  assert.equal(calls.length, 2);
+  assert.equal(mod.scadenzaDisponibile(), false);
+  await assert.rejects(() => mod.aggiornaNota(vecchio, 'x', { scadenza: '2026-12-16' }), /aggiornamento del database/);
 });

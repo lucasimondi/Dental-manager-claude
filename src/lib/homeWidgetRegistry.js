@@ -25,7 +25,8 @@ const withSizeBounds = (widget) => ({ ...widget, minSize: widget.sizes[0], maxSi
 // personalizzato, esattamente come un widget rimosso volontariamente.
 const RAW_HOME_WIDGET_REGISTRY = [
   { id: 'agenda', ic: 'cal', label: 'Agenda oggi', category: 'Agenda', defaultVisible: true, defaultSize: 'wide', sizes: ['medium', 'wide'] },
-  { id: 'todo', ic: 'okc', label: 'Attività e promemoria', category: 'Attività', defaultVisible: true, defaultSize: 'medium', sizes: ['medium', 'wide'] },
+  // HOME-STILE-A: anche piccola, così Attività, Richiami e Il mese stanno su una riga su computer.
+  { id: 'todo', ic: 'okc', label: 'Attività e promemoria', category: 'Attività', defaultVisible: true, defaultSize: 'small', sizes: ['small', 'medium', 'wide'] },
   { id: 'appuntamenti', ic: 'cal', label: 'Prossimi appuntamenti', category: 'Agenda', defaultVisible: true, defaultSize: 'medium', sizes: ['medium', 'wide'] },
   { id: 'wa', ic: 'wa', label: 'Reminder WhatsApp', category: 'Comunicazioni', defaultVisible: false, defaultSize: 'medium', sizes: ['medium', 'wide'] },
   { id: 'economico', ic: 'eur', label: 'Pannello economico', category: 'Finanza legacy', permission: 'management_control', defaultVisible: false, defaultSize: 'medium', sizes: ['medium', 'wide'] },
@@ -72,6 +73,10 @@ const RAW_HOME_WIDGET_REGISTRY = [
   { id: 'fin_produzione_ora', ic: 'pulse', label: 'Produzione/ora', category: 'Finanza canonica', permission: 'management_control', defaultVisible: false, defaultSize: 'small', sizes: ['small', 'medium'] },
   { id: 'fin_incasso_ora', ic: 'eur', label: 'Incasso/ora', category: 'Finanza canonica', permission: 'management_control', defaultVisible: false, defaultSize: 'small', sizes: ['small', 'medium'] },
   { id: 'quick_actions', ic: 'zap', label: 'Azioni rapide', category: 'Azioni', defaultVisible: true, defaultSize: 'wide', sizes: ['medium', 'wide'] },
+  // HOME-STILE-A (PO 2026-12-08): il mese in una card (incassato su prodotto, dal snapshot canonico)
+  // e i post-it compilabili (le Note private dell'utente).
+  { id: 'mese', ic: 'chart', label: 'Il mese in sintesi', category: 'Finanza canonica', permission: 'management_control', defaultVisible: false, defaultSize: 'small', sizes: ['small', 'medium'] },
+  { id: 'postit', ic: 'edit', label: 'Post-it', category: 'Strumenti', defaultVisible: true, defaultSize: 'wide', sizes: ['medium', 'wide'] },
 ];
 
 export const HOME_WIDGET_REGISTRY = Object.freeze(RAW_HOME_WIDGET_REGISTRY.map(withSizeBounds));
@@ -151,13 +156,41 @@ export const isLegacySavedHomeLayout = (value) => {
   return raw.length > 0 && !raw.some((item) => item && item.id === HOME_LAYOUT_MODERN_SENTINEL_ID);
 };
 
+/* HOME-STILE-A (PO 2026-12-08, «la parte numeri è troppo così» → variante 3 «con possibilità di altri
+   widget»): una sola volta, i layout salvati prima di questa versione — riconoscibili perché non
+   contengono ancora 'postit' — nascondono le card dei singoli numeri canonici (fin_*) e mostrano
+   «Il mese in sintesi» e «Post-it». Tutto il resto (ordine, misure, altri widget, config) resta
+   com'era; le card fin_* restano nel catalogo e si riattivano da «Personalizza Home». Dopo il primo
+   salvataggio 'postit' è presente e questo passaggio non tocca più nulla. */
+export const HOME_STILE_A_SENTINEL_ID = 'postit';
+export const isPreStileAHomeLayout = (value) => Array.isArray(value) && value.length > 0
+  && !value.some((item) => item && item.id === HOME_STILE_A_SENTINEL_ID);
+
+const applyStileA = (raw) => {
+  const withoutNew = raw.filter((item) => item && item.id !== 'mese');
+  return [
+    ...withoutNew.map((item) => {
+      if (String(item.id).startsWith('fin_')) return { ...item, visible: false };
+      // Attività e Richiami piccoli: con «Il mese» formano una riga da tre su computer.
+      if (item.id === 'todo' || item.id === 'richiami') return { ...item, size: 'small' };
+      return item;
+    }),
+    { id: 'mese', visible: true, size: 'small' },
+    { id: 'postit', visible: true, size: 'wide' },
+  ];
+};
+
 export const migrateSavedHomeLayout = (value) => {
-  if (!isLegacySavedHomeLayout(value)) return normalizeHomeLayout(value);
-  return normalizeHomeLayout(value.map((item) => {
-    if (!item || !POL_UI_015_REDEFAULTED_WIDGET_IDS.includes(item.id)) return item;
-    const widget = getHomeWidget(item.id);
-    return widget ? { ...item, visible: widget.defaultVisible } : item;
-  }));
+  let raw = Array.isArray(value) ? value : [];
+  if (isLegacySavedHomeLayout(raw)) {
+    raw = raw.map((item) => {
+      if (!item || !POL_UI_015_REDEFAULTED_WIDGET_IDS.includes(item.id)) return item;
+      const widget = getHomeWidget(item.id);
+      return widget ? { ...item, visible: widget.defaultVisible } : item;
+    });
+  }
+  if (isPreStileAHomeLayout(raw)) raw = applyStileA(raw);
+  return normalizeHomeLayout(raw);
 };
 
 export const moveHomeWidget = (layout, sourceId, targetId) => {

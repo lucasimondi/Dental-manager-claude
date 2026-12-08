@@ -25,9 +25,10 @@ test('shared period context propagates deterministic date boundaries', () => {
 
 test('owner, front desk and clinician/fisio presets expose different jobs-to-be-done', () => {
   const visible = (layout) => layout.filter((item) => item.visible).map((item) => item.id);
-  assert.ok(visible(createRolePresetLayout(['home.owner','finance.management.read'])).includes('fin_prodotto'));
+  // HOME-STILE-A (PO 2026-12-08): owner = agenda, attività, richiami, il mese in una card, post-it.
+  assert.deepEqual(visible(createRolePresetLayout(['home.owner','finance.management.read'])), ['agenda', 'todo', 'richiami', 'mese', 'postit']);
   assert.deepEqual(new Set(visible(createRolePresetLayout(['home.front_desk'])).slice(0, 3)), new Set(['agenda', 'appuntamenti', 'todo']));
-  assert.deepEqual(new Set(visible(createRolePresetLayout(['clinical.physiotherapist']))), new Set(['agenda', 'appuntamenti', 'todo']));
+  assert.deepEqual(new Set(visible(createRolePresetLayout(['clinical.physiotherapist']))), new Set(['agenda', 'appuntamenti', 'todo', 'postit']));
   assert.equal(createRolePresetLayout([]), null);
 });
 

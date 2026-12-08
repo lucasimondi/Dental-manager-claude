@@ -147,3 +147,58 @@
   :root[data-theme="dark"] .app-shell--desktop .canonical-financial-widget__meta { color: #b9b0d6; }
 }
 @media (prefers-reduced-motion: reduce) { .app-shell--desktop .canonical-financial-widget:hover { transform: none; } }
+
+/* 5. HOME STILE A (PO 2026-12-08 «mi piace stile a… 3 con possibilità di altri widget»): su computer
+      ogni widget è la stessa carta bianca con il titolo dentro, in caratteri normali (niente
+      maiuscolo), un solo accento lavanda; l'agenda di oggi è una linea del tempo; niente emoji nel
+      saluto. Il telefono non cambia: la linea del tempo esiste solo qui. */
+.home-giornata { display: none; }
+@media (min-width: 720px) {
+  .app-shell--desktop .home-hero__greeting > span[aria-hidden="true"] { display: none; }
+  .app-shell--desktop .home-workspace .home-widget-frame__content:has(> div > .home-widget-card) {
+    background: #fff; border: 1px solid #ece6f6; border-radius: 18px; padding: 16px 18px;
+    box-shadow: 0 1px 2px rgba(43, 36, 64, .05), 0 8px 24px -16px rgba(43, 36, 64, .25);
+  }
+  .app-shell--desktop .home-workspace .home-widget-card { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+  .app-shell--desktop .home-workspace .home-widget-frame__content [style*="uppercase"] {
+    text-transform: none !important; letter-spacing: normal !important; font-size: 16px !important; font-weight: 650 !important; color: #2b2440 !important;
+  }
+  .app-shell--desktop .home-workspace .home-widget-frame__content [style*="uppercase"] svg { display: none; }
+  .app-shell--desktop .home-workspace .home-list-link { background: none !important; color: #5a43c0 !important; font-weight: 650 !important; font-size: 13.5px !important; }
+  .app-shell--desktop .home-workspace .home-list-link[style*="color: rgb(255, 255, 255)"] {
+    background: #fff !important; color: #2b2440 !important; border: 1px solid #ece6f6 !important; border-radius: 999px !important; padding: 6px 12px !important;
+  }
+  .app-shell--desktop .home-workspace .home-agenda-elenco { display: none; }
+  .app-shell--desktop .home-giornata { display: block; }
+  .home-giornata__sintesi { font-size: 13.5px; color: #6a6284; margin: -2px 0 10px; }
+  .home-giornata__sintesi b { color: #2b2440; }
+  .home-giornata__pista {
+    position: relative; border-radius: 12px;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--ore) - 1px), #ece6f6 calc(100% / var(--ore) - 1px) calc(100% / var(--ore)));
+  }
+  .home-giornata__blocco {
+    position: absolute; height: 56px; padding: 6px 9px; border-radius: 10px; border: 1px solid #bfe3d3; background: #e3f3ec; color: #1f5f47;
+    text-align: left; font: 500 12.5px/1.25 Inter, system-ui, sans-serif; overflow: hidden; cursor: pointer; min-width: 0;
+  }
+  .home-giornata__blocco b, .home-giornata__blocco span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-giornata__blocco b { font-weight: 700; }
+  .home-giornata__blocco.is-da-confermare { background: #fdebe3; border-color: #f6cdbd; color: #8a3414; }
+  .home-giornata__blocco.is-prossimo { background: #eee8fd; border-color: #cfc3f8; color: #4a35a8; box-shadow: 0 0 0 2px #6d55d8; }
+  .home-giornata__blocco.is-passato { opacity: .55; }
+  .home-giornata__blocco:hover { filter: brightness(.98); }
+  .home-giornata__blocco:focus-visible { outline: 2px solid #6d55d8; outline-offset: 2px; }
+  .home-giornata__adesso { position: absolute; top: 4px; bottom: 4px; width: 2px; background: #6d55d8; pointer-events: none; }
+  .home-giornata__adesso::before { content: ""; position: absolute; top: -4px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: #6d55d8; }
+  .home-giornata__ore { display: grid; grid-template-columns: repeat(var(--ore, 12), 1fr); margin-top: 6px; font-size: 12.5px; color: #6a6284; }
+  :root[data-theme="dark"] .app-shell--desktop .home-workspace .home-widget-frame__content:has(> div > .home-widget-card) { background: #221c33; border-color: #3a3150; box-shadow: none; }
+  :root[data-theme="dark"] .app-shell--desktop .home-workspace .home-widget-frame__content [style*="uppercase"],
+  :root[data-theme="dark"] .home-giornata__sintesi b { color: #efeaf9 !important; }
+  :root[data-theme="dark"] .app-shell--desktop .home-workspace .home-list-link { color: #c4b5ff !important; }
+  :root[data-theme="dark"] .app-shell--desktop .home-workspace .home-list-link[style*="color: rgb(255, 255, 255)"] { background: #2c2442 !important; color: #efeaf9 !important; border-color: #3a3150 !important; }
+  :root[data-theme="dark"] .home-giornata__sintesi, :root[data-theme="dark"] .home-giornata__ore { color: #b9b0cf; }
+  :root[data-theme="dark"] .home-giornata__pista { background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--ore) - 1px), #3a3150 calc(100% / var(--ore) - 1px) calc(100% / var(--ore))); }
+}
+/* Schermi tra 720 e 1199px: i widget piccoli due per riga, così Attività non si schiaccia. */
+@media (min-width: 720px) and (max-width: 1199px) {
+  .app-shell--desktop .home-workspace .home-widget-frame--small { grid-column: span 6; }
+}
