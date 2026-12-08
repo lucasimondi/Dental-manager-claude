@@ -33,12 +33,13 @@ function SezioneComparsa({ titolo, badge, aperta, onToggle, children }) {
 // PREVENTIVO-DA-PRESTAZIONI (PO 2026-11-12: "dammi le sezioni raggiungibili facilmente", "prendi spunto"
 // dalla Home di Scan): sul telefono le sezioni sono una griglia di finestre in cima alla scheda,
 // ognuna col suo colore, al posto del menu a tendina in fondo. Sul computer resta la barra laterale.
-const TAB_COLORS = { info: '#2563eb', clinical: '#d9483b', piani: '#0f8b8d', preventivi: '#7c3aed', impl: '#475569', fisio: '#c2680c', paga: '#15803d', foto: '#c0398a', app: '#c2680c', doc: '#4f46e5', privacy: '#64748b' };
+const TAB_COLORS = { info: '#2563eb', clinical: '#d9483b', piani: '#0f8b8d', preventivi: '#7c3aed', impl: '#475569', rx: '#0e7490', fisio: '#c2680c', paga: '#15803d', foto: '#c0398a', app: '#c2680c', doc: '#4f46e5', privacy: '#64748b' };
 
 const DocMedico = lazy(() => import('./DocMedico.jsx'));
 const DocFiscale = lazy(() => import('./DocFiscale.jsx'));
 const PatientPhotos = lazy(() => import('./PatientPhotos.jsx'));
 const PatientImplants = lazy(() => import('./PatientImplants.jsx'));
+const PatientRadiographs = lazy(() => import('./PatientRadiographs.jsx'));
 const PhysioCartella = lazy(() => import('./PhysioCartella.jsx'));
 const PatientClinicalHistory = lazy(() => import('./PatientClinicalHistory.jsx'));
 const PatientPrivacy = lazy(() => import('./PatientPrivacy.jsx'));
@@ -148,7 +149,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
   // consistency with the rest of the app, not a bespoke one-off look.
   // Real icons (the same Ic set every other module already uses) replace
   // the emoji now that full labels are always shown, sidebar or dropdown.
-  const TABS = [{ id: 'info', icon: 'user', label: 'Info' }, { id: 'clinical', icon: 'pulse', label: 'Anamnesi' }, { id: 'piani', icon: 'tooth', label: 'Piani' }, { id: 'preventivi', icon: 'file', label: 'Preventivi' }, ...(isDentistico ? [{ id: 'impl', icon: 'tag', label: 'Impianti' }] : []), ...(canAccessPhysio ? [{ id: 'fisio', icon: 'zap', label: 'Fisioterapia' }] : []), { id: 'paga', icon: 'pay', label: 'Pagamenti' }, { id: 'foto', icon: 'folder', label: 'Foto' }, { id: 'app', icon: 'cal', label: 'Agenda' }, { id: 'doc', icon: 'file', label: 'Documenti' }, ...(isStudioAdmin ? [{ id: 'privacy', icon: 'lock', label: 'Privacy' }] : [])];
+  const TABS = [{ id: 'info', icon: 'user', label: 'Info' }, { id: 'clinical', icon: 'pulse', label: 'Anamnesi' }, { id: 'piani', icon: 'tooth', label: 'Piani' }, { id: 'preventivi', icon: 'file', label: 'Preventivi' }, ...(isDentistico ? [{ id: 'impl', icon: 'tag', label: 'Impianti' }, { id: 'rx', icon: 'eye', label: 'Panoramiche' }] : []), ...(canAccessPhysio ? [{ id: 'fisio', icon: 'zap', label: 'Fisioterapia' }] : []), { id: 'paga', icon: 'pay', label: 'Pagamenti' }, { id: 'foto', icon: 'folder', label: 'Foto' }, { id: 'app', icon: 'cal', label: 'Agenda' }, { id: 'doc', icon: 'file', label: 'Documenti' }, ...(isStudioAdmin ? [{ id: 'privacy', icon: 'lock', label: 'Privacy' }] : [])];
 
   // POL-UI-021: Product Owner — "le sezioni in pagina info devono essere
   // le stesse delle pagine corrispondenti". Piani/Pagamenti estratti in
@@ -462,6 +463,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
           </div>
         )}
         {tab === 'foto' && <Suspense fallback={<div role="status" style={{ padding: 20, textAlign: 'center', color: C.txm }}>Caricamento modulo foto…</div>}><PatientPhotos patientId={paz.id} client={documentClient} /></Suspense>}
+        {tab === 'rx' && isDentistico && <Suspense fallback={<div role="status" style={{ padding: 20, textAlign: 'center', color: C.txm }}>Caricamento radiografie…</div>}><PatientRadiographs patientId={paz.id} client={documentClient} /></Suspense>}
         {tab === 'impl' && isDentistico && <Suspense fallback={<div role="status" style={{ padding: 20, textAlign: 'center', color: C.txm }}>Caricamento impianti…</div>}><PatientImplants patientId={paz.id} implants={implants} setImplants={setImplants} /></Suspense>}
         {tab === 'fisio' && canAccessPhysio && <Suspense fallback={<div role="status" style={{ padding: 20, textAlign: 'center', color: C.txm }}>Caricamento cartella fisioterapica…</div>}><PhysioCartella paziente_id={paz.id} studio_id={si?.studio_id} paziente={paz} studio={si} accessMode={physioFullAccess ? 'full' : 'operational'} currentUserId={currentUserId} canManageTeam={canManagePhysioTeam} /></Suspense>}
         {tab === 'clinical' && <Suspense fallback={<div role="status" style={{ padding: 20, textAlign: 'center', color: C.txm }}>Caricamento anamnesi…</div>}><PatientClinicalHistory patient={paz} setPatients={setPatients} onPatientChange={onPatientChange} studio={si} /></Suspense>}

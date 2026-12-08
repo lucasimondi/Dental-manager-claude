@@ -1,0 +1,161 @@
+// RADIOGRAFIE: misure, sagome, percorsi d'archivio e lettura DICOM (dati sintetici).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  angoloGradi, calibra, conLunghezza, descrivi, dist, etichettaLunghezza, figuraSotto, larghezzaPx, lunghezzaFiguraMm,
+  normalizzaAnnotazioni, sagomaImpianto, sagomaPerno, sagomaCorona, trasla,
+} from '../src/lib/radiografie/geometria.js';
+import { datiDaNome, nomeArchivio, percorsoAnteprima, percorsoDisegni, percorsoRx } from '../src/lib/radiografie/archivio.js';
+import { applicaFinestra, leggiDicom, sembraDicom, DicomNonSupportato } from '../src/lib/radiografie/dicom.js';
+
+test('calibrazione e misura in millimetri', () => {
+  const mmPerPx = calibra(200, '10');
+  assert.equal(mmPerPx, 0.05);
+  assert.equal(calibra(200, '10,5'), 10.5 / 200);
+  assert.equal(calibra(0, '10'), null);
+  assert.equal(calibra(100, 'abc'), null);
+  assert.equal(etichettaLunghezza(300, mmPerPx), '15,0 mm');
+  assert.equal(etichettaLunghezza(300, null), '300 px');
+});
+
+test('angolo tra due bracci', () => {
+  assert.equal(Math.round(angoloGradi({ x: 10, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 10 })), 90);
+  assert.equal(Math.round(angoloGradi({ x: 10, y: 0 }, { x: 0, y: 0 }, { x: -10, y: 0 })), 180);
+  assert.equal(Math.round(angoloGradi({ x: 10, y: 0 }, { x: 0, y: 0 }, { x: 10, y: 10 })), 45);
+});
+
+test('impianto in scala: lunghezza scelta e diametro dal calibro', () => {
+  const mmPerPx = 0.1; // 10 px = 1 mm
+  const a = { x: 100, y: 100 };
+  const b = conLunghezza(a, { x: 100, y: 130 }, 10, mmPerPx);
+  assert.deepEqual(b, { x: 100, y: 200 });
+  const f = { tipo: 'impianto', a, b, larghezzaMm: 4.1, lunghezzaNominaleMm: 10 };
+  assert.ok(Math.abs(larghezzaPx(f, mmPerPx) - 41) < 1e-9);
+  assert.ok(Math.abs(lunghezzaFiguraMm(f, mmPerPx) - 10) < 1e-9);
+  assert.equal(descrivi({ ...f, dente: '36' }, mmPerPx), 'Impianto Ø 4,1 × 10 mm · dente 36');
+  // senza calibrazione la larghezza segue la proporzione diametro/lunghezza
+  assert.ok(Math.abs(larghezzaPx(f, null) - 41) < 1e-9);
+  const s = sagomaImpianto(a, b, 41, 8);
+  assert.ok(s.contorno.length > 10 && s.spire.length > 10);
+  for (const p of s.contorno) { assert.ok(p.y >= 100 - 1e-6 && p.y <= 200 + 1e-6, 'contorno dentro la lunghezza'); assert.ok(Math.abs(p.x - 100) <= 20.5 + 1e-6, 'contorno dentro il diametro'); }
+  assert.ok(sagomaPerno(a, b, 14).contorno.length > 5);
+  assert.ok(sagomaCorona(a, b, 90).contorno.length > 10);
+});
+
+test('selezione e spostamento di una figura', () => {
+  const figure = [
+    { id: 'r', tipo: 'righello', a: { x: 0, y: 0 }, b: { x: 100, y: 0 } },
+    { id: 'i', tipo: 'impianto', a: { x: 200, y: 0 }, b: { x: 200, y: 100 }, larghezzaMm: 4, lunghezzaNominaleMm: 10 },
+  ];
+  assert.equal(figuraSotto(figure, { x: 50, y: 4 }, 5, 0.1)?.id, 'r');
+  assert.equal(figuraSotto(figure, { x: 215, y: 50 }, 5, 0.1)?.id, 'i'); // dentro il diametro (20 px di raggio)
+  assert.equal(figuraSotto(figure, { x: 150, y: 50 }, 5, 0.1), null);
+  const m = trasla(figure[0], 10, 5);
+  assert.deepEqual([m.a, m.b], [{ x: 10, y: 5 }, { x: 110, y: 5 }]);
+  assert.equal(dist(m.a, m.b), 100);
+});
+
+test('disegni salvati: pulizia del JSON', () => {
+  const d = normalizzaAnnotazioni({ mmPerPx: 0.1, figure: [
+    { id: 1, tipo: 'righello', a: { x: 1, y: 2 }, b: { x: 3, y: 4 } },
+    { tipo: 'impianto', a: { x: 1, y: 2 }, b: { x: 3, y: 4 }, larghezzaMm: 'x' },
+    { tipo: 'script', a: { x: 1, y: 2 } },
+    { tipo: 'matita', punti: [{ x: 1, y: 1 }] },
+    { tipo: 'testo', a: { x: 1, y: 1 }, testo: 'nota' },
+    { tipo: 'angolo', a: { x: 1, y: 1 }, b: { x: 2, y: 2 } },
+  ] });
+  assert.equal(d.mmPerPx, 0.1);
+  assert.deepEqual(d.figure.map((f) => f.tipo), ['righello', 'impianto', 'testo']);
+  assert.equal(d.figure[1].larghezzaMm, 4.1);
+  assert.deepEqual(normalizzaAnnotazioni('x').figure, []);
+});
+
+test('percorsi nell\'archivio protetto: prima cartella = paziente', () => {
+  const nome = nomeArchivio('OPT 2026 (1)', { dicom: true, adesso: 1765000000000 });
+  assert.equal(nome, '1765000000000_LABEL_OPT_2026__1_.dcm');
+  assert.equal(percorsoRx('p1', nome), `p1/rx/${nome}`);
+  assert.equal(percorsoDisegni('p1', nome), `p1/rx/meta/${nome}.json`);
+  assert.equal(percorsoAnteprima('p1', nome), `p1/rx/meta/${nome}.jpg`);
+  const dati = datiDaNome(nome);
+  assert.equal(dati.etichetta, 'OPT_2026__1_');
+  assert.equal(dati.dicom, true);
+  assert.equal(dati.data.getTime(), 1765000000000);
+  assert.equal(nomeArchivio('pano.jpg', { adesso: 1 }), '1_LABEL_pano.jpg');
+});
+
+test('finestra DICOM: grigi, inversione e MONOCHROME1', () => {
+  const v = new Float32Array([0, 50, 100]);
+  const out = applicaFinestra(v, { centro: 50, ampiezza: 100 });
+  assert.equal(out[0], 0); assert.ok(Math.abs(out[4] - 128) <= 1); assert.equal(out[8], 255);
+  const inv = applicaFinestra(v, { centro: 50, ampiezza: 100 }, { inverti: true });
+  assert.deepEqual([inv[0], inv[8]], [255, 0]);
+  const m1 = applicaFinestra(v, { centro: 50, ampiezza: 100 }, { monochrome1: true });
+  assert.deepEqual([m1[0], m1[8]], [255, 0]);
+});
+
+// Costruisce un DICOM Part 10 sintetico (Explicit VR Little Endian, 16 bit).
+function dicomSintetico({ righe = 2, colonne = 3, pixel = [0, 100, 200, 300, 400, 500], spacing = '0.1\\0.1', imager = null, mag = null } = {}) {
+  const parti = [];
+  const el = (g, e, vr, val) => {
+    const lungo = ['OB', 'OW', 'SQ', 'UN', 'UT'].includes(vr);
+    let dati = typeof val === 'string' ? Buffer.from(val.length % 2 ? `${val} ` : val, 'latin1') : val;
+    if (vr === 'UI' && typeof val === 'string' && val.length % 2) dati = Buffer.concat([Buffer.from(val, 'latin1'), Buffer.from([0])]);
+    const h = Buffer.alloc(lungo ? 12 : 8);
+    h.writeUInt16LE(g, 0); h.writeUInt16LE(e, 2); h.write(vr, 4, 'latin1');
+    if (lungo) h.writeUInt32LE(dati.length, 8); else h.writeUInt16LE(dati.length, 6);
+    parti.push(h, dati);
+  };
+  const us = (n) => { const b = Buffer.alloc(2); b.writeUInt16LE(n); return b; };
+  const meta = [];
+  const push = parti;
+  el(0x0002, 0x0010, 'UI', '1.2.840.10008.1.2.1');
+  const metaBuf = Buffer.concat(push.splice(0));
+  const lenGroup = Buffer.alloc(12); lenGroup.writeUInt16LE(2, 0); lenGroup.writeUInt16LE(0, 2); lenGroup.write('UL', 4, 'latin1'); lenGroup.writeUInt16LE(4, 6); lenGroup.writeUInt32LE(metaBuf.length, 8);
+  meta.push(lenGroup, metaBuf);
+  el(0x0008, 0x0060, 'CS', 'PX');
+  if (mag) el(0x0018, 0x1114, 'DS', mag);
+  if (imager) el(0x0018, 0x1164, 'DS', imager);
+  el(0x0028, 0x0002, 'US', us(1));
+  el(0x0028, 0x0004, 'CS', 'MONOCHROME2');
+  el(0x0028, 0x0010, 'US', us(righe));
+  el(0x0028, 0x0011, 'US', us(colonne));
+  if (spacing) el(0x0028, 0x0030, 'DS', spacing);
+  el(0x0028, 0x0100, 'US', us(16));
+  el(0x0028, 0x0101, 'US', us(12));
+  el(0x0028, 0x0103, 'US', us(0));
+  const px = Buffer.alloc(pixel.length * 2); pixel.forEach((v, i) => px.writeUInt16LE(v, i * 2));
+  el(0x7fe0, 0x0010, 'OW', px);
+  const corpo = Buffer.concat(parti);
+  const buf = Buffer.concat([Buffer.alloc(128), Buffer.from('DICM'), ...meta, corpo]);
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length);
+}
+
+test('lettura DICOM non compresso: dimensioni, valori e millimetri per pixel', async () => {
+  const ab = dicomSintetico();
+  assert.equal(sembraDicom('senza-estensione', new Uint8Array(ab)), true);
+  assert.equal(sembraDicom('foto.jpg', new Uint8Array(200)), false);
+  const d = await leggiDicom(ab);
+  assert.equal(d.larghezza, 3); assert.equal(d.altezza, 2);
+  assert.deepEqual(Array.from(d.valori), [0, 100, 200, 300, 400, 500]);
+  assert.equal(d.min, 0); assert.equal(d.max, 500);
+  assert.equal(d.mmPerPx, 0.1);
+  assert.equal(d.info.modalita, 'PX');
+});
+
+test('DICOM con Imager Pixel Spacing e ingrandimento', async () => {
+  const d = await leggiDicom(dicomSintetico({ spacing: null, imager: '0.13\\0.13', mag: '1.3' }));
+  assert.ok(Math.abs(d.mmPerPx - 0.1) < 1e-9);
+});
+
+test('file non DICOM: errore leggibile', async () => {
+  await assert.rejects(() => leggiDicom(new ArrayBuffer(50)), DicomNonSupportato);
+});
+
+test('scheda paziente: sezione Panoramiche solo per lo studio dentistico, nell\'archivio protetto', () => {
+  const scheda = readFileSync(new URL('../src/components/SchedaPaz.jsx', import.meta.url), 'utf8');
+  assert.match(scheda, /isDentistico \? \[\{ id: 'impl'[^\]]*\{ id: 'rx', icon: 'eye', label: 'Panoramiche' \}\]/);
+  assert.match(scheda, /tab === 'rx' && isDentistico && .*<PatientRadiographs patientId=\{paz\.id\} client=\{documentClient\} \/>/);
+  const foto = readFileSync(new URL('../src/components/PatientPhotos.jsx', import.meta.url), 'utf8');
+  assert.match(foto, /entry\.name !== 'rx'/);
+});

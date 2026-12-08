@@ -5281,3 +5281,11 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2090/2090; build PASS; visual studio-home PASS (Pixel 7, iPhone SE, light/dark).
 - RISKS: layout change approved only via preview; real phone not checked.
 - NEXT ACTION: PO tries the Vercel preview on the phone → "Mergia" or feedback.
+
+## 2026-12-08 — Claude Code — RADIOGRAFIE
+- TASK: RADIOGRAFIE. BRANCH: `claude/friendly-euler-bsaud9` from `master@465e4c4`. OBJECTIVE: «Panoramiche» section in the patient record: attach panoramic photo or DICOM, measure with a ruler, draw implants, crowns, root posts (PO request).
+- FILES: `src/components/PatientRadiographs.jsx`, `src/components/RadiografiaViewer.{jsx,css}`, `src/lib/radiografie/{dicom,geometria,disegno,archivio}.js`, `src/components/SchedaPaz.jsx` (tab), `src/components/PatientPhotos.jsx` (skip `rx` folder), `package.json`/lock (dicom-parser, jpeg-lossless-decoder-js), `tests/radiografie.test.mjs`, `tests/visual/radiografie.{mjs,html,fixture.jsx}`, `.gitignore`, coordination docs.
+- DATABASE: none (existing `patient-files` bucket and its RLS). DEPLOY: Vercel (preview on the PR).
+- TESTS: npm test 2101/2101; build + build:personal PASS; visual radiografie PASS desktop + Pixel 7.
+- RISKS: production bucket may limit size/MIME (DICOM uploaded as application/dicom); compressed DICOM JPEG-LS/JPEG2000/RLE not decoded; panoramic measurements are approximate by nature (magnification) — UI says so.
+- NEXT ACTION: PO tries the preview with a real panoramic/DICOM → "Mergia" or feedback.
