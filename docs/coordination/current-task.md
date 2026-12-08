@@ -1,3 +1,14 @@
+# Current task — DESKTOP-GRAFICA revisione grafica su computer (2026-12-08)
+- OWNER Claude Code; branch `claude/gallant-lovelace-fr4b6l` (from master 465e4c4 = PR #380 merged).
+- REQUEST PO 2026-12-08 (verbatim): "applica la skill ui pro max e rivediamo grafiuca desktop su poliedra".
+- METHOD: real Studio app at 1440/1280/1024 with a mocked Supabase (synthetic data only, no network writes), UI UX Pro Max checks (fixed elements must not overlap content, touch targets, contrast, layout).
+- FOUND: campanella fixed top-right covers the page header actions (Agenda «Vai a Personale», Pazienti «+ Nuovo», Home «Personalizza Home»); the Agenda «+» on computer sits on the sidebar (over Impostazioni); the Studio page on computer is the phone column (640px) with the quick actions cut off; flat sidebar of up to 19 items.
+- DONE (presentation only): campanella moved into the dark sidebar next to the logo (under it on the narrow ≤1100px rail), same component, badge and 44px target; sidebar voci grouped (Ogni giorno: Home·Agenda·Pazienti; Pazienti e cassa; Gestione; Strumenti; unknown voci → «Altro»), 40px rows, only the list scrolls, Impostazioni + studio/utente + Esci always visible at the bottom; Agenda «+» on computer bottom-right above Acquisisci; Studio page on computer full-width background, content up to 1180px, quick actions wrap, two columns from 1000px (Oggi + Da seguire | Pazienti/Incassi + Il tuo studio), hover states, Crea as centred dialog; Acquisisci follows the dark theme chosen in Impostazioni. New CSS file `src/components/DesktopGrafica.css` (loaded after PremiumVisualSystem.css). Phone unchanged (columns are display: contents).
+- VALIDATION: npm test 2090/2090; build PASS; new visual `tests/visual/desktop-shell.mjs` (real app, mocked Supabase, writes answered locally, realtime blocked) PASS at 1440x900 and 1024x700, light + dark; `tests/visual/studio-home.mjs` PASS (order assertion now on document order).
+- NOT VERIFIED: real browser with production data; Home (Dashboard) with real widgets (empty in the mock).
+- NEXT (PO to choose): Pazienti list (red delete on every row, zero stat cards), Home Dashboard on computer, sidebar colour (navy vs pastello of Studio).
+- ROLLBACK: revert the PR.
+
 # Current task — HOME-STUDIO-TELEFONO Home Studio sul telefono «come si deve» (2026-12-08)
 - OWNER Claude Code; branch `claude/home-studio-telefono-179671793911426` (from master dfc7c86 = PR #379 merged).
 - REQUEST PO 2026-12-08 (verbatim): "Fammi una home studio su telefono come si deve" (with the skill UI UX Pro Max just added).

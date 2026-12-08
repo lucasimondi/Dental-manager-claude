@@ -35,6 +35,7 @@ import PremiumSidebar from './components/PremiumSidebar.jsx';
 import './styles/designTokens.css';
 import './components/PremiumVisualSystem.css';
 import './components/poliedron/PoliedronPhone.css';
+import './components/DesktopGrafica.css'; // DESKTOP-GRAFICA (PO 2026-12-08)
 import { useIsMobile } from './lib/useIsMobile';
 import { useTheme } from './lib/useTheme';
 // POL-UI-004 Recovery: restored original Poliedra logo assets (verbatim,

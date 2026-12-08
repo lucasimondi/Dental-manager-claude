@@ -1,0 +1,49 @@
+/* DESKTOP-GRAFICA — caricato in App.jsx dopo PremiumVisualSystem.css, così ne corregge le regole su computer. */
+/* ── DESKTOP-GRAFICA (PO 2026-12-08 «rivediamo grafica desktop») ──
+   1. La campanella su computer era fissa in alto a destra e copriva i tasti delle testate
+      (Pazienti «+ Nuovo», Agenda «Vai a Personale», Home «Personalizza Home»). Ora sta nella
+      barra laterale scura, accanto al logo (stessa funzione, stesso badge, stesso tasto da 44px);
+      con la barra stretta (≤1100px) sta sotto il logo, nello spazio che la barra le riserva. */
+@media (min-width: 720px) {
+  .poliedron-bell--desktop {
+    top: 22px; right: auto; left: calc(232px - 16px - var(--pol-touch-min, 44px));
+    background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); color: #e2e8f0;
+    box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  .poliedron-bell--desktop:hover { background: rgba(255,255,255,.13); color: #fff; }
+  .poliedron-bell--desktop:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+  .poliedron-bell--desktop .poliedron-bell__badge { box-shadow: 0 0 0 2px #111827; }
+  .premium-sidebar__brand { min-height: var(--pol-touch-min, 44px); display: flex; align-items: center; padding-right: calc(var(--pol-touch-min, 44px) + 4px); box-sizing: border-box; }
+}
+@media (min-width: 720px) and (max-width: 1100px) {
+  .poliedron-bell--desktop { top: 58px; left: 22px; }
+  .premium-sidebar__brand { flex-direction: column; justify-content: flex-start; min-height: 0; padding: 0 0 calc(var(--pol-touch-min, 44px) + 12px); }
+}
+/* 2. Barra laterale: voci raggruppate con titoletti, righe più compatte (40px, il mouse non è un dito;
+      sotto i 1100px la barra resta a icone con tasti da 44px), solo la lista scorre: logo,
+      campanella, Impostazioni ed Esci restano sempre visibili anche su schermi bassi. */
+@media (min-width: 720px) {
+  .premium-sidebar { overflow: hidden; padding-bottom: 14px; }
+  .premium-sidebar__nav { gap: 14px; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 0 -6px; padding: 2px 6px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.16) transparent; }
+  .premium-sidebar__group { display: flex; flex-direction: column; gap: 2px; }
+  .premium-sidebar__group-title { padding: 0 12px 4px; font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: #8b99b0; }
+  .premium-sidebar__item { min-height: 40px; padding: 8px 12px; border-radius: 11px; font-size: 13.5px; font-weight: 650; }
+  .premium-sidebar__item:hover { transform: none; }
+  .premium-sidebar__item:focus-visible, .premium-sidebar__footer-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+  .premium-sidebar__item.is-active { font-weight: 750; }
+  .premium-sidebar__footer { gap: 6px; margin-top: 10px; padding-top: 10px; }
+  .premium-sidebar__account { display: flex; align-items: center; gap: 8px; }
+  .premium-sidebar__account .premium-sidebar__identity { flex: 1; min-width: 0; padding: 0 4px 0 12px; }
+  .premium-sidebar__account .premium-sidebar__logout { flex-shrink: 0; min-height: 40px; padding: 8px 12px; }
+  .premium-sidebar__studio { font-size: 12px; }
+  .premium-sidebar__user { font-size: 12px; }
+}
+@media (min-width: 720px) and (max-width: 1100px) {
+  .premium-sidebar__nav { gap: 10px; }
+  .premium-sidebar__group-title { display: none; }
+  .premium-sidebar__group + .premium-sidebar__group { border-top: 1px solid rgba(255,255,255,.08); padding-top: 10px; }
+  .premium-sidebar__item { justify-content: center; min-height: 44px; padding: 10px 6px; }
+  .premium-sidebar__account { flex-direction: column; }
+  .premium-sidebar__account .premium-sidebar__identity { display: none; }
+  .premium-sidebar__account .premium-sidebar__logout { width: 100%; justify-content: center; min-height: 44px; }
+}

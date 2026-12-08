@@ -160,6 +160,9 @@ export default function StudioHome({
             ))}
           </div>
 
+          {/* DESKTOP-GRAFICA (PO 2026-12-08): su computer due colonne (la giornata a sinistra, lo studio a
+              destra); sul telefono le colonne non esistono (display: contents) e l'ordine resta quello di prima. */}
+          <div className="sh-colonna sh-colonna-giorno">
           <section className="sh-oggi" aria-label="Oggi in studio">
             <button type="button" className="sh-oggi-testa" onClick={() => vai('agenda')}>
               <span className="sh-oggi-titoli"><span>Oggi in studio</span><strong>{statoOggi}</strong>{r.daConfermareOggi > 0 && <em>{r.daConfermareOggi} da confermare</em>}</span>
@@ -193,6 +196,9 @@ export default function StudioHome({
             </div>
           </section>
 
+          </div>
+
+          <div className="sh-colonna sh-colonna-studio">
           {(haPazienti || haIncassi) && (
             <div className="sh-coppia">
               {haPazienti && (
@@ -222,6 +228,7 @@ export default function StudioHome({
               </div>
             </section>
           )}
+          </div>
         </>
       )}
 
