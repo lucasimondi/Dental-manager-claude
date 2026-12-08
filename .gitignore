@@ -16,3 +16,4 @@ android/**/build/
 android/**/local.properties
 tests/visual/results-personal-cartelle/
 tests/visual/results-radiografie/
+tests/visual/results-desktop-shell/
