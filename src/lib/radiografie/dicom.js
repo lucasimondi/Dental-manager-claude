@@ -42,6 +42,15 @@ export function spaziaturaMm(ds) {
   return null;
 }
 
+// Primo fotogramma incapsulato. Alcuni apparecchi (es. Carestream) lasciano vuota la tabella degli
+// offset: con un solo fotogramma si uniscono tutti i frammenti.
+function frameIncapsulato(ds, el) {
+  if (el.basicOffsetTable?.length) return dicomParser.readEncapsulatedImageFrame(ds, el, 0);
+  const n = el.fragments?.length || 0;
+  if (!n) throw new DicomNonSupportato('Il DICOM non contiene un\'immagine leggibile.');
+  return dicomParser.readEncapsulatedPixelDataFromFragments(ds, el, 0, n);
+}
+
 function decodificaJpegBase(bytes) {
   const blob = new Blob([bytes], { type: 'image/jpeg' });
   return createImageBitmap(blob);
@@ -80,7 +89,7 @@ export async function leggiDicom(arrayBuffer) {
   const base = { larghezza: colonne, altezza: righe, mmPerPx: spaz?.mmPerPx || null, fonteMm: spaz?.fonte || null, info };
 
   if (JPEG_BASE.has(ts)) {
-    const frame = el.encapsulatedPixelData ? dicomParser.readEncapsulatedImageFrame(ds, el, 0) : bytes.subarray(el.dataOffset, el.dataOffset + el.length);
+    const frame = el.encapsulatedPixelData ? frameIncapsulato(ds, el) : bytes.subarray(el.dataOffset, el.dataOffset + el.length);
     const bitmap = await decodificaJpegBase(frame);
     return { ...base, larghezza: bitmap.width, altezza: bitmap.height, bitmap, monochrome1: fotometria === 'MONOCHROME1' };
   }
@@ -99,7 +108,7 @@ export async function leggiDicom(arrayBuffer) {
       grezzi = conSegno ? new Int32Array(buf) : new Uint32Array(buf);
     } else throw new DicomNonSupportato(`Profondità ${bitAllocati} bit non supportata.`);
   } else if (JPEG_LOSSLESS.has(ts)) {
-    const frame = dicomParser.readEncapsulatedImageFrame(ds, el, 0);
+    const frame = frameIncapsulato(ds, el);
     const out = new JpegLosslessDecoder().decompress(frame.buffer, frame.byteOffset, frame.length);
     grezzi = bitAllocati <= 8 ? new Uint8Array(out) : (conSegno ? new Int16Array(out) : new Uint16Array(out));
   } else {
@@ -133,8 +142,22 @@ export async function leggiDicom(arrayBuffer) {
   const ampiezze = numeri(ds, 'x00281051');
   const finestra = centri.length && ampiezze.length && ampiezze[0] > 1
     ? { centro: centri[0], ampiezza: ampiezze[0] }
-    : { centro: (min + max) / 2, ampiezza: Math.max(1, max - min) };
+    : finestraAutomatica(valori, min, max);
   return { ...base, valori, min, max, finestra, monochrome1: fotometria === 'MONOCHROME1' };
+}
+
+/**
+ * Finestra automatica dall'istogramma (quando il DICOM non la indica): dal 15° al 99,8° percentile,
+ * così lo sfondo scuro e i pochi punti saturi non appiattiscono denti e osso.
+ */
+export function finestraAutomatica(valori, min, max) {
+  if (!(max > min)) return { centro: min, ampiezza: 1 };
+  const N = 4096; const isto = new Uint32Array(N); const k = (N - 1) / (max - min);
+  for (let i = 0; i < valori.length; i++) isto[Math.round((valori[i] - min) * k)]++;
+  const soglia = (q) => { let acc = 0; const t = valori.length * q; for (let j = 0; j < N; j++) { acc += isto[j]; if (acc >= t) return min + j / k; } return max; };
+  const basso = soglia(0.15); const alto = soglia(0.998);
+  if (!(alto - basso > (max - min) * 0.05)) return { centro: (min + max) / 2, ampiezza: Math.max(1, max - min) };
+  return { centro: (basso + alto) / 2, ampiezza: alto - basso };
 }
 
 /** Valori → pixel RGBA con finestra (centro/ampiezza) e inversione. Funzione pura, testabile. */

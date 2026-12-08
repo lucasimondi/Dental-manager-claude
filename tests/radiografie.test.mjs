@@ -202,3 +202,20 @@ test('abbinamento: utilità', () => {
   assert.ok(daIgnorare('Panoramiche/DICOMDIR')); assert.ok(daIgnorare('a/.DS_Store')); assert.ok(daIgnorare('referto.pdf'));
   assert.ok(!daIgnorare('Panoramiche/Rossi/IMG0001')); assert.ok(!daIgnorare('opt.jpg'));
 });
+
+test('abbinamento: data segnaposto 19000101 ignorata, soprannomi solo «da controllare»', () => {
+  const r = abbina({ dicom: { nome: 'DOTTORE^BEPPE', nascita: '19000101' } }, PAZ);
+  assert.deepEqual([r.pazienteId, r.certezza], [3, 'probabile']);
+  const s = abbina({ dicom: { nome: 'DOTTORE^GIUSEPPE', nascita: '19600110' } }, PAZ);
+  assert.deepEqual([s.pazienteId, s.certezza, s.motivo], [3, 'probabile', 'nome simile (soprannome)']);
+  assert.equal(abbina({ dicom: { nome: 'DOTTORE^GIUSEPPE', nascita: '19990101' } }, PAZ).pazienteId, null);
+});
+
+test('DICOM Carestream: frammenti senza tabella degli offset e finestra automatica', async () => {
+  const { finestraAutomatica } = await import('../src/lib/radiografie/dicom.js');
+  const v = new Float32Array(1000); for (let i = 0; i < 1000; i++) v[i] = i < 300 ? 100 : 2000 + i;
+  const f = finestraAutomatica(v, 100, 2999);
+  assert.ok(f.centro - f.ampiezza / 2 >= 100 && f.centro + f.ampiezza / 2 <= 3000 && f.ampiezza > 500, JSON.stringify(f));
+  const src = readFileSync(new URL('../src/lib/radiografie/dicom.js', import.meta.url), 'utf8');
+  assert.match(src, /readEncapsulatedPixelDataFromFragments\(ds, el, 0, n\)/);
+});

@@ -5296,3 +5296,9 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - DATABASE: none. TESTS: npm test 2105/2105; build + build:personal PASS; visual PASS desktop + Pixel 7.
 - RISKS: matching depends on DICOM patient fields / file names; uncertain rows require a manual choice. Folder picker not available on iPhone (files picker is).
 - NEXT ACTION: PO tries the preview: Pazienti → Panoramiche → choose the Desktop «Panoramiche» folder.
+
+## 2026-12-08 — Claude Code — RADIOGRAFIE (real Carestream files, same branch/PR #381)
+- PO: «Vai su drive e trova cartella panoramiche … inseriscile in poliedra». Found Drive `Panoramiche/` = Carestream/Trophy RVG archive (`<lettera>.RVG/<codice paziente>/P<n>.pano` + `FILEDATA.TXT`, sometimes `PatientInfo.xml`); `.pano` = DICOM PX, JPEG lossless (1.2.840.10008.1.2.4.70), Pixel Spacing 0.0819 mm, patient name and birth date in the header.
+- FIXES: encapsulated frame with empty Basic Offset Table (Carestream) now read from fragments; automatic window from the histogram (15th–99.8th percentile) when the DICOM has none; birth date 19000101 treated as missing; nickname matching (Beppe = Giuseppe…) only as «da controllare». Verified in the browser with one real file (temporary local copy deleted, nothing committed).
+- NOT DONE: upload into Poliedra by Claude: needs an authenticated studio user (RLS on `patient-files`); no service-role bypass. PO runs Pazienti → Panoramiche → Scegli cartella on the downloaded Drive folder.
+- TESTS: npm test 2107/2107; build PASS; visual radiografie-importa PASS.

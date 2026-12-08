@@ -12,6 +12,18 @@ const parole = (s) => normalizza(s).split(' ').filter((p) => p.length > 1);
 /** Data DICOM AAAAMMGG → AAAA-MM-GG. */
 export const dataDicom = (s) => (/^\d{8}$/.test(String(s || '').trim()) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}` : null);
 
+/** Data di nascita utile: le date segnaposto (es. 19000101 di Carestream quando manca) non contano. */
+export const nascitaDicom = (s) => { const d = dataDicom(s); return d && d >= '1901-01-01' ? d : null; };
+
+// Soprannomi frequenti: valgono solo per un abbinamento «da controllare», mai «sicuro».
+const SOPRANNOMI = [['giuseppe', 'beppe', 'peppe', 'pino', 'peppino'], ['giovanni', 'gianni', 'nanni'], ['francesco', 'franco', 'checco'], ['alessandro', 'sandro'], ['antonio', 'tonino', 'totò', 'toto'], ['salvatore', 'turi', 'toto'], ['giacomo', 'mino'], ['domenico', 'mimmo'], ['vincenzo', 'enzo'], ['luigi', 'gino'], ['roberto', 'bob'], ['maria', 'mary'], ['giuseppina', 'pina', 'giusy'], ['margherita', 'rita'], ['elisabetta', 'betta', 'elisa'], ['francesca', 'franca'], ['giovanna', 'gianna'], ['alessandra', 'sandra']];
+const equivalenti = (w) => { const g = SOPRANNOMI.find((x) => x.includes(w)); return g || [w]; };
+function contieneNomeSoprannome(insieme, p) {
+  const nome = parole(p.nome); const cognome = parole(p.cognome);
+  if (!nome.length || !cognome.length) return false;
+  return cognome.every((w) => insieme.has(w)) && nome.every((w) => equivalenti(w).some((e) => insieme.has(e)));
+}
+
 /** Nome DICOM «COGNOME^NOME^...» → parole. */
 export const paroleNomeDicom = (s) => parole(String(s || '').replace(/\^/g, ' '));
 
@@ -38,7 +50,7 @@ export function abbina(info, pazienti) {
     const p = pazienti.find((x) => cfPaziente(x) === idDicom);
     if (p) return { pazienteId: p.id, certezza: 'sicuro', motivo: 'codice fiscale', candidati: [p.id] };
   }
-  const nascita = dataDicom(d.nascita);
+  const nascita = nascitaDicom(d.nascita);
   // 2) nome nel DICOM
   const nomeDicom = new Set(paroleNomeDicom(d.nome));
   if (nomeDicom.size) {
@@ -51,6 +63,10 @@ export function abbina(info, pazienti) {
       return { pazienteId: trovati[0].id, certezza: nascita && np === nascita ? 'sicuro' : 'probabile', motivo: 'nome nel DICOM', candidati: [trovati[0].id] };
     }
     if (trovati.length > 1) return { pazienteId: null, certezza: null, motivo: 'più pazienti con lo stesso nome', candidati: trovati.map((p) => p.id) };
+    const simili = pazienti.filter((p) => contieneNomeSoprannome(nomeDicom, p));
+    const similiOk = simili.filter((p) => !nascita || !nascitaPaziente(p) || nascitaPaziente(p) === nascita);
+    if (similiOk.length === 1) return { pazienteId: similiOk[0].id, certezza: 'probabile', motivo: 'nome simile (soprannome)', candidati: [similiOk[0].id] };
+    if (simili.length) return { pazienteId: null, certezza: null, motivo: 'nome simile, da scegliere', candidati: simili.map((p) => p.id) };
   }
   // 3) nome del file e delle cartelle (es. «Panoramiche/Rossi Mario/OPT.jpg»)
   const nomeFile = new Set(parole(String(info.nomeFile || '').replace(/\.[^./]+$/, '')));
