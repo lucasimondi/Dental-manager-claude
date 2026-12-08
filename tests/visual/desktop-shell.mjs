@@ -18,7 +18,15 @@ const DATI = {
   patients: ['Prova Uno', 'Esempio Due', 'Test Tre', 'Demo Quattro'].map((n, i) => ({ id: i + 1, nome: n.split(' ')[0], cognome: n.split(' ')[1] })),
   appointments: [['09:00', 1, 'confermato'], ['23:30', 2, 'confermato'], ['23:50', 3, 'da confermare']].map(([ora, p, stato], i) => ({ id: `a${i}`, data: giorno(0), ora, paziente_id: p, tipo: 'Visita', stato, durata: 30 })),
   richiami: [{ id: 'r1', paziente_id: 1, stato: 'da_fare', data_scadenza: giorno(-2) }],
+  // Home of an owner: premium plan, admin membership, a synthetic canonical snapshot (numbers are made up).
+  studios: [{ attivo: true, piano: 'premium', feature_overrides: null }],
+  studio_users: [{ ruolo: 'admin', stato: 'attivo' }],
+  get_my_studio_capabilities_v1: ['home.owner', 'finance.management.read', 'clinical.general'],
+  get_financial_snapshot_v1: [{ prodotto: 1000, incassato: 900, costi_fissi_operativi: 300, costi_variabili: 100, margine_contribuzione: 800, ebitda_operativo_gestionale: 400, break_even: 500, costo_orario_struttura: 40, ore_produttive_disponibili: 100 }],
 };
+// WCAG relative-luminance contrast of two computed rgb() colours.
+const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrasto = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 const sovrappone = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 let browser;
 try {
@@ -37,7 +45,7 @@ try {
       if (u.pathname.startsWith('/auth/v1/user')) return route.fulfill({ json: user });
       if (u.pathname.startsWith('/auth/v1/')) return route.fulfill({ json: session });
       // Writes (the app seeds default listino/templates into an empty studio) are answered here and never leave the browser.
-      if (req.method() !== 'GET' && req.method() !== 'HEAD') return route.fulfill({ json: [] });
+      if (req.method() !== 'GET' && req.method() !== 'HEAD' && !u.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ json: [] });
       const righe = DATI[u.pathname.split('/').pop()] || [];
       return route.fulfill({ json: (req.headers().accept || '').includes('vnd.pgrst.object') ? (righe[0] || null) : righe });
     });
@@ -75,6 +83,25 @@ try {
     assert.ok(coppia.x > oggi.x + oggi.width - 1 && Math.abs(coppia.y - oggi.y) < 4, 'Studio non a due colonne');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'scroll orizzontale');
     await page.screenshot({ path: `${out}/studio-${w}-${tema}.png` });
+
+    // Pastello: barra laterale chiara (lavanda) nel tema chiaro, prugna scura nel tema scuro; voce attiva leggibile.
+    await vai('home');
+    await page.locator('.canonical-financial-widget').first().waitFor();
+    const sfondoBarra = await page.locator('.premium-sidebar').evaluate((el) => getComputedStyle(el).backgroundImage);
+    assert.match(sfondoBarra, tema === 'dark' ? /rgb\(34, 27, 61\)/ : /rgb\(243, 236, 255\)/, `barra non pastello: ${sfondoBarra}`);
+    const logoVisibile = await page.locator('.premium-sidebar__logo:visible').getAttribute('class');
+    assert.match(logoVisibile, tema === 'dark' ? /--scuro/ : /--chiaro/);
+    // Riquadri economici: testo in inchiostro sulla carta chiara (o chiaro su scuro), almeno 4,5:1 e 12px.
+    const kpi = await page.locator('.canonical-financial-widget').first().evaluate((el) => {
+      const v = el.querySelector('.canonical-financial-widget__value'); const m = el.querySelector('.canonical-financial-widget__meta');
+      return { testo: getComputedStyle(v).color, sfondo: getComputedStyle(el).backgroundImage.match(/rgba?\([^)]+\)/g).at(-1), meta: parseFloat(getComputedStyle(m).fontSize) };
+    });
+    assert.ok(contrasto(kpi.testo, kpi.sfondo) >= 4.5, `cifra poco leggibile ${JSON.stringify(kpi)}`);
+    assert.ok(kpi.meta >= 12, 'scritta della fonte sotto 12px');
+    // Agenda di oggi nella Home: righe del colore della carta, mai bianche nel tema scuro.
+    const riga = await page.locator('.home-agenda-row').first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    if (tema === 'dark') assert.notEqual(riga, 'rgb(255, 255, 255)', 'riga bianca nel tema scuro');
+    await page.screenshot({ path: `${out}/home-${w}-${tema}.png` });
 
     assert.deepEqual(errors, []);
     await context.close();

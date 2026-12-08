@@ -1,49 +1,149 @@
-/* DESKTOP-GRAFICA — caricato in App.jsx dopo PremiumVisualSystem.css, così ne corregge le regole su computer. */
+/* DESKTOP-GRAFICA — caricato in App.jsx dopo PremiumVisualSystem.css. Quel foglio viene però reinserito più tardi
+   (CanonicalFinancialWidget.css lo importa con la Home): per questo le regole qui portano «:root» davanti,
+   così vincono comunque senza !important. */
 /* ── DESKTOP-GRAFICA (PO 2026-12-08 «rivediamo grafica desktop») ──
    1. La campanella su computer era fissa in alto a destra e copriva i tasti delle testate
       (Pazienti «+ Nuovo», Agenda «Vai a Personale», Home «Personalizza Home»). Ora sta nella
       barra laterale scura, accanto al logo (stessa funzione, stesso badge, stesso tasto da 44px);
       con la barra stretta (≤1100px) sta sotto il logo, nello spazio che la barra le riserva. */
 @media (min-width: 720px) {
-  .poliedron-bell--desktop {
+  :root .poliedron-bell--desktop {
     top: 22px; right: auto; left: calc(232px - 16px - var(--pol-touch-min, 44px));
     background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); color: #e2e8f0;
     box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
   }
-  .poliedron-bell--desktop:hover { background: rgba(255,255,255,.13); color: #fff; }
-  .poliedron-bell--desktop:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
-  .poliedron-bell--desktop .poliedron-bell__badge { box-shadow: 0 0 0 2px #111827; }
-  .premium-sidebar__brand { min-height: var(--pol-touch-min, 44px); display: flex; align-items: center; padding-right: calc(var(--pol-touch-min, 44px) + 4px); box-sizing: border-box; }
+  :root .poliedron-bell--desktop:hover { background: rgba(255,255,255,.13); color: #fff; }
+  :root .poliedron-bell--desktop:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+  :root .poliedron-bell--desktop .poliedron-bell__badge { box-shadow: 0 0 0 2px #111827; }
+  :root .premium-sidebar__brand { min-height: var(--pol-touch-min, 44px); display: flex; align-items: center; padding-right: calc(var(--pol-touch-min, 44px) + 4px); box-sizing: border-box; }
 }
 @media (min-width: 720px) and (max-width: 1100px) {
-  .poliedron-bell--desktop { top: 58px; left: 22px; }
-  .premium-sidebar__brand { flex-direction: column; justify-content: flex-start; min-height: 0; padding: 0 0 calc(var(--pol-touch-min, 44px) + 12px); }
+  :root .poliedron-bell--desktop { top: 58px; left: 22px; }
+  :root .premium-sidebar__brand { flex-direction: column; justify-content: flex-start; min-height: 0; padding: 0 0 calc(var(--pol-touch-min, 44px) + 12px); }
 }
 /* 2. Barra laterale: voci raggruppate con titoletti, righe più compatte (40px, il mouse non è un dito;
       sotto i 1100px la barra resta a icone con tasti da 44px), solo la lista scorre: logo,
       campanella, Impostazioni ed Esci restano sempre visibili anche su schermi bassi. */
 @media (min-width: 720px) {
-  .premium-sidebar { overflow: hidden; padding-bottom: 14px; }
-  .premium-sidebar__nav { gap: 14px; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 0 -6px; padding: 2px 6px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.16) transparent; }
-  .premium-sidebar__group { display: flex; flex-direction: column; gap: 2px; }
-  .premium-sidebar__group-title { padding: 0 12px 4px; font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: #8b99b0; }
-  .premium-sidebar__item { min-height: 40px; padding: 8px 12px; border-radius: 11px; font-size: 13.5px; font-weight: 650; }
-  .premium-sidebar__item:hover { transform: none; }
-  .premium-sidebar__item:focus-visible, .premium-sidebar__footer-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
-  .premium-sidebar__item.is-active { font-weight: 750; }
-  .premium-sidebar__footer { gap: 6px; margin-top: 10px; padding-top: 10px; }
-  .premium-sidebar__account { display: flex; align-items: center; gap: 8px; }
-  .premium-sidebar__account .premium-sidebar__identity { flex: 1; min-width: 0; padding: 0 4px 0 12px; }
-  .premium-sidebar__account .premium-sidebar__logout { flex-shrink: 0; min-height: 40px; padding: 8px 12px; }
-  .premium-sidebar__studio { font-size: 12px; }
-  .premium-sidebar__user { font-size: 12px; }
+  :root .premium-sidebar { overflow: hidden; padding-bottom: 14px; }
+  :root .premium-sidebar__nav { gap: 14px; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 0 -6px; padding: 2px 6px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.16) transparent; }
+  :root .premium-sidebar__group { display: flex; flex-direction: column; gap: 2px; }
+  :root .premium-sidebar__group-title { padding: 0 12px 4px; font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: #8b99b0; }
+  :root .premium-sidebar__item { min-height: 40px; padding: 8px 12px; border-radius: 11px; font-size: 13.5px; font-weight: 650; }
+  :root .premium-sidebar__item:hover { transform: none; }
+  :root .premium-sidebar__item:focus-visible, :root .premium-sidebar__footer-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+  :root .premium-sidebar__item.is-active { font-weight: 750; }
+  :root .premium-sidebar__footer { gap: 6px; margin-top: 10px; padding-top: 10px; }
+  :root .premium-sidebar__account { display: flex; align-items: center; gap: 8px; }
+  :root .premium-sidebar__account .premium-sidebar__identity { flex: 1; min-width: 0; padding: 0 4px 0 12px; }
+  :root .premium-sidebar__account .premium-sidebar__logout { flex-shrink: 0; min-height: 40px; padding: 8px 12px; }
+  :root .premium-sidebar__studio { font-size: 12px; }
+  :root .premium-sidebar__user { font-size: 12px; }
 }
 @media (min-width: 720px) and (max-width: 1100px) {
-  .premium-sidebar__nav { gap: 10px; }
-  .premium-sidebar__group-title { display: none; }
-  .premium-sidebar__group + .premium-sidebar__group { border-top: 1px solid rgba(255,255,255,.08); padding-top: 10px; }
-  .premium-sidebar__item { justify-content: center; min-height: 44px; padding: 10px 6px; }
-  .premium-sidebar__account { flex-direction: column; }
-  .premium-sidebar__account .premium-sidebar__identity { display: none; }
-  .premium-sidebar__account .premium-sidebar__logout { width: 100%; justify-content: center; min-height: 44px; }
+  :root .premium-sidebar__nav { gap: 10px; }
+  :root .premium-sidebar__group-title { display: none; }
+  :root .premium-sidebar__group + .premium-sidebar__group { border-top: 1px solid rgba(255,255,255,.08); padding-top: 10px; }
+  :root .premium-sidebar__item { justify-content: center; min-height: 44px; padding: 10px 6px; }
+  :root .premium-sidebar__account { flex-direction: column; }
+  :root .premium-sidebar__account .premium-sidebar__identity { display: none; }
+  :root .premium-sidebar__account .premium-sidebar__logout { width: 100%; justify-content: center; min-height: 44px; }
 }
+
+/* 3. COLORI PASTELLO (PO 2026-12-08 «3 colori pastello»): la barra laterale prende la tavolozza
+      Pastello della pagina Studio (lavanda e pesca, come l'icona «Gemma pastello») al posto del blu
+      notte. Barra chiara con il logo a scritta scura; voce attiva nel gradiente lavanda→fucsia scurito
+      quanto basta per il testo bianco (≥4,5:1). Nel tema scuro la barra è prugna scura con logo bianco. */
+:root .premium-sidebar__logo--scuro { display: none !important; }
+@media (min-width: 720px) {
+  :root .premium-sidebar {
+    --ps-sfondo: linear-gradient(180deg, #f3ecff 0%, #f8f1fb 55%, #fdf3ee 100%);
+    --ps-testo: #3a3156; --ps-tenue: #6f6390; --ps-linea: #e4d9f5;
+    --ps-hover: rgba(109, 85, 216, .10); --ps-attivo: linear-gradient(135deg, #6d55d8 0%, #a8508f 100%);
+    --ps-tasto: #fff; --ps-tasto-bordo: #e2d8f5; --ps-tasto-testo: #5a43c0; --ps-fuoco: #6d55d8;
+    background: var(--ps-sfondo); color: var(--ps-testo);
+    border-right: 1px solid var(--ps-linea); box-shadow: 8px 0 30px -18px rgba(90, 67, 192, .35);
+  }
+  :root .premium-sidebar__item { color: var(--ps-testo); }
+  :root .premium-sidebar__item:hover { background: var(--ps-hover); color: var(--ps-testo); }
+  :root .premium-sidebar__item.is-active { background: var(--ps-attivo); color: #fff; border-color: transparent; box-shadow: 0 8px 18px -10px rgba(109, 85, 216, .9); }
+  :root .premium-sidebar__group-title { color: var(--ps-tenue); }
+  :root .premium-sidebar__item:focus-visible, :root .premium-sidebar__footer-btn:focus-visible { outline-color: var(--ps-fuoco); }
+  :root .premium-sidebar__footer { border-top-color: var(--ps-linea); }
+  :root .premium-sidebar__footer-btn { background: var(--ps-tasto); border-color: var(--ps-tasto-bordo); color: var(--ps-testo); }
+  :root .premium-sidebar__footer-btn:hover { background: var(--ps-hover); }
+  :root .premium-sidebar__studio { color: var(--ps-testo); }
+  :root .premium-sidebar__user { color: var(--ps-tenue); }
+  :root .premium-sidebar__nav { scrollbar-color: rgba(109, 85, 216, .25) transparent; }
+  :root .poliedron-bell--desktop { background: #fff; border-color: #e2d8f5; color: #5a43c0; box-shadow: 0 4px 12px -8px rgba(90, 67, 192, .6); }
+  :root .poliedron-bell--desktop:hover { background: #ece6ff; color: #4a35a8; }
+  :root .poliedron-bell--desktop:focus-visible { outline-color: #6d55d8; }
+  :root .poliedron-bell--desktop .poliedron-bell__badge { box-shadow: 0 0 0 2px #f3ecff; }
+  :root[data-theme="dark"] .premium-sidebar {
+    --ps-sfondo: linear-gradient(180deg, #221b3d 0%, #1a1530 60%, #16121f 100%);
+    --ps-testo: #e6e0f7; --ps-tenue: #a99fcb; --ps-linea: rgba(201, 188, 255, .14);
+    --ps-hover: rgba(201, 188, 255, .10); --ps-tasto: rgba(255, 255, 255, .06); --ps-tasto-bordo: rgba(201, 188, 255, .18); --ps-fuoco: #c9bcff;
+    box-shadow: none;
+  }
+  :root[data-theme="dark"] .premium-sidebar__logo--chiaro { display: none !important; }
+  :root[data-theme="dark"] .premium-sidebar__logo--scuro { display: block !important; }
+  :root[data-theme="dark"] .poliedron-bell--desktop { background: rgba(255, 255, 255, .07); border-color: rgba(201, 188, 255, .2); color: #e6e0f7; box-shadow: none; }
+  :root[data-theme="dark"] .poliedron-bell--desktop:hover { background: rgba(201, 188, 255, .14); color: #fff; }
+  :root[data-theme="dark"] .poliedron-bell--desktop .poliedron-bell__badge { box-shadow: 0 0 0 2px #221b3d; }
+}
+@media (min-width: 720px) and (max-width: 1100px) {
+  :root .premium-sidebar__group + .premium-sidebar__group { border-top-color: var(--ps-linea); }
+}
+
+/* 4. HOME su computer (PO 2026-12-08 «2 ok»): i riquadri economici erano gradienti saturi di colori
+      diversi (blu, verde, quattro arancioni, viola) con testo bianco poco leggibile sull'arancione e
+      scritte da 8-10px. Ora carte chiare come il resto della Home, con un velo pastello del loro tono,
+      icona nel gradiente pastello, cifra in inchiostro e scritte da almeno 12px. Stessi dati, stessa
+      fonte canonica; nessuna formula toccata. Sfondo della Home con la stessa sfumatura di Studio. */
+@media (min-width: 720px) {
+  body .app-shell--desktop:has(.home-widget-grid) #app-scroll { background: linear-gradient(180deg, #f3ecff 0%, #fbf6f4 360px, #f7f5fb 100%) !important; }
+  :root[data-theme="dark"] body .app-shell--desktop:has(.home-widget-grid) #app-scroll { background: linear-gradient(180deg, #251c40 0%, #13111f 360px) !important; }
+  .app-shell--desktop .canonical-financial-widget {
+    --kpi: #8479ec;
+    color: var(--pol-ink, #14213a);
+    border: 1px solid var(--pol-line, #e6e0f2);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--kpi) 16%, #fff) 0%, #fff 62%);
+    box-shadow: 0 1px 2px rgba(58, 49, 86, .06), 0 10px 24px -14px rgba(58, 49, 86, .28);
+  }
+  .app-shell--desktop .canonical-financial-widget:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgba(58, 49, 86, .06), 0 16px 30px -14px rgba(58, 49, 86, .34); }
+  .app-shell--desktop .canonical-financial-widget::before { display: none; }
+  .app-shell--desktop .canonical-financial-widget::after { border-color: color-mix(in srgb, var(--kpi) 22%, transparent); box-shadow: 0 0 0 22px color-mix(in srgb, var(--kpi) 6%, transparent), 0 0 0 44px color-mix(in srgb, var(--kpi) 3%, transparent); }
+  .app-shell--desktop .canonical-financial-widget[data-canonical-widget*="incass"],
+  .app-shell--desktop .canonical-financial-widget[data-canonical-widget*="cash"] { --kpi: #4fb58c; }
+  .app-shell--desktop .canonical-financial-widget[data-canonical-widget*="prodot"],
+  .app-shell--desktop .canonical-financial-widget[data-canonical-widget*="prevent"] { --kpi: #6f8cf0; }
+  .app-shell--desktop .canonical-financial-widget[data-canonical-widget*="marg"],
+  .app-shell--desktop .canonical-financial-widget[data-canonical-widget*="ebitda"] { --kpi: #a777e6; }
+  .app-shell--desktop .canonical-financial-widget[data-canonical-widget*="cost"],
+  .app-shell--desktop .canonical-financial-widget[data-canonical-widget*="break"] { --kpi: #ec9a6a; }
+  .app-shell--desktop .canonical-financial-widget[data-canonical-widget*="ore"] { --kpi: #4fb7b0; }
+  .app-shell--desktop .canonical-financial-widget[data-canonical-widget*="credit"] { --kpi: #e2789f; }
+  .app-shell--desktop .canonical-financial-widget__label { color: var(--pol-ink-muted, #5d5776); font-size: 12px; font-weight: 750; letter-spacing: .06em; text-shadow: none; }
+  .app-shell--desktop .canonical-financial-widget__period { color: var(--pol-ink-muted, #5d5776); font-size: 12px; font-weight: 600; }
+  .app-shell--desktop .canonical-financial-widget__glyph {
+    color: #fff; border: 0; backdrop-filter: none;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--kpi) 62%, #fff), var(--kpi));
+    box-shadow: 0 6px 12px -6px var(--kpi);
+  }
+  .app-shell--desktop .canonical-financial-widget__value { color: var(--pol-ink, #14213a); text-shadow: none; font-weight: 850; }
+  .app-shell--desktop .canonical-financial-widget__state { color: var(--pol-ink, #14213a); font-weight: 750; }
+  .app-shell--desktop .canonical-financial-widget__reason { color: var(--pol-ink-muted, #5d5776); font-size: 12px; }
+  .app-shell--desktop .canonical-financial-widget__meta { color: var(--pol-ink-muted, #5d5776); font-size: 12px; font-weight: 600; }
+  .app-shell--desktop .canonical-financial-widget__accent { opacity: .55; background: linear-gradient(90deg, var(--kpi), transparent); }
+  :root[data-theme="dark"] .app-shell--desktop .canonical-financial-widget {
+    color: #e6e0f7; border-color: rgba(201, 188, 255, .14);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--kpi) 22%, #1b1830) 0%, #1b1830 65%); box-shadow: none;
+  }
+  :root[data-theme="dark"] .app-shell--desktop .canonical-financial-widget__value,
+  :root[data-theme="dark"] .app-shell--desktop .canonical-financial-widget__state { color: #f3f0fc; }
+  :root[data-theme="dark"] .app-shell--desktop .canonical-financial-widget__label,
+  :root[data-theme="dark"] .app-shell--desktop .canonical-financial-widget__period,
+  :root[data-theme="dark"] .app-shell--desktop .canonical-financial-widget__reason,
+  :root[data-theme="dark"] .app-shell--desktop .canonical-financial-widget__meta { color: #b9b0d6; }
+}
+@media (prefers-reduced-motion: reduce) { .app-shell--desktop .canonical-financial-widget:hover { transform: none; } }

@@ -35,7 +35,7 @@ export function gruppiSidebar(nav) {
   return { gruppi: gruppi.filter((g) => g.voci.length), inFondo: nav.filter((n) => IN_FONDO.includes(n.id)) };
 }
 
-export default function PremiumSidebar({ nav, page, setPage, logoSrc, studioName, userName, onLogout }) {
+export default function PremiumSidebar({ nav, page, setPage, logoSrc, logoChiaroSrc, studioName, userName, onLogout }) {
   const { gruppi, inFondo } = gruppiSidebar(nav);
   const voce = (n) => (
     <button
@@ -53,7 +53,9 @@ export default function PremiumSidebar({ nav, page, setPage, logoSrc, studioName
   return (
     <aside className="premium-sidebar">
       <div className="premium-sidebar__brand">
-        <img src={logoSrc} alt={studioName || 'Poliedra'} className="premium-sidebar__logo" />
+        {/* Pastello: barra chiara → logo con scritta scura; tema scuro → logo bianco (CSS sceglie quale si vede). */}
+        <img src={logoChiaroSrc || logoSrc} alt={studioName || 'Poliedra'} className="premium-sidebar__logo premium-sidebar__logo--chiaro" />
+        <img src={logoSrc} alt={studioName || 'Poliedra'} className="premium-sidebar__logo premium-sidebar__logo--scuro" />
       </div>
 
       <nav className="premium-sidebar__nav" aria-label="Navigazione principale">

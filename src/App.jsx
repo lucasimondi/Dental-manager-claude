@@ -51,8 +51,17 @@ import logoMindWhite from './assets/logo-poliedra-mind-outline.png';
 import logoWellnessWhite from './assets/logo-poliedra-wellness-outline.png';
 import logoFitWhite from './assets/logo-poliedra-fit-outline.png';
 import logoMedicalWhite from './assets/logo-poliedra-medical-outline.png';
+import logoDentalScuro from './assets/logo-poliedra-dental-transparent.png';
+import logoSalusScuro from './assets/logo-poliedra-salus-transparent.png';
+import logoFisioScuro from './assets/logo-poliedra-fisio-transparent.png';
+import logoMindScuro from './assets/logo-poliedra-mind-transparent.png';
+import logoWellnessScuro from './assets/logo-poliedra-wellness-transparent.png';
+import logoFitScuro from './assets/logo-poliedra-fit-transparent.png';
+import logoMedicalScuro from './assets/logo-poliedra-medical-transparent.png';
 
 const LOGO_WHITE_PER_SLUG = { dental: logoDentalWhite, salus: logoSalusWhite, fisio: logoFisioWhite, mind: logoMindWhite, wellness: logoWellnessWhite, fit: logoFitWhite, medical: logoMedicalWhite };
+// DESKTOP-GRAFICA (PO 2026-12-08 «colori pastello»): la barra laterale chiara usa il logo con la scritta scura.
+const LOGO_SCURO_PER_SLUG = { dental: logoDentalScuro, salus: logoSalusScuro, fisio: logoFisioScuro, mind: logoMindScuro, wellness: logoWellnessScuro, fit: logoFitScuro, medical: logoMedicalScuro };
 import LoginScreen from './components/LoginScreen.jsx';
 import NuovaPasswordScreen from './components/NuovaPasswordScreen.jsx';
 import LoadingScreen from './components/LoadingScreen.jsx';
@@ -769,6 +778,9 @@ export default function App() {
   const sidebarLogoSrc = features.custom_logo && studioInfo?.custom_logo_b64
     ? studioInfo.custom_logo_b64
     : LOGO_WHITE_PER_SLUG[getLogoSlug(studioInfo?.vertical)];
+  const sidebarLogoChiaroSrc = features.custom_logo && studioInfo?.custom_logo_b64
+    ? studioInfo.custom_logo_b64
+    : LOGO_SCURO_PER_SLUG[getLogoSlug(studioInfo?.vertical)];
   const navigateFromPoliedron = (nextPage) => {
     if (phoneApp && dataLoading && nextPage !== 'chat') { setPendingPage(nextPage); return; }
     setSchedaDashPaz(null);
@@ -784,6 +796,7 @@ export default function App() {
           page={page}
           setPage={navigateFromPoliedron}
           logoSrc={sidebarLogoSrc}
+          logoChiaroSrc={sidebarLogoChiaroSrc}
           studioName={studioInfo?.nome}
           userName={userName}
           onLogout={handleLogout}
