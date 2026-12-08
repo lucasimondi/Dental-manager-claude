@@ -1,3 +1,12 @@
+# Current task — AGGIORNAMENTO-AVVISO avviso «Nuova versione disponibile» affidabile (2026-12-08)
+- OWNER Claude Code; branch `claude/aggiornamento-avviso-179673610711465` from master a319d97 (= PR #382 merged; new branch because the merged one could not be force-reset).
+- REQUEST PO 2026-12-08 (verbatim): "continuo a vedere il vecchio devi fare come prima che quando ce una modifica aggiornamento mandi la notifica da cliccare su app".
+- EVIDENCE: production www.poliedrasoft.it serves the #382 build (same `main-CqcLvSBQ.js`/`main-CGnCT_0N.css` as the local master build; Vercel deployment dpl_CZnjL1hdijYS6Nzb8KjfAqfMo8H4 READY, production). So the open app did not notice the update: the banner depended only on the service worker activating (it first downloads the whole precache) and on checks at most every 30 minutes.
+- DONE: `src/lib/versioneApp.js` — independent version check: fetch `/?v=<now>` no-store (skips browser and service-worker caches), compare its `/assets/main-*.js` with the one this page loaded; never true when offline/unknown. App checks 15 s after start, every 5 minutes and on every return to the app (max once a minute); a different version shows the banner. Banner now visible: 14px text, «Aggiorna ora» button, ✕ «Più tardi». Clicking it (version-check path) unregisters ONLY the Studio service worker (scope «/»; Personal's /personal/ worker with push notifications untouched) and reloads from the network; the service worker re-registers at start. SW-path banner and Impostazioni «Controlla aggiornamenti» unchanged.
+- VALIDATION: npm test 2096/2096 (new `tests/versioneApp.test.mjs`); build PASS; browser check on the production build (vite preview, mocked Supabase): app open → dist/index.html swapped to a new main name → banner appeared within 15 s → «Aggiorna ora» reloaded and the banner was gone.
+- NOTE for PO: the version currently open on the computer does not have this check yet; to get there once: Impostazioni › «Controlla aggiornamenti», or close all Poliedra tabs/app and reopen (Ctrl+Shift+R in the browser).
+- ROLLBACK: revert the PR.
+
 # Current task — DESKTOP-GRAFICA revisione grafica su computer (2026-12-08)
 - OWNER Claude Code; branch `claude/gallant-lovelace-fr4b6l` (from master 465e4c4 = PR #380 merged).
 - REQUEST PO 2026-12-08 (verbatim): "applica la skill ui pro max e rivediamo grafiuca desktop su poliedra".

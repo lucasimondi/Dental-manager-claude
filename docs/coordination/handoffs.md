@@ -5290,3 +5290,11 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - RISKS: sidebar order changed on computer (Agenda and Pazienti moved up, grouped); Impostazioni moved to the footer. Not checked with real data.
 - NEXT ACTION: PO looks at the Vercel preview on the computer → feedback or "Mergia"; then next desktop pages.
 - Addendum DESKTOP-GRAFICA (2026-12-08): PO "1 va bene cosi per ora, 2 ok, 3 colori pastello apri pr" → sidebar Pastello (light + dark), Home on computer (pastel KPI cards, pastel wash, dark-theme agenda rows fixed). Files also: src/App.jsx (dark-text logos), src/components/Dashboard.jsx (agenda row background from theme). npm test 2090/2090; build PASS; visual desktop-shell + studio-home PASS. Next: PO checks the Vercel preview → "Mergia" or feedback.
+
+## 2026-12-08 — Claude Code — AGGIORNAMENTO-AVVISO
+- TASK: AGGIORNAMENTO-AVVISO. BRANCH: `claude/aggiornamento-avviso-179673610711465` from `master@a319d97`. OBJECTIVE: the «Nuova versione disponibile» banner must appear reliably after each deploy (PO).
+- FILES: src/lib/versioneApp.js (new), src/App.jsx, tests/versioneApp.test.mjs (new), coordination.
+- DATABASE: none. DEPLOY: Vercel.
+- TESTS: npm test 2096/2096; build PASS; browser simulation of a new deploy PASS.
+- RISKS: one tiny HTML request every 5 minutes per open app; unregistering the Studio SW on click drops the offline cache until it re-installs (seconds).
+- NEXT ACTION: PO "Mergia"; after the next deploy the banner should appear within 5 minutes or on return to the app.

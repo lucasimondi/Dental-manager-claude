@@ -38,6 +38,7 @@ import './components/poliedron/PoliedronPhone.css';
 import './components/DesktopGrafica.css'; // DESKTOP-GRAFICA (PO 2026-12-08)
 import { useIsMobile } from './lib/useIsMobile';
 import { useTheme } from './lib/useTheme';
+import { ceVersioneNuova, caricaVersioneNuova } from './lib/versioneApp.js';
 // POL-UI-004 Recovery: restored original Poliedra logo assets (verbatim,
 // same files/mapping used before POL-UX-002 swapped them for a
 // code-rendered wordmark). Root cause of that swap: the wordmark portion of
@@ -218,6 +219,10 @@ export default function App() {
   // for them, which was the real reason updates were slow/sometimes never
   // arrived even after a reload or logout/login).
   const swRegistrationRef = useRef(null);
+  // AGGIORNAMENTO-AVVISO (PO 2026-12-08): il click sull'avviso nato dal controllo di versione carica
+  // sicuramente la versione nuova (toglie il service worker vecchio dello Studio e ricarica).
+  const [aggiornando, setAggiornando] = useState(false);
+  const aggiornaOra = () => { setAggiornando(true); caricaVersioneNuova(); };
   const checkForUpdate = () => {
     swRegistrationRef.current?.update().finally(() => window.location.reload());
   };
@@ -241,11 +246,21 @@ export default function App() {
   useEffect(() => {
     let lastCheck = Date.now();
     const check = () => {
-      const registration = swRegistrationRef.current;
-      if (!registration || Date.now() - lastCheck < 60 * 1000) return;
+      if (Date.now() - lastCheck < 60 * 1000) return;
       lastCheck = Date.now();
+      controllaVersione();
+      const registration = swRegistrationRef.current;
+      if (!registration) return;
       registration.update().catch(() => {}); // offline: next time
     };
+    // AGGIORNAMENTO-AVVISO: oltre al service worker, chiede al sito quale versione pubblica adesso
+    // (una pagina HTML piccola, senza cache): se è diversa da quella aperta, compare subito l'avviso.
+    let attivo = true;
+    const controllaVersione = () => {
+      ceVersioneNuova().then((nuova) => { if (attivo && nuova) setUpdateReady((attuale) => attuale || aggiornaOra); });
+    };
+    const primo = setTimeout(controllaVersione, 15 * 1000);
+    const versioneTimer = setInterval(controllaVersione, 5 * 60 * 1000);
     const onVisible = () => { if (document.visibilityState === 'visible') check(); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
@@ -254,6 +269,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onVisible);
       clearInterval(timer);
+      attivo = false; clearTimeout(primo); clearInterval(versioneTimer);
     };
   }, []);
 
@@ -821,10 +837,12 @@ export default function App() {
       )}
 
       {updateReady && (
-        <div style={{ background: C.priL, borderBottom: `2px solid ${C.pri}`, padding: `${isMobile ? 'calc(9px + env(safe-area-inset-top, 0px))' : '9px'} 14px 9px`, display: 'flex', alignItems: 'flex-start', gap: 8, flexShrink: 0 }}>
-          <span style={{ fontSize: 15, flexShrink: 0 }}>🔄</span>
-          <button onClick={updateReady} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: 12, fontWeight: 700, color: C.pri, lineHeight: 1.4 }}>Nuova versione disponibile — tocca per aggiornare</button>
-          <button onClick={() => setUpdateReady(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, flexShrink: 0, color: C.pri, fontWeight: 800, fontSize: 14 }}>✕</button>
+        // AGGIORNAMENTO-AVVISO (PO 2026-12-08): avviso ben visibile, con un tasto vero «Aggiorna ora».
+        <div role="status" aria-live="polite" style={{ background: C.priL, borderBottom: `2px solid ${C.pri}`, padding: `${isMobile ? 'calc(10px + env(safe-area-inset-top, 0px))' : '10px'} 14px 10px`, display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+          <span aria-hidden="true" style={{ fontSize: 16, flexShrink: 0 }}>🔄</span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: C.txt, lineHeight: 1.35 }}>{aggiornando ? 'Aggiorno Poliedra…' : 'Nuova versione disponibile'}</span>
+          <button onClick={updateReady} disabled={aggiornando} style={{ minHeight: 40, padding: '0 16px', borderRadius: 999, border: 'none', cursor: aggiornando ? 'default' : 'pointer', background: C.pri, color: '#fff', fontSize: 14, fontWeight: 750, flexShrink: 0 }}>{aggiornando ? 'Attendi…' : 'Aggiorna ora'}</button>
+          {!aggiornando && <button onClick={() => setUpdateReady(null)} aria-label="Più tardi" title="Più tardi" style={{ width: 40, height: 40, background: 'none', border: 'none', cursor: 'pointer', padding: 0, flexShrink: 0, color: C.pri, fontWeight: 800, fontSize: 16 }}>✕</button>}
         </div>
       )}
 
