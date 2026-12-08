@@ -2,6 +2,9 @@
 // gemella della Home Personale. Saluto, ricerca di pazienti e sezioni, + (Crea), azioni rapide
 // (Appuntamento, Paziente, Ricetta, Preventivo, Incasso), «Oggi in studio», Pazienti e Incassi,
 // Acquisisci, «Il tuo studio» a icone e «Da seguire».
+// HOME-STUDIO-TELEFONO (PO 2026-12-08 «Fammi una home studio su telefono come si deve»): «Oggi» mostra i
+// prossimi appuntamenti, «Da seguire» sale sotto, azioni rapide leggibili (Acquisisci entra nella fila),
+// «Il tuo studio» a righe con icone tenui al posto delle tessere a gradiente.
 // Solo presentazione: usa i dati che l'app ha già (appuntamenti, richiami, piani, pagamenti) e le
 // funzioni che li calcolano già (computeScadenzePagamento, snapshot finanziario canonico). Nessuna
 // formula nuova; le cifre economiche compaiono solo a chi ha il permesso del controllo di gestione.
@@ -95,13 +98,24 @@ export default function StudioHome({
   const haPazienti = sezioni.some((s) => s.id === 'paz');
   const haIncassi = sezioni.some((s) => s.id === 'paga');
 
+  // «Oggi»: dal prossimo appuntamento in poi (al massimo quattro); a giornata finita, gli ultimi.
+  const daMostrare = useMemo(() => {
+    const i = r.prossimo ? r.diOggi.indexOf(r.prossimo) : r.diOggi.length;
+    const resto = r.diOggi.slice(i);
+    return resto.length ? resto.slice(0, 4) : [];
+  }, [r]);
+  const altriOggi = r.diOggi.length - (r.prossimo ? r.diOggi.indexOf(r.prossimo) : r.diOggi.length) - daMostrare.length;
+  const statoOggi = !r.diOggi.length ? 'Nessun appuntamento oggi'
+    : !r.prossimo ? 'Giornata conclusa'
+    : quanti(r.diOggi.length, 'appuntamento', 'appuntamenti');
+
   return (
     <div className="sh">
       <header className="sh-testa">
         <span className="sh-testa-testi">
-          <span className="sh-marchio"><img src="/poliedron-v3-192.png" alt="" width="16" height="16" />Poliedron</span>
+          <span className="sh-data">{giorno()}</span>
           <h1>Studio</h1>
-          <p>{saluto()} · {giorno()}</p>
+          <p>{saluto()}</p>
         </span>
         <button type="button" className="sh-tondo" onClick={onImpostazioni} aria-label="Impostazioni">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONE.impostazioni} /></svg>
@@ -119,7 +133,7 @@ export default function StudioHome({
       </div>
 
       {cerca.trim() ? (
-        <section className="sh-trovati" aria-label="Risultati">
+        <section className="sh-gruppo" aria-label="Risultati">
           {trovatiPazienti.map((p) => (
             <button key={p.id} type="button" className="sh-riga" onClick={() => apriPaziente?.(p)}>
               <Icona d={ICONE.pazienti} tono="petrolio" />
@@ -139,23 +153,45 @@ export default function StudioHome({
       ) : (
         <>
           <div className="sh-azioni" role="group" aria-label="Azioni rapide">
-            {rapide.map((a) => (
+            {[...rapide, azioni.acquisisci && { id: 'acquisisci', nome: 'Acquisisci', d: ICONE.scan, tono: 'acqua', fai: azioni.acquisisci }].filter(Boolean).map((a) => (
               <button key={a.id} type="button" className="sh-azione" onClick={a.fai}>
-                <Icona d={a.d} tono={a.tono} />{a.nome}
+                <Icona d={a.d} tono={a.tono} classe="sh-icona-mini" />{a.nome}
               </button>
             ))}
           </div>
 
-          <button type="button" className="sh-eroe" onClick={() => vai('agenda')}>
-            <Icona d={ICONE.agenda} tono="vetro" classe="sh-icona-grande" />
-            <span className="sh-eroe-testo">
-              <span>Oggi in studio</span>
-              <strong>{r.diOggi.length ? quanti(r.diOggi.length, 'appuntamento', 'appuntamenti') : 'Nessun appuntamento'}</strong>
-              <span>{[r.daConfermareOggi ? `${r.daConfermareOggi} da confermare` : null, r.fine ? `ultimo alle ${r.fine}` : 'Apri l\'agenda'].filter(Boolean).join(' · ')}</span>
-              {r.prossimo && <span className="sh-prossimo"><em>{r.prossimo.ora}</em>Prossimo: {[r.prossimo.tipo, nomePaziente(r.prossimo.pazienteId)].filter(Boolean).join(' · ')}</span>}
-            </span>
-            <i aria-hidden="true">›</i>
-          </button>
+          <section className="sh-oggi" aria-label="Oggi in studio">
+            <button type="button" className="sh-oggi-testa" onClick={() => vai('agenda')}>
+              <span className="sh-oggi-titoli"><span>Oggi in studio</span><strong>{statoOggi}</strong>{r.daConfermareOggi > 0 && <em>{r.daConfermareOggi} da confermare</em>}</span>
+              <span className="sh-link">Agenda <i aria-hidden="true">›</i></span>
+            </button>
+            {daMostrare.length > 0 && (
+              <ol className="sh-oggi-lista">
+                {daMostrare.map((a) => (
+                  <li key={a.id || `${a.ora}-${a.pazienteId}`} className={a === r.prossimo ? 'sh-adesso' : ''}>
+                    <span className="sh-ora">{a.ora || '—'}</span>
+                    <span className="sh-oggi-chi"><strong>{nomePaziente(a.pazienteId) || 'Paziente'}</strong>{a.tipo && <span>{a.tipo}</span>}</span>
+                    {a.stato === 'da confermare' ? <span className="sh-stato sh-stato-attesa">Da confermare</span>
+                      : a === r.prossimo ? <span className="sh-stato sh-stato-prossimo">Prossimo</span> : null}
+                  </li>
+                ))}
+              </ol>
+            )}
+            {altriOggi > 0 && <p className="sh-oggi-altri">e {quanti(altriOggi, 'altro', 'altri')} più tardi</p>}
+          </section>
+
+          <section aria-labelledby="sh-seguire">
+            <h2 id="sh-seguire" className="sh-titoletto">Da seguire</h2>
+            <div className="sh-gruppo sh-seguire">
+              {seguire.length ? seguire.map((x) => (
+                <button key={x.id} type="button" className="sh-riga" onClick={x.fai}>
+                  <span className={`sh-bollo sh-bollo-${x.tono}`}>{x.n}</span>
+                  <span className="sh-riga-testo"><strong>{x.titolo}</strong><span>{x.sotto}</span></span>
+                  <i aria-hidden="true">›</i>
+                </button>
+              )) : <p className="sh-vuoto"><span className="sh-spunta" aria-hidden="true">✓</span>Tutto sotto controllo.</p>}
+            </div>
+          </section>
 
           {(haPazienti || haIncassi) && (
             <div className="sh-coppia">
@@ -168,46 +204,24 @@ export default function StudioHome({
               {haIncassi && (
                 <button type="button" className="sh-carta" onClick={() => vai('paga')}>
                   <Icona d={ICONE.incassi} tono="verde" />
-                  <span><strong>Incassi</strong><span>Pagamenti dei pazienti</span></span>
-                  {incassatoOggi != null && <span className="sh-cifra">Oggi {fmt(incassatoOggi)}</span>}
+                  <span><strong>Incassi</strong><span>{incassatoOggi != null ? <span className="sh-cifra">Oggi {fmt(incassatoOggi)}</span> : 'Pagamenti dei pazienti'}</span></span>
                 </button>
               )}
             </div>
           )}
 
-          {azioni.acquisisci && (
-            <button type="button" className="sh-acquisisci" onClick={azioni.acquisisci}>
-              <Icona d={ICONE.scan} tono="vetro" />
-              <span><strong>Acquisisci</strong><span>Fotografa un documento e assegnalo al paziente</span></span>
-              <i aria-hidden="true">›</i>
-            </button>
-          )}
-
           {griglia.length > 0 && (
-            <section aria-label="Il tuo studio">
-              <h2 className="sh-titoletto">Il tuo studio</h2>
+            <section aria-labelledby="sh-studio">
+              <h2 id="sh-studio" className="sh-titoletto">Il tuo studio</h2>
               <div className="sh-griglia">
                 {griglia.map((s) => (
                   <button key={s.id} type="button" className="sh-tessera" onClick={() => vai(s.id)}>
-                    <Icona d={ICONE[s.icona] || ICONE.listino} tono={s.tono} />{s.nome}
+                    <Icona d={ICONE[s.icona] || ICONE.listino} tono={s.tono} classe="sh-icona-mini" /><span>{s.nome}</span>
                   </button>
                 ))}
               </div>
             </section>
           )}
-
-          <section aria-label="Da seguire">
-            <h2 className="sh-titoletto">Da seguire</h2>
-            <div className="sh-seguire">
-              {seguire.length ? seguire.map((x) => (
-                <button key={x.id} type="button" className="sh-riga" onClick={x.fai}>
-                  <span className={`sh-bollo sh-bollo-${x.tono}`}>{x.n}</span>
-                  <span className="sh-riga-testo"><strong>{x.titolo}</strong><span>{x.sotto}</span></span>
-                  <i aria-hidden="true">›</i>
-                </button>
-              )) : <p className="sh-vuoto">Tutto sotto controllo.</p>}
-            </div>
-          </section>
         </>
       )}
 
@@ -217,7 +231,7 @@ export default function StudioHome({
             <div className="sh-foglio-testa"><strong>Crea</strong><button type="button" onClick={() => setCreaAperto(false)} aria-label="Chiudi">✕</button></div>
             <div className="sh-foglio-griglia">
               {crea.map((a) => (
-                <button key={a.id} type="button" className="sh-tessera" onClick={() => { setCreaAperto(false); a.fai(); }}>
+                <button key={a.id} type="button" className="sh-crea-voce" onClick={() => { setCreaAperto(false); a.fai(); }}>
                   <Icona d={a.d} tono={a.tono} />{a.nome}
                 </button>
               ))}

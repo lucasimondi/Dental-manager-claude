@@ -11,6 +11,8 @@ const NAV = [['paz', 'Pazienti'], ['paga', 'Incassi'], ['piani', 'Piani'], ['pre
 const patients = [{ id: 1, nome: 'Prova', cognome: 'Uno', telefono: '000' }, { id: 2, nome: 'Esempio', cognome: 'Due' }];
 const appointments = [
   { id: 'a1', data: t, ora: '00:01', stato: 'confermato', pazienteId: 1, tipo: 'Visita' },
+  { id: 'a4', data: t, ora: '23:20', stato: 'confermato', pazienteId: 1, tipo: 'Controllo' },
+  { id: 'a5', data: t, ora: '23:40', stato: 'confermato', pazienteId: 2, tipo: 'Otturazione' },
   { id: 'a2', data: t, ora: '23:58', stato: 'da confermare', pazienteId: 2, tipo: 'Igiene' },
   { id: 'a3', data: tra(2), ora: '10:00', stato: 'da confermare', pazienteId: 1 },
 ];

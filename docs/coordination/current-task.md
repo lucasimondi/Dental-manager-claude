@@ -1,3 +1,11 @@
+# Current task — HOME-STUDIO-TELEFONO Home Studio sul telefono «come si deve» (2026-12-08)
+- OWNER Claude Code; branch `claude/home-studio-telefono-179671793911426` (from master dfc7c86 = PR #379 merged).
+- REQUEST PO 2026-12-08 (verbatim): "Fammi una home studio su telefono come si deve" (with the skill UI UX Pro Max just added).
+- DONE (presentation only, `src/components/StudioHome.{jsx,css}`): «Oggi in studio» is a card with the next appointments (time, patient, type, Prossimo / Da confermare; max 4 + «e N altri più tardi») instead of the blue banner with only the count; «Da seguire» moved right under it; quick actions are readable pills (≥48px, 14px text) in a side-scrolling row and «Acquisisci» joined them (green banner removed); «Il tuo studio» = two columns of row buttons with soft tinted icons instead of gradient tiles; one blue accent, ≥44px targets, text ≥12px, visible focus, reduced motion respected; Crea sheet with handle and 3-column choices. Same data and helpers (riepilogoStudio, snapshot canonico): no new formulas, no DB.
+- VALIDATION: npm test 2090/2090; build PASS; visual `tests/visual/studio-home.mjs` PASS on Pixel 7 + iPhone SE, light + dark (now also asserts order, 44px targets, 12px text, the today list and Acquisisci).
+- NOT VERIFIED: real phone. Visual tests need `CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium` in this container.
+- ROLLBACK: revert the PR.
+
 # Current task — SKILL-UI-UX-PRO-MAX skill UI nel repo (2026-12-07)
 - OWNER Claude Code; branch `ccr-e1a6e8d2-jahkci` (from master 2dbf8de = PR #378 merged).
 - REQUEST PO 2026-12-07: "Mi serve una in particolare per la ui" → "Ui pro max ?" → "Vai, mettila nel repo".
