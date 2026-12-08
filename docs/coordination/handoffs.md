@@ -5298,3 +5298,6 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2096/2096; build PASS; browser simulation of a new deploy PASS.
 - RISKS: one tiny HTML request every 5 minutes per open app; unregistering the Studio SW on click drops the offline cache until it re-installs (seconds).
 - NEXT ACTION: PO "Mergia"; after the next deploy the banner should appear within 5 minutes or on return to the app.
+
+## Handoff — HOME-DESKTOP-PROPOSTE (2026-12-08, Claude Code)
+- Branch `claude/home-desktop-proposte-17967382222316`. Skill frontend-design installed; three Home desktop proposals (A Giornata, B Scrivania, C Focus) in `docs/design/home-desktop-proposte/mockup.html`. No app code changed. Next: PO picks A/B/C, then implement in Dashboard/WidgetWorkspace keeping Personalizza Home and the canonical financial snapshot.

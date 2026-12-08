@@ -1,3 +1,10 @@
+# Current task — HOME-DESKTOP-PROPOSTE Home su computer più coordinata (2026-12-08)
+- OWNER Claude Code; branch `claude/home-desktop-proposte-17967382222316` from master b299fd4 (= PR #383 merged).
+- REQUEST PO 2026-12-08 (verbatim): "Su desktop colori pastello ok , però la homenè parecchio poco coordinata , non c'è unità installa anche una skill per il settore grafico e utilizza e proponi".
+- DONE: installed skill `frontend-design` (anthropics/skills @ c82f95b, Apache 2.0, in `.claude/skills/frontend-design/`); used it with UI UX Pro Max. Diagnosis: mixed vocabularies on Home (emoji greeting, ALL-CAPS eyebrows, boxed blue buttons, red caps tags, coloured icons, grey caps pills), brand blue against the Pastello sidebar, Attività+Richiami leaving an empty column, nine identical KPI cards, values without thousands separator.
+- PROPOSALS (static mockup, synthetic data, `docs/design/home-desktop-proposte/mockup.html?p=A|B|C`): one card, one button, one pill style, single lavender accent, sentence case, no emoji. A «Giornata» = timeline of the day + Da fare | Dicembre in numeri; B «Scrivania» = three columns Oggi | Da fare | numeri; C «Focus» = four headline numbers + Oggi | Da fare + all the month numbers. «Da fare» merges Attività and Richiami.
+- NOT DONE: no app code changed; waiting for the PO choice. Implementation must keep Personalizza Home (widgets) and use the canonical financial snapshot (no new formulas).
+
 # Current task — AGGIORNAMENTO-AVVISO avviso «Nuova versione disponibile» affidabile (2026-12-08)
 - OWNER Claude Code; branch `claude/aggiornamento-avviso-179673610711465` from master a319d97 (= PR #382 merged; new branch because the merged one could not be force-reset).
 - REQUEST PO 2026-12-08 (verbatim): "continuo a vedere il vecchio devi fare come prima che quando ce una modifica aggiornamento mandi la notifica da cliccare su app".
