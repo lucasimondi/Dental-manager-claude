@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addReceivableToLatestPlan, buildContextualPayment, isActivePlan, planAssignmentForPatient, unassignedPaymentsNeedingAssignment } from '../src/lib/domain/incassiActions.js';
+import { addReceivableToLatestPlan, buildContextualPayment, collegamentiAutomaticiPagamenti, isActivePlan, planAssignmentForPatient, unassignedPaymentsNeedingAssignment } from '../src/lib/domain/incassiActions.js';
 
 test('creates a normal occasional plan when the patient has none, and returns its id', () => {
   const result = addReceivableToLatestPlan([], { pazienteId: '7', descrizione: 'Igiene', importo: 80, eseguita: true });
@@ -81,4 +81,36 @@ test('planAssignmentForPatient: asks to choose among more than one active plan',
 test('planAssignmentForPatient: nothing to link when the patient has no active plan', () => {
   assert.deepEqual(planAssignmentForPatient([], 5), { mode: 'none' });
   assert.deepEqual(planAssignmentForPatient([{ id: 1, pazienteId: 5, stato: 'concluso' }], 5), { mode: 'none' });
+});
+
+test('collegamentiAutomaticiPagamenti: payments made before the only plan are linked to it', () => {
+  // Real case shape (synthetic data): three payments registered before the
+  // plan existed, one after → all four must count against the plan.
+  const plans = [{ id: 40, pazienteId: 7, stato: 'accettato', studio_id: 's' }];
+  const payments = [
+    { id: 5, pazienteId: 7, importo: 600, stato: 'pagato', pianoId: null, studio_id: 's' },
+    { id: 16, pazienteId: 7, importo: 500, stato: 'pagato', studio_id: 's' },
+    { id: 63, pazienteId: 7, importo: 680, stato: 'Pagato', pianoId: null, studio_id: 's' },
+    { id: 67, pazienteId: 7, importo: 1, stato: 'pagato', pianoId: 40, studio_id: 's' },
+  ];
+  assert.deepEqual(collegamentiAutomaticiPagamenti(payments, plans), [
+    { paymentId: 5, pianoId: 40 }, { paymentId: 16, pianoId: 40 }, { paymentId: 63, pianoId: 40 },
+  ]);
+});
+
+test('collegamentiAutomaticiPagamenti: never guesses', () => {
+  const pay = (id, pazienteId, extra = {}) => ({ id, pazienteId, importo: 50, stato: 'pagato', pianoId: null, studio_id: 's', ...extra });
+  const plans = [
+    { id: 1, pazienteId: 1, stato: 'accettato', studio_id: 's' }, { id: 2, pazienteId: 1, stato: 'attivo', studio_id: 's' }, // two plans → choose
+    { id: 3, pazienteId: 2, stato: 'rifiutato', studio_id: 's' }, // only plan refused
+    { id: 4, pazienteId: 3, stato: 'concluso', studio_id: 's' }, // only plan concluded
+    { id: 5, pazienteId: 4, stato: 'attivo' }, // plan not saved yet
+    { id: 6, pazienteId: 5, stato: 'accettato', studio_id: 's' }, { id: 7, pazienteId: 5, stato: 'concluso', studio_id: 's' }, // one active + one old
+    { id: 8, pazienteId: 6, stato: 'accettato', studio_id: 's' },
+  ];
+  const payments = [
+    pay(1, 1), pay(2, 2), pay(3, 3), pay(4, 4), pay(5, 5), pay(6, 99), // 99: no plan at all
+    pay(7, 6, { stato: 'sospeso' }), pay(8, 6, { studio_id: undefined }), // not paid / not saved
+  ];
+  assert.deepEqual(collegamentiAutomaticiPagamenti(payments, plans), []);
 });

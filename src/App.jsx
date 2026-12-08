@@ -10,6 +10,7 @@ import { C, DEF_PRICE, DEF_TPL, DEF_STUDIO, DEF_TPL_GENERICO, getAppTypesDefault
 import { generaRichiamiBot } from './lib/richiamiBot';
 import { salvaPosizione, leggiPosizione, pulisciPosizione, segnaDocumentoAperto, documentoAperto } from './lib/posizioneNavigazione';
 import { fetchSaldiPiani } from './lib/domain/incassiService.js';
+import { collegamentiAutomaticiPagamenti } from './lib/domain/incassiActions.js';
 // POL-AI-001: MobileDock (the POL-UI-009/010 poliedro-button-opens-full-nav-
 // menu) is superseded by Poliedron — the same floating polyhedron concept,
 // evolved into the app's universal command interface (search/navigate/
@@ -594,6 +595,23 @@ export default function App() {
     ]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataLoading, session, patients, plans, payments, appointments, richiami]);
+
+  // PO 2026-12-08 «quando inserisco preventivo accettato non aggiorna il da
+  // pagare»: payments registered before the patient's (only) plan existed
+  // were never linked to it, so «Da pagare» ignored them. Link them as soon
+  // as the link is unambiguous (see collegamentiAutomaticiPagamenti); with
+  // more than one plan the scheda paziente asks which one. Guard «nothing
+  // to change» avoids a loop, as for the Richiami bot above.
+  useEffect(() => {
+    if (dataLoading || !session) return;
+    const collegamenti = collegamentiAutomaticiPagamenti(payments, plans);
+    if (collegamenti.length === 0) return;
+    const perPagamento = new Map(collegamenti.map((c) => [String(c.paymentId), c.pianoId]));
+    setPaymentsSync((prev) => prev.map((payment) => (perPagamento.has(String(payment.id)) && (payment.pianoId == null || payment.pianoId === '')
+      ? { ...payment, pianoId: perPagamento.get(String(payment.id)) }
+      : payment)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataLoading, session, plans, payments]);
 
   // POL-UI-046: un salvataggio fallito non deve più passare inosservato
   // (POL-UI-045: per mesi le impostazioni Documenti fallivano solo in
