@@ -117,8 +117,8 @@
 .sh-foglio-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .sh-crea-voce { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; border: 1px solid var(--sh-linea); border-radius: 16px; background: var(--sh-sfondo); font-size: 14px; font-weight: 600; min-width: 0; }
 
-/* COLORI (PO 2026-12-08 «Possiamo vedere di avere dei colori più carini ?!»): tre tavolozze proposte.
-   Ognuna colora sfondo, testa di «Oggi», tasto +, icone, Pazienti/Incassi; testi sempre ≥4,5:1. */
+/* COLORI (PO 2026-12-08 «Possiamo vedere di avere dei colori più carini ?!»): tre tavolozze proposte;
+   scelta la C «Pastello» («Tra tutti il C mi piace per i fucsia»). Colora sfondo, testa di «Oggi», tasto +, icone, Pazienti/Incassi; testi sempre ≥4,5:1. */
 .sh[class*="sh-colori-"] { background: var(--sh-pagina); min-height: 100%; }
 .sh[class*="sh-colori-"] .sh-piu { background: var(--sh-grad); }
 .sh[class*="sh-colori-"] .sh-oggi-testa { background: var(--sh-grad); color: #fff; padding: 16px; }
@@ -134,28 +134,6 @@
 .sh[class*="sh-colori-"] .sh-carta:first-child { background: linear-gradient(160deg, var(--sh-carta1), var(--sh-sup) 70%); }
 .sh[class*="sh-colori-"] .sh-carta:last-child { background: linear-gradient(160deg, var(--sh-carta2), var(--sh-sup) 70%); }
 :root[data-theme="dark"] .sh[class*="sh-colori-"] .sh-tessera .sh-icona, :root[data-theme="dark"] .sh[class*="sh-colori-"] .sh-carta .sh-icona { color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--t) 70%, #fff), var(--t)); }
-
-/* A · Menta: verde salvia e acqua, corallo per gli avvisi. */
-.sh-colori-menta {
-  --sh-pagina: linear-gradient(180deg, #e8f6f0 0%, #f3f8fb 340px); --sh-grad: linear-gradient(135deg, #14b88a 0%, #0e8f8a 100%);
-  --sh-accento: #0f8f73; --sh-accento-testo: #0b6e59; --sh-tenue: #dcf3ea; --sh-avviso: #c2412f; --sh-avviso-tenue: #fde4df;
-  --sh-carta1: #d9f2f4; --sh-carta2: #dcf5e8;
-}
-.sh-colori-menta .sh-blu { --t: #2a8fc4; } .sh-colori-menta .sh-indaco { --t: #5a7bd8; } .sh-colori-menta .sh-viola { --t: #8b6fd6; }
-.sh-colori-menta .sh-rosso { --t: #e0664f; } .sh-colori-menta .sh-acqua { --t: #12a39a; } .sh-colori-menta .sh-cremisi { --t: #d9577a; }
-.sh-colori-menta .sh-petrolio { --t: #1d8aa0; } .sh-colori-menta .sh-verde { --t: #16a37a; } .sh-colori-menta .sh-ardesia { --t: #64748b; }
-:root[data-theme="dark"] .sh-colori-menta { --sh-pagina: linear-gradient(180deg, #0f2a26 0%, #0b1420 340px); --sh-accento-testo: #7fe3c4; --sh-tenue: #12352c; --sh-carta1: #133238; --sh-carta2: #123326; --sh-avviso: #ffab9c; --sh-avviso-tenue: #3d201b; }
-
-/* B · Mare: azzurro e blu freschi, giallo sole per gli avvisi. */
-.sh-colori-mare {
-  --sh-pagina: linear-gradient(180deg, #e3f2ff 0%, #f4f8fc 340px); --sh-grad: linear-gradient(135deg, #22b5f0 0%, #2563eb 100%);
-  --sh-accento: #1f6fe0; --sh-accento-testo: #1658b8; --sh-tenue: #e0edff; --sh-avviso: #a85d00; --sh-avviso-tenue: #fff1c9;
-  --sh-carta1: #dcefff; --sh-carta2: #d9f6ef;
-}
-.sh-colori-mare .sh-blu { --t: #2b7de9; } .sh-colori-mare .sh-indaco { --t: #5468e8; } .sh-colori-mare .sh-viola { --t: #7d5ce6; }
-.sh-colori-mare .sh-rosso { --t: #ef6a5a; } .sh-colori-mare .sh-acqua { --t: #10a7c4; } .sh-colori-mare .sh-cremisi { --t: #e05a86; }
-.sh-colori-mare .sh-petrolio { --t: #1592c9; } .sh-colori-mare .sh-verde { --t: #14a37f; } .sh-colori-mare .sh-ardesia { --t: #5b6b85; }
-:root[data-theme="dark"] .sh-colori-mare { --sh-pagina: linear-gradient(180deg, #0d2340 0%, #0b1322 340px); --sh-accento-testo: #9cc8ff; --sh-tenue: #142b4d; --sh-carta1: #13294a; --sh-carta2: #10302c; --sh-avviso: #ffd27a; --sh-avviso-tenue: #3a2c0f; }
 
 /* C · Pastello: lavanda e pesca, come l'icona «Gemma pastello». */
 .sh-colori-pastello {
