@@ -47,7 +47,7 @@ function Icona({ d, tono, classe = '' }) {
 export default function StudioHome({
   patients = [], appointments = [], richiami = [], plans = [], payments = [],
   nav = [], managementControl = false, conSpese = false,
-  vai, apriPaziente, azioni = {}, onImpostazioni, colori = 'menta',
+  vai, apriPaziente, azioni = {}, onImpostazioni, colori = 'pastello',
 }) {
   const [cerca, setCerca] = useState('');
   // Le sezioni visibili (NAV già filtrato per piano e ruolo in App.jsx): Pazienti e Incassi in coppia, le altre a icone.
