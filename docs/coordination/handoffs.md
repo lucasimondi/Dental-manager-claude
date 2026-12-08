@@ -5298,3 +5298,27 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2096/2096; build PASS; browser simulation of a new deploy PASS.
 - RISKS: one tiny HTML request every 5 minutes per open app; unregistering the Studio SW on click drops the offline cache until it re-installs (seconds).
 - NEXT ACTION: PO "Mergia"; after the next deploy the banner should appear within 5 minutes or on return to the app.
+
+## 2026-12-08 — Claude Code — RADIOGRAFIE
+- TASK: RADIOGRAFIE. BRANCH: `claude/friendly-euler-bsaud9` from `master@465e4c4`. OBJECTIVE: «Panoramiche» section in the patient record: attach panoramic photo or DICOM, measure with a ruler, draw implants, crowns, root posts (PO request).
+- FILES: `src/components/PatientRadiographs.jsx`, `src/components/RadiografiaViewer.{jsx,css}`, `src/lib/radiografie/{dicom,geometria,disegno,archivio}.js`, `src/components/SchedaPaz.jsx` (tab), `src/components/PatientPhotos.jsx` (skip `rx` folder), `package.json`/lock (dicom-parser, jpeg-lossless-decoder-js), `tests/radiografie.test.mjs`, `tests/visual/radiografie.{mjs,html,fixture.jsx}`, `.gitignore`, coordination docs.
+- DATABASE: none (existing `patient-files` bucket and its RLS). DEPLOY: Vercel (preview on the PR).
+- TESTS: npm test 2101/2101; build + build:personal PASS; visual radiografie PASS desktop + Pixel 7.
+- RISKS: production bucket may limit size/MIME (DICOM uploaded as application/dicom); compressed DICOM JPEG-LS/JPEG2000/RLE not decoded; panoramic measurements are approximate by nature (magnification) — UI says so.
+- NEXT ACTION: PO tries the preview with a real panoramic/DICOM → "Mergia" or feedback.
+
+## 2026-12-08 — Claude Code — RADIOGRAFIE-IMPORTA (addendum, same branch/PR #381)
+- OBJECTIVE: bulk import of panoramics from a computer folder into the right patients (PO request).
+- FILES: `src/components/ImportaPanoramiche.jsx`, `src/lib/radiografie/{abbinamento,carica}.js`, `src/lib/radiografie/dicom.js` (header reader), `src/components/{Pazienti,PatientRadiographs}.jsx`, `tests/radiografie.test.mjs`, `tests/visual/radiografie-importa.mjs`, fixture.
+- DATABASE: none. TESTS: npm test 2105/2105; build + build:personal PASS; visual PASS desktop + Pixel 7.
+- RISKS: matching depends on DICOM patient fields / file names; uncertain rows require a manual choice. Folder picker not available on iPhone (files picker is).
+- NEXT ACTION: PO tries the preview: Pazienti → Panoramiche → choose the Desktop «Panoramiche» folder.
+
+## 2026-12-08 — Claude Code — RADIOGRAFIE (real Carestream files, same branch/PR #381)
+- PO: «Vai su drive e trova cartella panoramiche … inseriscile in poliedra». Found Drive `Panoramiche/` = Carestream/Trophy RVG archive (`<lettera>.RVG/<codice paziente>/P<n>.pano` + `FILEDATA.TXT`, sometimes `PatientInfo.xml`); `.pano` = DICOM PX, JPEG lossless (1.2.840.10008.1.2.4.70), Pixel Spacing 0.0819 mm, patient name and birth date in the header.
+- FIXES: encapsulated frame with empty Basic Offset Table (Carestream) now read from fragments; automatic window from the histogram (15th–99.8th percentile) when the DICOM has none; birth date 19000101 treated as missing; nickname matching (Beppe = Giuseppe…) only as «da controllare». Verified in the browser with one real file (temporary local copy deleted, nothing committed).
+- NOT DONE: upload into Poliedra by Claude: needs an authenticated studio user (RLS on `patient-files`); no service-role bypass. PO runs Pazienti → Panoramiche → Scegli cartella on the downloaded Drive folder.
+- TESTS: npm test 2107/2107; build PASS; visual radiografie-importa PASS.
+
+## 2026-12-08 — Claude Code — RADIOGRAFIE (Scheda Paziente 2.0, same branch/PR #381)
+- PO: «nella scheda paziente non trovo sezione panoramiche». Cause: studios with `features.patientWorkspaceV2` open `PatientWorkspaceV2`, which has its own tabs. Added «Panoramiche» tab there too (real mode, dental only) rendering `PatientRadiographs`. npm test 2108/2108; build PASS; temporary browser check of V2 tabs PASS (fixture not committed).

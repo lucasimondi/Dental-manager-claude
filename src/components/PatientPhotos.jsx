@@ -23,7 +23,7 @@ export default function PatientPhotos({ patientId, client = supabase }) {
         const listed = await withTimeout(client.storage.from('patient-files').list(`${patientId}/`, { sortBy: { column: 'created_at', order: 'desc' } }));
         if (listed.error) throw listed.error;
         const next = [];
-        for (const file of (listed.data || []).filter((entry) => entry.name !== '.emptyFolderPlaceholder')) {
+        for (const file of (listed.data || []).filter((entry) => entry.name !== '.emptyFolderPlaceholder' && entry.name !== 'rx')) {
           const signed = await withTimeout(client.storage.from('patient-files').createSignedUrl(`${patientId}/${file.name}`, 300));
           if (!signed.error && signed.data?.signedUrl) next.push({ name: file.name, url: signed.data.signedUrl, label: file.name.split('_LABEL_')[1]?.replace(/\.[^.]+$/, '') || file.name });
         }
