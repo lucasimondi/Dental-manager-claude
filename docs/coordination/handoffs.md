@@ -5347,3 +5347,6 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 
 ## 2026-12-08 — Claude Code — TELEFONO-DOCK-FINESTRE (branch claude/dock-finestre-pastello-1796767942 from 83443c9)
 - Phone: pastel dock; dock/orb/bell hidden while the patient record is open; «Aggiungi prestazione» window pastel with 44 px tooth buttons. Tests 2118/2118, build PASS, visual dock-pastello + preventivo-piani + piani-standby + pagamenti-collegare PASS. Pending PO: «Mergia» for this PR, #387 and #388; decide on the pastel gem.
+
+## 2026-12-08 — Claude Code — NAV-TELEFONO (same branch, PR #389; includes #387's branch)
+- Phone navigation switch B «barra» / D «solo gemma» in Impostazioni › Aspetto (per device). Pastel gem, never hidden (also over the panoramic viewer). Agenda dock unchanged. npm test 2126/2126, build PASS, visual tests PASS. Pending PO: try both modes and choose; «Mergia» for #387 and #389 (#389 contains #387).

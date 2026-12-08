@@ -9,6 +9,37 @@
 :root[data-theme="dark"] .poliedron-mobile-dock__item { color:#c8c2dc; }
 :root[data-theme="dark"] .poliedron-mobile-dock__item.is-active { color:#e4dcff; background:#3a2f6a; }
 
-/* Scheda paziente aperta: è a tutto schermo con il suo «indietro», quindi niente elementi flottanti sopra
-   (coprivano i tasti, per esempio in Panoramiche). */
-body.pol-scheda-aperta .poliedron-mobile-dock, body.pol-scheda-aperta .poliedron-orb, body.pol-scheda-aperta .poliedron-bell--mobile { visibility:hidden !important; pointer-events:none !important; }
+/* NAV-TELEFONO (PO 2026-12-08): due modi, scelti in Impostazioni › Aspetto (src/lib/navTelefono.js).
+   B «barra»: barra a tutta larghezza attaccata al fondo, con le scritte; la gemma al centro sporge un poco.
+   D «gemma»: nessuna barra (il componente non la disegna), solo la gemma in basso a destra.
+   In entrambi Poliedron non sparisce mai: niente più dock/gemma nascosti nella scheda paziente. */
+.poliedron-mobile-dock__label { display: none; }
+:root .poliedron-mobile-dock.poliedron-mobile-dock--barra {
+  left: 0; right: 0; bottom: 0; width: 100%; max-width: none; transform: none;
+  height: calc(64px + env(safe-area-inset-bottom, 0px)); padding: 0 6px env(safe-area-inset-bottom, 0px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 0; border-top: 1px solid #ece6f5; border-radius: 0;
+  background: rgba(255,255,255,.97); box-shadow: 0 -4px 18px rgba(90,67,192,.08);
+}
+:root .poliedron-mobile-dock.poliedron-mobile-dock--barra.is-receded { transform: translateY(8px); }
+:root .poliedron-mobile-dock--barra .poliedron-mobile-dock__item {
+  width: min(100%, 76px); height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 0; border-radius: 14px;
+}
+:root .poliedron-mobile-dock--barra .poliedron-mobile-dock__item.is-active { background: #ece6ff; }
+:root .poliedron-mobile-dock--barra .poliedron-mobile-dock__label { display: block; font-size: 11px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+:root .poliedron-mobile-dock--barra .is-active .poliedron-mobile-dock__label { font-weight: 800; }
+:root .poliedron-mobile-dock--barra .poliedron-mobile-dock__hero-slot { height: 56px; }
+:root[data-theme="dark"] .poliedron-mobile-dock.poliedron-mobile-dock--barra { border-top-color: #3a2f5c; background: rgba(30,24,52,.97); box-shadow: 0 -4px 18px rgba(0,0,0,.35); }
+:root[data-theme="dark"] .poliedron-mobile-dock--barra .poliedron-mobile-dock__item.is-active { background: #3a2f6a; }
+
+/* Visore panoramiche a tutto schermo (z-index 10050): la barra resta nascosta (copriva i tasti, PR #387) ma la
+   gemma resta, piccola, sopra l'immagine sul lato destro, lontana dalla testata e dagli strumenti in basso.
+   Il pannello di Poliedron, se aperto da lì, sta sopra il visore. */
+:root body.pol-rx-aperto .poliedron-orb {
+  visibility: visible !important; pointer-events: auto !important; z-index: 10060 !important;
+  left: auto !important; top: auto !important; right: calc(10px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(45vh - 23px) !important; width: 46px !important; height: 46px !important;
+}
+:root body.pol-rx-aperto .poliedron-panel-backdrop { z-index: 10070 !important; }
+:root body.pol-rx-aperto .poliedron-panel--mobile, :root body.pol-rx-aperto .poliedron-panel--desktop { z-index: 10071 !important; }
