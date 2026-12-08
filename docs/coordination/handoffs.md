@@ -5302,3 +5302,6 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - FIXES: encapsulated frame with empty Basic Offset Table (Carestream) now read from fragments; automatic window from the histogram (15th–99.8th percentile) when the DICOM has none; birth date 19000101 treated as missing; nickname matching (Beppe = Giuseppe…) only as «da controllare». Verified in the browser with one real file (temporary local copy deleted, nothing committed).
 - NOT DONE: upload into Poliedra by Claude: needs an authenticated studio user (RLS on `patient-files`); no service-role bypass. PO runs Pazienti → Panoramiche → Scegli cartella on the downloaded Drive folder.
 - TESTS: npm test 2107/2107; build PASS; visual radiografie-importa PASS.
+
+## 2026-12-08 — Claude Code — RADIOGRAFIE (Scheda Paziente 2.0, same branch/PR #381)
+- PO: «nella scheda paziente non trovo sezione panoramiche». Cause: studios with `features.patientWorkspaceV2` open `PatientWorkspaceV2`, which has its own tabs. Added «Panoramiche» tab there too (real mode, dental only) rendering `PatientRadiographs`. npm test 2108/2108; build PASS; temporary browser check of V2 tabs PASS (fixture not committed).

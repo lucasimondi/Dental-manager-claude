@@ -219,3 +219,9 @@ test('DICOM Carestream: frammenti senza tabella degli offset e finestra automati
   const src = readFileSync(new URL('../src/lib/radiografie/dicom.js', import.meta.url), 'utf8');
   assert.match(src, /readEncapsulatedPixelDataFromFragments\(ds, el, 0, n\)/);
 });
+
+test('Scheda Paziente 2.0: sezione Panoramiche per gli studi dentistici', () => {
+  const v2 = readFileSync(new URL('../src/components/PatientWorkspaceV2.jsx', import.meta.url), 'utf8');
+  assert.match(v2, /conPanoramiche \? \[\['rx', 'Panoramiche'\]\]/);
+  assert.match(v2, /tab === 'rx' && conPanoramiche \? .*<PatientRadiographs patientId=\{patient\?\.id\} client=\{documentClient\} \/>/);
+});
