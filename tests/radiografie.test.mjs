@@ -8,6 +8,7 @@ import {
 } from '../src/lib/radiografie/geometria.js';
 import { datiDaNome, nomeArchivio, percorsoAnteprima, percorsoDisegni, percorsoRx } from '../src/lib/radiografie/archivio.js';
 import { applicaFinestra, leggiDicom, sembraDicom, DicomNonSupportato } from '../src/lib/radiografie/dicom.js';
+import { applicaNitidezza, raggioNitidezza } from '../src/lib/radiografie/filtri.js';
 
 test('calibrazione e misura in millimetri', () => {
   const mmPerPx = calibra(200, '10');
@@ -224,4 +225,22 @@ test('Scheda Paziente 2.0: sezione Panoramiche per gli studi dentistici', () => 
   const v2 = readFileSync(new URL('../src/components/PatientWorkspaceV2.jsx', import.meta.url), 'utf8');
   assert.match(v2, /conPanoramiche \? \[\['rx', 'Panoramiche'\]\]/);
   assert.match(v2, /tab === 'rx' && conPanoramiche \? .*<PatientRadiographs patientId=\{patient\?\.id\} client=\{documentClient\} \/>/);
+});
+
+test('Nitidezza: un bordo diventa più netto, le zone uniformi non cambiano, forza 0 non tocca nulla', () => {
+  const w = 20; const h = 6; const crea = () => { const a = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4; const g = x < 10 ? 80 : 160; a[j] = g; a[j + 1] = g; a[j + 2] = g; a[j + 3] = 255; } return a; };
+  const a = crea(); applicaNitidezza(a, w, h, 60, 1);
+  const px = (x) => a[(2 * w + x) * 4];
+  assert.equal(px(2), 80); assert.equal(px(17), 160);
+  assert.ok(px(9) < 80 && px(10) > 160, `bordo accentuato: ${px(9)} / ${px(10)}`);
+  assert.equal(a[(2 * w + 9) * 4], a[(2 * w + 9) * 4 + 1], 'resta grigio');
+  const b = crea(); applicaNitidezza(b, w, h, 0); assert.deepEqual(b, crea());
+  assert.equal(raggioNitidezza(2900, 1400), 3); assert.equal(raggioNitidezza(300, 200), 1);
+});
+
+test('Visore: regolazione Nitidezza attiva di base e anteprime DICOM più grandi', () => {
+  const v = readFileSync(new URL('../src/components/RadiografiaViewer.jsx', import.meta.url), 'utf8');
+  assert.match(v, /nitidezza: 40/); assert.match(v, /imageSmoothingQuality = 'high'/);
+  const c = readFileSync(new URL('../src/lib/radiografie/carica.js', import.meta.url), 'utf8');
+  assert.match(c, /1280 \/ Math\.max/);
 });

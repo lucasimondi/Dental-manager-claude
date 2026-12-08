@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { applicaFinestra, DicomNonSupportato, leggiDicom } from '../lib/radiografie/dicom.js';
 import { BUCKET_RX, eDicom, percorsoDisegni, percorsoRx } from '../lib/radiografie/archivio.js';
 import { disegnaFigura } from '../lib/radiografie/disegno.js';
+import { applicaNitidezza } from '../lib/radiografie/filtri.js';
 import {
   COLORI, MISURE_CORONA, MISURE_IMPIANTO, MISURE_PERNO, PREDEFINITI, calibra, conLunghezza, descrivi, dist,
   figuraSotto, fmtNum, lunghezzaFiguraMm, maniglie, normalizzaAnnotazioni, trasla,
@@ -70,10 +71,11 @@ function renderBase(sorgente, reg, canvas) {
     const src = sorgente.rgba; const dst = img.data;
     for (let i = 0; i < src.length; i += 4) { dst[i] = lut[src[i]]; dst[i + 1] = lut[src[i + 1]]; dst[i + 2] = lut[src[i + 2]]; dst[i + 3] = 255; }
   }
+  if (reg.nitidezza > 0) applicaNitidezza(img.data, w, h, reg.nitidezza);
   ctx.putImageData(img, 0, 0);
 }
 
-const REG0 = { luminosita: 0, contrasto: 0, inverti: false };
+const REG0 = { luminosita: 0, contrasto: 0, nitidezza: 40, inverti: false };
 
 export default function RadiografiaViewer({ patientId, file, client, onClose, onSalvato }) {
   const nome = file.name;
@@ -158,6 +160,7 @@ export default function RadiografiaViewer({ patientId, file, client, onClose, on
     if (!baseRef.current || stato !== 'pronto') return;
     const v = vista.current;
     ctx.imageSmoothingEnabled = v.s < 2;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(baseRef.current, v.ox, v.oy, sorgenteRef.current.larghezza * v.s, sorgenteRef.current.altezza * v.s);
     for (const f of doc.figure) disegnaFigura(ctx, f, v, { mmPerPx, selezionata: f.id === selId });
     if (bozza) disegnaFigura(ctx, bozza, v, { mmPerPx });
@@ -426,6 +429,7 @@ export default function RadiografiaViewer({ patientId, file, client, onClose, on
       {pannello === 'immagine' && <aside className="rxv-lato" aria-label="Regolazioni immagine">
         <label className="rxv-slider">Luminosità<input type="range" min="-100" max="100" value={reg.luminosita} onChange={(e) => setReg((r) => ({ ...r, luminosita: Number(e.target.value) }))} /></label>
         <label className="rxv-slider">Contrasto<input type="range" min="-100" max="100" value={reg.contrasto} onChange={(e) => setReg((r) => ({ ...r, contrasto: Number(e.target.value) }))} /></label>
+        <label className="rxv-slider">Nitidezza<input type="range" min="0" max="100" value={reg.nitidezza} onChange={(e) => setReg((r) => ({ ...r, nitidezza: Number(e.target.value) }))} /></label>
         <label className="rxv-check"><input type="checkbox" checked={reg.inverti} onChange={(e) => setReg((r) => ({ ...r, inverti: e.target.checked }))} /> Inverti (negativo)</label>
         <button type="button" className="rxv-btn" onClick={() => setReg(REG0)}>Ripristina</button>
         {info && <dl className="rxv-info">

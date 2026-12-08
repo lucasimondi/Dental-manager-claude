@@ -5323,6 +5323,8 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 ## 2026-12-08 — Claude Code — RADIOGRAFIE (Scheda Paziente 2.0, same branch/PR #381)
 - PO: «nella scheda paziente non trovo sezione panoramiche». Cause: studios with `features.patientWorkspaceV2` open `PatientWorkspaceV2`, which has its own tabs. Added «Panoramiche» tab there too (real mode, dental only) rendering `PatientRadiographs`. npm test 2108/2108; build PASS; temporary browser check of V2 tabs PASS (fixture not committed).
 
+## 2026-12-08 — Claude Code — RADIOGRAFIE-NITIDEZZA (branch claude/friendly-euler-bsaud9 from 39d20f0)
+- Panoramics looked soft: added display-only sharpening (`filtri.js`, «Nitidezza» slider default 40), high-quality downscale in the viewer, larger sharper DICOM previews for new uploads. DICOM originals untouched. Tests: radiografie 20/20, build PASS, visual PASS desktop + Pixel 7. Not verified on a real Carestream file in this session (the local copy was deleted earlier). Next: PO checks on a real panoramic; «Mergia» gate.
 ## 2026-12-08 — Claude Code — PAGAMENTI-COLLEGA
 - TASK: PAGAMENTI-COLLEGA. BRANCH: `claude/epic-cori-etqtca` from `master@39d20f0`. OBJECTIVE: «Da pagare» must count payments registered before the plan was created/accepted (PO, real patient: 1.780 € ignored).
 - FILES: src/lib/domain/incassiActions.js, src/App.jsx, src/components/SchedaPaz.jsx, tests/incassiActions.test.mjs, tests/visual/pagamenti-collegare.{mjs,html,fixture.jsx}, coordination.
