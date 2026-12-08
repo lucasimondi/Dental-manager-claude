@@ -6,7 +6,8 @@ import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { Btn, Crd } from './ui';
 import { C } from '../lib/utils';
-import { BUCKET_RX, cartellaMeta, cartellaRx, datiDaNome, eImmagine, nomeArchivio, percorsoAnteprima, percorsoDisegni, percorsoRx } from '../lib/radiografie/archivio.js';
+import { BUCKET_RX, cartellaMeta, cartellaRx, datiDaNome, eImmagine, percorsoAnteprima, percorsoDisegni, percorsoRx } from '../lib/radiografie/archivio.js';
+import { caricaRadiografia, eFileDicom, eFileImmagine } from '../lib/radiografie/carica.js';
 
 const RadiografiaViewer = lazy(() => import('./RadiografiaViewer.jsx'));
 
@@ -16,27 +17,6 @@ const withTimeout = (operation, ms = 20000) => Promise.race([
 ]);
 
 const fmtData = (d) => (d ? d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
-
-// Anteprima JPEG di un DICOM (lato lungo 640 px), creata nel browser al caricamento.
-async function anteprimaDicom(file) {
-  const [{ leggiDicom, applicaFinestra }] = await Promise.all([import('../lib/radiografie/dicom.js')]);
-  const d = await leggiDicom(await file.arrayBuffer());
-  const c = document.createElement('canvas'); c.width = d.larghezza; c.height = d.altezza;
-  const ctx = c.getContext('2d');
-  if (d.valori) { const img = ctx.createImageData(d.larghezza, d.altezza); applicaFinestra(d.valori, d.finestra, { monochrome1: d.monochrome1 }, img.data); ctx.putImageData(img, 0, 0); }
-  else if (d.rgba) ctx.putImageData(new ImageData(d.rgba, d.larghezza, d.altezza), 0, 0);
-  else { ctx.drawImage(d.bitmap, 0, 0); if (d.monochrome1) { ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); } }
-  const s = Math.min(1, 640 / Math.max(c.width, c.height));
-  const t = document.createElement('canvas'); t.width = Math.round(c.width * s); t.height = Math.round(c.height * s);
-  t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-  return new Promise((ok) => t.toBlob(ok, 'image/jpeg', 0.82));
-}
-
-async function eFileDicom(file) {
-  if (/\.(dcm|dicom)$/i.test(file.name) || file.type === 'application/dicom') return true;
-  const testa = new Uint8Array(await file.slice(0, 132).arrayBuffer());
-  return testa.length >= 132 && testa[128] === 0x44 && testa[129] === 0x49 && testa[130] === 0x43 && testa[131] === 0x4d;
-}
 
 export default function PatientRadiographs({ patientId, client = supabase }) {
   const inputRef = useRef(null);
@@ -84,25 +64,14 @@ export default function PatientRadiographs({ patientId, client = supabase }) {
 
   const upload = async (files) => {
     setError('');
-    const storage = client.storage.from(BUCKET_RX);
     const avvisi = [];
     try {
       for (const file of files) {
         setBusy(`Carico ${file.name}…`);
         const dicom = await eFileDicom(file);
-        const immagine = !dicom && (/^image\//.test(file.type) || eImmagine(file.name));
-        if (!dicom && !immagine) { avvisi.push(`${file.name}: formato non riconosciuto (servono foto o DICOM).`); continue; }
-        const nome = nomeArchivio(file.name, { dicom });
-        const res = await withTimeout(storage.upload(percorsoRx(patientId, nome), file, { upsert: false, contentType: dicom ? 'application/dicom' : (file.type || 'image/jpeg') }), 120000);
-        if (res.error) throw res.error;
-        if (dicom) {
-          try {
-            const jpg = await anteprimaDicom(file);
-            if (jpg) await withTimeout(storage.upload(percorsoAnteprima(patientId, nome), jpg, { upsert: true, contentType: 'image/jpeg' }));
-          } catch (e) {
-            avvisi.push(`${file.name}: caricato, ma ${e?.message?.startsWith('Compressione') ? e.message : 'non riesco a leggerne l\'immagine.'}`);
-          }
-        }
+        if (!dicom && !eFileImmagine(file)) { avvisi.push(`${file.name}: formato non riconosciuto (servono foto o DICOM).`); continue; }
+        const { avviso } = await caricaRadiografia(client, patientId, file, { dicom });
+        if (avviso) avvisi.push(`${file.name}: caricato, ma ${avviso}`);
       }
     } catch {
       avvisi.push('Caricamento non riuscito. Riprova.');

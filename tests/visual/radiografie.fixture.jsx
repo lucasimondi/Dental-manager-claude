@@ -4,6 +4,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../src/styles/designTokens.css';
 import PatientRadiographs from '../../src/components/PatientRadiographs.jsx';
+import ImportaPanoramiche from '../../src/components/ImportaPanoramiche.jsx';
 
 const archivio = new Map();
 window.rxTest = { archivio, scritture: [] };
@@ -19,7 +20,7 @@ function panoramica(w = 1200, h = 600) {
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 
-function dicom(w = 400, h = 200) {
+function dicom(w = 400, h = 200, paziente = null) {
   const parti = []; const enc = new TextEncoder();
   const el = (g, e, vr, dati) => {
     const lungo = ['OB', 'OW'].includes(vr);
@@ -35,7 +36,9 @@ function dicom(w = 400, h = 200) {
   const metaLen = parti.reduce((n, p) => n + p.byteLength, 0);
   const gl = new DataView(new ArrayBuffer(12)); gl.setUint16(0, 2, true); gl.setUint16(2, 0, true); gl.setUint8(4, 85); gl.setUint8(5, 76); gl.setUint16(6, 4, true); gl.setUint32(8, metaLen, true);
   parti.unshift(new Uint8Array(gl.buffer));
+  el(0x0008, 0x0020, 'DA', s('20251103'));
   el(0x0008, 0x0060, 'CS', s('PX'));
+  if (paziente) { el(0x0010, 0x0010, 'PN', s(paziente.nome)); el(0x0010, 0x0020, 'LO', s(paziente.id || '')); el(0x0010, 0x0030, 'DA', s(paziente.nascita || '')); }
   el(0x0028, 0x0002, 'US', us(1)); el(0x0028, 0x0004, 'CS', s('MONOCHROME2'));
   el(0x0028, 0x0010, 'US', us(h)); el(0x0028, 0x0011, 'US', us(w));
   el(0x0028, 0x0030, 'DS', s('0.1\\0.1'));
@@ -63,4 +66,8 @@ const client = { storage: { from: () => ({
 
 window.rxTest.dicom = dicom;
 archivio.set(`${pid}/rx/1765000000000_LABEL_OPT_marzo.png`, await panoramica());
-createRoot(document.getElementById('root')).render(<div style={{ padding: 16, maxWidth: 1100, margin: '0 auto' }}><PatientRadiographs patientId={pid} client={client} /></div>);
+const patients = [{ id: 'p-beppe', nome: 'Beppe', cognome: 'Dottore', dataNascita: '1960-01-10' }, { id: 'p-r1', nome: 'Mario', cognome: 'Rossi', dataNascita: '1970-05-01' }, { id: 'p-r2', nome: 'Mario', cognome: 'Rossi', dataNascita: '1985-02-02' }, { id: 'p-anna', nome: 'Anna', cognome: 'Verdi' }];
+window.rxTest.panoramica = panoramica;
+if (new URLSearchParams(location.search).get('vista') === 'importa') {
+  createRoot(document.getElementById('root')).render(<ImportaPanoramiche patients={patients} client={client} onClose={() => { window.rxTest.chiuso = true; }} />);
+} else createRoot(document.getElementById('root')).render(<div style={{ padding: 16, maxWidth: 1100, margin: '0 auto' }}><PatientRadiographs patientId={pid} client={client} /></div>);

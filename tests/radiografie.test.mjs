@@ -159,3 +159,46 @@ test('scheda paziente: sezione Panoramiche solo per lo studio dentistico, nell\'
   const foto = readFileSync(new URL('../src/components/PatientPhotos.jsx', import.meta.url), 'utf8');
   assert.match(foto, /entry\.name !== 'rx'/);
 });
+
+// RADIOGRAFIE-IMPORTA: abbinamento file → paziente (dati sintetici).
+import { abbina, daIgnorare, dataDicom, normalizza } from '../src/lib/radiografie/abbinamento.js';
+const PAZ = [
+  { id: 1, nome: 'Mario', cognome: 'Rossi', dataNascita: '1970-05-01', cf: 'RSSMRA70E01H501X' },
+  { id: 2, nome: 'Mario', cognome: 'Rossi', dataNascita: '1985-02-02' },
+  { id: 3, nome: 'Beppe', cognome: 'Dottore', dataNascita: '1960-01-10' },
+  { id: 4, nome: 'Anna Maria', cognome: 'De Luca' },
+  { id: 5, nome: 'Anna', cognome: 'De Luca' },
+  { id: 6, nome: 'Niccolò', cognome: "D'Amico" },
+];
+
+test('abbinamento: codice fiscale nel DICOM', () => {
+  const r = abbina({ nomeFile: 'x.dcm', dicom: { nome: 'QUALSIASI', id: 'rssmra70e01h501x' } }, PAZ);
+  assert.deepEqual([r.pazienteId, r.certezza], [1, 'sicuro']);
+});
+
+test('abbinamento: nome DICOM e data di nascita', () => {
+  assert.deepEqual(Object.values(abbina({ dicom: { nome: 'ROSSI^MARIO', nascita: '19850202' } }, PAZ)).slice(0, 2), [2, 'sicuro']);
+  const omonimi = abbina({ dicom: { nome: 'ROSSI^MARIO' } }, PAZ);
+  assert.equal(omonimi.pazienteId, null); assert.deepEqual(omonimi.candidati, [1, 2]);
+  assert.deepEqual(Object.values(abbina({ dicom: { nome: 'DOTTORE^BEPPE' } }, PAZ)).slice(0, 2), [3, 'probabile']);
+  assert.deepEqual(Object.values(abbina({ dicom: { nome: 'DOTTORE^BEPPE', nascita: '19600110' } }, PAZ)).slice(0, 2), [3, 'sicuro']);
+  const dataDiversa = abbina({ dicom: { nome: 'DOTTORE^BEPPE', nascita: '19990101' } }, PAZ);
+  assert.equal(dataDiversa.pazienteId, null); assert.deepEqual(dataDiversa.candidati, [3]);
+  assert.equal(abbina({ dicom: { nome: 'DAMICO^NICCOLO' } }, PAZ).pazienteId, null); // apostrofo: «d amico» ≠ «damico»
+  assert.equal(abbina({ dicom: { nome: "D'AMICO^NICCOLO" } }, PAZ).pazienteId, 6);
+});
+
+test('abbinamento: nome del file o della cartella', () => {
+  assert.equal(abbina({ nomeFile: 'Panoramiche/Beppe Dottore/OPT 2025.jpg' }, PAZ).pazienteId, 3);
+  assert.equal(abbina({ nomeFile: 'dottore_beppe_opt.png' }, PAZ).certezza, 'probabile');
+  assert.equal(abbina({ nomeFile: 'De Luca Anna Maria.jpg' }, PAZ).pazienteId, 4); // più parole in comune vince
+  assert.equal(abbina({ nomeFile: 'IMG0001.dcm', dicom: {} }, PAZ).pazienteId, null);
+  assert.equal(abbina({ nomeFile: 'Bianchi Luigi.jpg' }, PAZ).motivo, 'paziente non trovato');
+});
+
+test('abbinamento: utilità', () => {
+  assert.equal(normalizza('Niccolò  Dell\'Orto'), 'niccolo dell orto');
+  assert.equal(dataDicom('20251231'), '2025-12-31'); assert.equal(dataDicom(''), null);
+  assert.ok(daIgnorare('Panoramiche/DICOMDIR')); assert.ok(daIgnorare('a/.DS_Store')); assert.ok(daIgnorare('referto.pdf'));
+  assert.ok(!daIgnorare('Panoramiche/Rossi/IMG0001')); assert.ok(!daIgnorare('opt.jpg'));
+});

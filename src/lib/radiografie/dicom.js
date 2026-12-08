@@ -153,3 +153,11 @@ export function applicaFinestra(valori, finestra, { inverti = false, monochrome1
   }
   return rgba;
 }
+
+/** Solo i dati anagrafici e dell'esame (senza decodificare l'immagine): per abbinare il file al paziente. */
+export function leggiIntestazioneDicom(arrayBuffer) {
+  let ds;
+  try { ds = dicomParser.parseDicom(new Uint8Array(arrayBuffer), { untilTag: 'x7fe00010' }); } catch { return null; }
+  const s = (t) => (ds.string(t) || '').trim();
+  return { nome: s('x00100010'), id: s('x00100020'), nascita: s('x00100030'), dataEsame: s('x00080020'), modalita: s('x00080060'), descrizione: s('x0008103e') || s('x00081030') };
+}

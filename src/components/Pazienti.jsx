@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Btn, Crd, Inp, Toast, Ic, StatCard, PageHeader, EmptyState } from './ui';
 import { C, uid, fmtD, today, contaPazientiNuovi } from '../lib/utils';
 import ImportCsvModal from './ImportCsvModal.jsx';
+const ImportaPanoramiche = React.lazy(() => import('./ImportaPanoramiche.jsx'));
 import DupModal from './DupModal.jsx';
 import PatientWorkspaceBoundary from './PatientWorkspaceBoundary.jsx';
 import PazienteFormModal from './PazienteFormModal.jsx';
@@ -14,6 +15,7 @@ export default function Pazienti({ patients, setPatients, plans, setPlans, payme
   // null-for-new, as {}) triggered it. `null` = closed.
   const [editingPatient, setEditingPatient] = useState(null);
   const [importModal, setImportModal] = useState(false);
+  const [importaRx, setImportaRx] = useState(false);
   const [dupModal, setDupModal] = useState(false);
   const [scheda, setScheda] = useState(null);
   const [search, setSearch] = useState('');
@@ -237,6 +239,11 @@ export default function Pazienti({ patients, setPatients, plans, setPlans, payme
             <button onClick={() => setImportModal(true)} style={{ background: C.priL, border: 'none', borderRadius: 10, padding: '10px 13px', color: C.pri, fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
               <Ic n="upload" s={13} c={C.pri} /> CSV
             </button>
+            {(!si?.vertical || si.vertical === 'dentistico') && (
+              <button onClick={() => setImportaRx(true)} style={{ background: C.priL, border: 'none', borderRadius: 10, padding: '10px 13px', color: C.pri, fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
+                <Ic n="eye" s={13} c={C.pri} /> Panoramiche
+              </button>
+            )}
             <Btn ch={limiteRaggiunto ? 'Limite raggiunto' : 'Nuovo'} ic={limiteRaggiunto ? 'lock' : 'plus'} onClick={() => openEdit()} />
           </>
         } />
@@ -333,6 +340,7 @@ export default function Pazienti({ patients, setPatients, plans, setPlans, payme
           onClose={() => setEditingPatient(null)}
         />
       )}
+      {importaRx && <React.Suspense fallback={null}><ImportaPanoramiche patients={patients} onClose={() => setImportaRx(false)} /></React.Suspense>}
       {importModal && <ImportCsvModal onClose={() => setImportModal(false)} onImport={handleImport} />}
       {dupModal && <DupModal patients={patients} setPatients={setPatients} onClose={() => setDupModal(false)} />}
     </div>

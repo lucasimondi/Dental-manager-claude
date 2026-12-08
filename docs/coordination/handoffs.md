@@ -5289,3 +5289,10 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2101/2101; build + build:personal PASS; visual radiografie PASS desktop + Pixel 7.
 - RISKS: production bucket may limit size/MIME (DICOM uploaded as application/dicom); compressed DICOM JPEG-LS/JPEG2000/RLE not decoded; panoramic measurements are approximate by nature (magnification) — UI says so.
 - NEXT ACTION: PO tries the preview with a real panoramic/DICOM → "Mergia" or feedback.
+
+## 2026-12-08 — Claude Code — RADIOGRAFIE-IMPORTA (addendum, same branch/PR #381)
+- OBJECTIVE: bulk import of panoramics from a computer folder into the right patients (PO request).
+- FILES: `src/components/ImportaPanoramiche.jsx`, `src/lib/radiografie/{abbinamento,carica}.js`, `src/lib/radiografie/dicom.js` (header reader), `src/components/{Pazienti,PatientRadiographs}.jsx`, `tests/radiografie.test.mjs`, `tests/visual/radiografie-importa.mjs`, fixture.
+- DATABASE: none. TESTS: npm test 2105/2105; build + build:personal PASS; visual PASS desktop + Pixel 7.
+- RISKS: matching depends on DICOM patient fields / file names; uncertain rows require a manual choice. Folder picker not available on iPhone (files picker is).
+- NEXT ACTION: PO tries the preview: Pazienti → Panoramiche → choose the Desktop «Panoramiche» folder.
