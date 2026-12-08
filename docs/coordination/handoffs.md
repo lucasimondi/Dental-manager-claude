@@ -5273,3 +5273,11 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: script reviewed (stdlib only, offline data); execution NOT VERIFIED (blocked by session permissions).
 - RISKS: third-party content; future upstream updates must be copied by hand.
 - NEXT ACTION: PO decides on PR/merge; first UI task: run `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --stack react` (may need PO approval of the permission prompt).
+
+## 2026-12-08 — Claude Code — HOME-STUDIO-TELEFONO
+- TASK: HOME-STUDIO-TELEFONO. BRANCH: `claude/home-studio-telefono-179671793911426` from `master@dfc7c86`. OBJECTIVE: a proper Studio Home on the phone (PO request), using the UI UX Pro Max skill.
+- FILES: `src/components/StudioHome.jsx`, `src/components/StudioHome.css`, `tests/visual/studio-home.{mjs,fixture.jsx}`, coordination docs.
+- DATABASE: none. DEPLOY: Vercel (preview on the PR).
+- TESTS: npm test 2090/2090; build PASS; visual studio-home PASS (Pixel 7, iPhone SE, light/dark).
+- RISKS: layout change approved only via preview; real phone not checked.
+- NEXT ACTION: PO tries the Vercel preview on the phone → "Mergia" or feedback.

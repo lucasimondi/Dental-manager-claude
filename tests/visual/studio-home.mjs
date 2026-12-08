@@ -16,9 +16,16 @@ try {
     await page.goto(`http://127.0.0.1:5183/tests/visual/studio-home.html?tema=${tema}`);
     await page.getByRole('heading', { name: 'Studio', exact: true }).waitFor();
     await page.screenshot({ path: `${out}/${nome}-${tema}.png`, fullPage: true });
-    assert.match(await page.locator('.sh-eroe').innerText(), /2 appuntamenti[\s\S]*1 da confermare[\s\S]*23:58/);
+    assert.match(await page.locator('.sh-oggi').innerText(), /4 appuntamenti[\s\S]*1 da confermare[\s\S]*23:20[\s\S]*Uno P\.[\s\S]*Prossimo[\s\S]*23:58[\s\S]*Due E\.[\s\S]*Da confermare/);
     const azioni = await page.locator('.sh-azione').allInnerTexts();
-    assert.deepEqual(azioni.map((s) => s.trim()), ['Appuntamento', 'Paziente', 'Ricetta', 'Preventivo', 'Incasso']);
+    assert.deepEqual(azioni.map((s) => s.trim()), ['Appuntamento', 'Paziente', 'Ricetta', 'Preventivo', 'Incasso', 'Acquisisci']);
+    // HOME-STUDIO-TELEFONO: «Da seguire» viene prima del resto, tasti da almeno 44px, testo da almeno 12px.
+    const ordine = await page.locator('.sh > *').evaluateAll((els) => els.map((e) => e.className || e.tagName));
+    assert.ok(ordine.findIndex((c) => /sh-oggi/.test(c)) < ordine.findIndex((c) => /sh-coppia/.test(c)), String(ordine));
+    const piccoli = await page.locator('.sh button').evaluateAll((b) => b.filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.textContent || x.getAttribute('aria-label')));
+    assert.deepEqual(piccoli, [], 'tasti sotto 44px');
+    const minuscoli = await page.locator('.sh *').evaluateAll((els) => els.filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.textContent));
+    assert.deepEqual(minuscoli, [], 'testo sotto 12px');
     assert.match(await page.locator('.sh-seguire').innerText(), /2 richiami scaduti[\s\S]*1 richiamo in scadenza oggi[\s\S]*1 appuntamento da confermare/);
     assert.equal(await page.locator('.sh-cifra').count(), 0, 'senza permesso nessuna cifra');
     const tessere = await page.locator('.sh-griglia .sh-tessera').allInnerTexts();
@@ -34,7 +41,7 @@ try {
     await page.getByLabel('Cerca pazienti e sezioni').fill('uno');
     await page.getByRole('button', { name: /Prova Uno/ }).click();
     await page.getByLabel('Cerca pazienti e sezioni').fill('listino');
-    await page.locator('.sh-trovati').getByRole('button', { name: /Listino/ }).click();
+    await page.getByRole('region', { name: 'Risultati' }).getByRole('button', { name: /Listino/ }).click();
     const stato = await page.evaluate(() => window.studioTest);
     assert.deepEqual(stato.azioni, ['ricetta', 'acquisisci']);
     assert.deepEqual(stato.vai, ['paziente-1', 'listino']);
