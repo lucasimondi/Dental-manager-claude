@@ -5322,3 +5322,11 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 
 ## 2026-12-08 — Claude Code — RADIOGRAFIE (Scheda Paziente 2.0, same branch/PR #381)
 - PO: «nella scheda paziente non trovo sezione panoramiche». Cause: studios with `features.patientWorkspaceV2` open `PatientWorkspaceV2`, which has its own tabs. Added «Panoramiche» tab there too (real mode, dental only) rendering `PatientRadiographs`. npm test 2108/2108; build PASS; temporary browser check of V2 tabs PASS (fixture not committed).
+
+## 2026-12-08 — Claude Code — PAGAMENTI-COLLEGA
+- TASK: PAGAMENTI-COLLEGA. BRANCH: `claude/epic-cori-etqtca` from `master@39d20f0`. OBJECTIVE: «Da pagare» must count payments registered before the plan was created/accepted (PO, real patient: 1.780 € ignored).
+- FILES: src/lib/domain/incassiActions.js, src/App.jsx, src/components/SchedaPaz.jsx, tests/incassiActions.test.mjs, tests/visual/pagamenti-collegare.{mjs,html,fixture.jsx}, coordination.
+- DATABASE: none (read-only production queries for the diagnosis). DEPLOY: Vercel.
+- TESTS: npm test 2116/2116; build PASS; visual pagamenti-collegare PASS.
+- RISKS: see current-task (old plan-less payment linked to the only plan).
+- NEXT ACTION: PO "Mergia"; after deploy open the reported patient: «Da pagare» = plan total − 1.781 €.

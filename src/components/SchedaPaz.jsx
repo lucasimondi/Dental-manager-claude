@@ -100,6 +100,8 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
   // solo oggetto invece di 4 useState separati.
   const [infoOpen, setInfoOpen] = useState({ anagrafica: false, piani: false, pagamenti: false, foto: false });
   const toggleInfoOpen = (key) => setInfoOpen((prev) => ({ ...prev, [key]: !prev[key] }));
+  // PO 2026-12-08: scelta del piano per i pagamenti non ancora collegati.
+  const [collegaScelta, setCollegaScelta] = useState({});
 
   // Recovery boundary: legacy rows can contain null/non-array JSON fields.
   // Normalize before render so a single malformed historical row cannot take
@@ -129,6 +131,16 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
   // math below, which is intentionally plan-scoped (get_saldo_piano).
   const totalePagatoReale = totalePagatoPaziente(patPay);
   const pctPagato = aggSaldi.totale_piano > 0 ? Math.min(100, Math.round((totalePagatoReale / aggSaldi.totale_piano) * 100)) : 0;
+  // PO 2026-12-08 «non aggiorna il da pagare»: a payment not linked to any
+  // plan (piano_id NULL) is in «Pagato» but NOT subtracted from «Da pagare»
+  // (get_saldo_piano is plan-scoped). With a single plan App.jsx links it
+  // automatically; otherwise it is listed here to be linked with one tap.
+  const pianiCollegabili = patPlans.filter((pl) => pl.stato !== 'rifiutato');
+  const pagamentiNonCollegati = patPay.filter((p) => (p.pianoId == null || p.pianoId === '') && String(p.stato || '').toLowerCase() === 'pagato');
+  const collegaPagamento = (paymentId, pianoId) => {
+    if (!setPayments || !pianoId) return;
+    setPayments((rows) => rows.map((row) => (String(row.id) === String(paymentId) ? { ...row, pianoId: Number(pianoId) } : row)));
+  };
 
   const isDentistico = !si?.vertical || si.vertical === 'dentistico';
   const isFisio = si?.vertical === 'fisioterapista' || si?.vertical === 'massofisioterapista';
@@ -211,6 +223,26 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
           <span>{pctPagato}% saldato</span>
         </div>
       </Crd>
+      {pagamentiNonCollegati.length > 0 && pianiCollegabili.length > 0 && (
+        <Crd className="pagamenti-da-collegare" style={{ marginBottom: 12, background: '#FEF3E2', border: `1px solid ${C.war}55` }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: '#92400E' }}>Pagamenti da collegare a un piano · {fmt(pagamentiNonCollegati.reduce((sum, p) => sum + Number(p.importo || 0), 0))}</div>
+          <div style={{ fontSize: 12, color: '#92400E', margin: '4px 0 8px' }}>Sono già nel «Pagato» ma non vengono tolti dal «Da pagare» finché non scegli il piano.</div>
+          {pagamentiNonCollegati.map((p) => {
+            const scelta = collegaScelta[p.id] ?? (pianiCollegabili.length === 1 ? String(pianiCollegabili[0].id) : '');
+            return (
+              <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '6px 0', borderTop: `1px solid ${C.war}30` }}>
+                <span style={{ fontSize: 13, fontWeight: 800, minWidth: 80 }}>{fmt(p.importo)}</span>
+                <span style={{ fontSize: 12, color: C.txm, minWidth: 80 }}>{fmtD(p.data)}</span>
+                <select aria-label={`Piano per il pagamento di ${fmt(p.importo)} del ${fmtD(p.data)}`} value={scelta} onChange={(e) => setCollegaScelta((prev) => ({ ...prev, [p.id]: e.target.value }))} style={{ flex: 1, minWidth: 140, minHeight: 36, fontSize: 13 }}>
+                  <option value="">Scegli il piano…</option>
+                  {pianiCollegabili.map((pl) => <option key={pl.id} value={String(pl.id)}>{pl.titolo || 'Piano'}{pl.data ? ` · ${fmtD(pl.data)}` : ''}{pl.stato ? ` · ${pl.stato}` : ''}</option>)}
+                </select>
+                <Btn ch="Collega" v="pri" sz="sm" dis={!scelta || !setPayments} onClick={() => collegaPagamento(p.id, scelta)} />
+              </div>
+            );
+          })}
+        </Crd>
+      )}
       {patPlans.length > 0 && (
         <div style={{ marginBottom: 12 }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: C.txm, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 7 }}>Dettaglio per piano</div>
@@ -257,7 +289,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 15, fontWeight: 800, color: C.suc }}>{fmt(p.importo)}</div>
               <div style={{ fontSize: 11, color: C.txm, marginTop: 2 }}>{fmtD(p.data)}{p.nota ? ' · ' + p.nota : ''}</div>
-              <div style={{ marginTop: 4, display: 'flex', gap: 4, flexWrap: 'wrap' }}><Bdg ch={p.metodo} co={C.pri} /><Bdg ch={p.stato} co={p.stato === 'pagato' ? C.suc : C.war} /></div>
+              <div style={{ marginTop: 4, display: 'flex', gap: 4, flexWrap: 'wrap' }}><Bdg ch={p.metodo} co={C.pri} /><Bdg ch={p.stato} co={p.stato === 'pagato' ? C.suc : C.war} />{(p.pianoId == null || p.pianoId === '') && <Bdg ch="Non collegato a un piano" co={C.war} />}</div>
             </div>
           </div>
         </Crd>
