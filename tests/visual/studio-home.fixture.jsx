@@ -20,7 +20,7 @@ const richiami = [{ stato: 'da_fare', dataScadenza: tra(-5) }, { stato: 'da_fare
 const azione = (id) => () => window.studioTest.azioni.push(id);
 createRoot(document.getElementById('root')).render(
   <div style={{ background: 'var(--pol-bg, #f4f6fa)', minHeight: '100vh' }}>
-    <StudioHome nav={NAV} patients={patients} appointments={appointments} richiami={richiami} plans={[]} payments={[]}
+    <StudioHome colori={new URLSearchParams(location.search).get('colori') || undefined} nav={NAV} patients={patients} appointments={appointments} richiami={richiami} plans={[]} payments={[]}
       managementControl={false} conSpese vai={(p) => window.studioTest.vai.push(p)} apriPaziente={(p) => window.studioTest.vai.push(`paziente-${p.id}`)}
       onImpostazioni={() => window.studioTest.vai.push('set')}
       azioni={{ appuntamento: azione('appuntamento'), paziente: azione('paziente'), ricetta: azione('ricetta'), preventivo: azione('preventivo'), incasso: azione('incasso'), spesa: azione('spesa'), acquisisci: azione('acquisisci') }} />

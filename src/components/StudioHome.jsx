@@ -47,7 +47,7 @@ function Icona({ d, tono, classe = '' }) {
 export default function StudioHome({
   patients = [], appointments = [], richiami = [], plans = [], payments = [],
   nav = [], managementControl = false, conSpese = false,
-  vai, apriPaziente, azioni = {}, onImpostazioni,
+  vai, apriPaziente, azioni = {}, onImpostazioni, colori = 'menta',
 }) {
   const [cerca, setCerca] = useState('');
   // Le sezioni visibili (NAV già filtrato per piano e ruolo in App.jsx): Pazienti e Incassi in coppia, le altre a icone.
@@ -110,7 +110,7 @@ export default function StudioHome({
     : quanti(r.diOggi.length, 'appuntamento', 'appuntamenti');
 
   return (
-    <div className="sh">
+    <div className={`sh${colori ? ` sh-colori-${colori}` : ''}`}>
       <header className="sh-testa">
         <span className="sh-testa-testi">
           <span className="sh-data">{giorno()}</span>
