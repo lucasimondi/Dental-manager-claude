@@ -1,3 +1,12 @@
+# Current task — TELEFONO-DOCK-FINESTRE dock pastello, niente dock sopra la scheda, finestra prestazioni coordinata (2026-12-08)
+- OWNER Claude Code; branch `claude/dock-finestre-pastello-1796767942` from master 83443c9 (= PR #386 merged).
+- REQUEST PO 2026-12-08 (verbatim): "Rimane sempre il dock che non e coordinato e forse disturba, soprstruto in panoramiche , che deve essere migliorato graficsmente , tra l'altro in panoramiche i tasti sono coperti dal dock , poi in paziente scheda quando aggiungi prestazione ad esempio si apre finestra con grafica non coordinata al resto".
+- DONE: `src/components/TelefonoPastello.css` (imported in App.jsx): mobile dock (`.poliedron-mobile-dock`) white/lavender pastel bar, items #5b5670, active #5a43c0 on #ece6ff, dark variant; while the patient record is open (`body.pol-scheda-aperta`, set by PatientWorkspaceBoundary) the dock, the Poliedron orb and the mobile bell are hidden (they sat over the record at z 1100/1200 vs 500 and covered its buttons). Orb glow teal → lavender (the gem image is unchanged: brand mark, PO decision). `PatientPlanEntry.css` ≤719px: «Aggiungi prestazione» window restyled pastel (header, cards, inputs, gradient save, tooth picker buttons 28 → 44 px). No function removed, no logic/DB change.
+- PANORAMICHE: the viewer toolbar covered by the dock is fixed by PR #387 (viewer in a portal at z 10050 + dock hidden with `pol-rx-aperto`); with this branch the Panoramiche tab inside the record also has no dock.
+- VALIDATION: npm test 2118/2118; build PASS; visual `tests/visual/dock-pastello.mjs` (new), preventivo-piani, piani-standby, pagamenti-collegare PASS (CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium).
+- OPEN for PO: optionally replace the teal gem with the «Gemma pastello» chosen for the app icon.
+- ROLLBACK: revert the PR.
+
 # Current task — PAGAMENTI-COLLEGA «Da pagare» non conta i pagamenti fatti prima del piano (2026-12-08)
 - OWNER Claude Code; branch `claude/epic-cori-etqtca` (from master 39d20f0 = PR #381 merged).
 - REQUEST PO 2026-12-08 (verbatim): "la scheda paziente quando inserisco preventivo accettato non aggiorna il da pagare, si aggiorna solo con il restrazione di un oagamento, ma non aggiorna quello che cera prima (luca sciolti ad esempio aveva pagato 1700 e qualche euro, era registrato ma il da pagare ha registrato solo 1 euro di incasso che ho messo io fittuizio) controlla bene i rapporti che ci sono a fai modo che non ci siano errori".

@@ -1,6 +1,6 @@
 import './PatientRecordClean.css';
 import { dentalEntryTeeth } from '../lib/patientDentalOverview.js';
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import SchedaPaz from './SchedaPaz.jsx';
 import { updateTreatmentItem } from '../lib/domain/treatmentPlanService.js';
 import { createPatientWorkspaceRealAdapter, isPatientWorkspaceV2Enabled } from '../lib/patientWorkspaceRealAdapter.js';
@@ -11,6 +11,12 @@ const PatientWorkspaceV2 = lazy(() => import('./PatientWorkspaceV2.jsx'));
 
 export default function PatientWorkspaceBoundary(props) {
   const [entry, setEntry] = useState(null);
+  // DOCK-SCHEDA (PO 2026-12-08: «il dock … disturba, … in panoramiche i tasti sono coperti dal dock»): la scheda
+  // paziente è a tutto schermo con il suo «indietro»; mentre è aperta niente dock, poliedro o campanella sopra.
+  useEffect(() => {
+    document.body.classList.add('pol-scheda-aperta');
+    return () => document.body.classList.remove('pol-scheda-aperta');
+  }, []);
   const canSave = typeof props.onSavePatientEntry === 'function';
   // PREVENTIVO-DA-PRESTAZIONI: «Crea preventivo» in Denti e cure passa il piano e le voci spuntate;
   // il modulo si apre già compilato con quelle voci (documento dal piano, senza duplicarlo).

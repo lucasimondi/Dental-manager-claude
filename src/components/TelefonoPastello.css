@@ -1,0 +1,14 @@
+/* TELEFONO-PASTELLO (PO 2026-12-08): dock del telefono nei colori Pastello della Home e della scheda paziente.
+   Stessa forma, posizione, misure e voci di prima: cambia solo l'aspetto. «:root» perché
+   PremiumVisualSystem.css può essere reinserito più tardi (vedi DesktopGrafica.css). */
+:root .poliedron-mobile-dock { border-color:#e4dcf5; background:rgba(255,255,255,.92); box-shadow:0 10px 28px rgba(109,85,216,.18),0 1px 2px rgba(30,27,46,.08); }
+:root .poliedron-mobile-dock__item { color:#5b5670; border-radius:16px; }
+:root .poliedron-mobile-dock__item.is-active { color:#5a43c0; border-color:transparent; background:#ece6ff; }
+:root .poliedron-mobile-dock__item:focus-visible { outline-color:#6d55d8; }
+:root[data-theme="dark"] .poliedron-mobile-dock { border-color:#3a2f5c; background:rgba(37,28,64,.92); box-shadow:0 10px 28px rgba(0,0,0,.4); }
+:root[data-theme="dark"] .poliedron-mobile-dock__item { color:#c8c2dc; }
+:root[data-theme="dark"] .poliedron-mobile-dock__item.is-active { color:#e4dcff; background:#3a2f6a; }
+
+/* Scheda paziente aperta: è a tutto schermo con il suo «indietro», quindi niente elementi flottanti sopra
+   (coprivano i tasti, per esempio in Panoramiche). */
+body.pol-scheda-aperta .poliedron-mobile-dock, body.pol-scheda-aperta .poliedron-orb, body.pol-scheda-aperta .poliedron-bell--mobile { visibility:hidden !important; pointer-events:none !important; }
