@@ -1,4 +1,5 @@
 import './PatientRecordClean.css';
+import './SchedaTelefono.css';
 import { dentalEntryTeeth } from '../lib/patientDentalOverview.js';
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import SchedaPaz from './SchedaPaz.jsx';

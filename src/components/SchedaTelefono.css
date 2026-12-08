@@ -1,0 +1,73 @@
+/* SCHEDA-TELEFONO (PO 2026-12-08): scheda paziente classica sul telefono in stile Pastello, come la Home.
+   Solo grafica e ordine dei blocchi: stesse sezioni, stessi pulsanti, stesse azioni. Sul computer nulla cambia. */
+.patient-mobile-azioni, .patient-mobile-riepilogo { display:none; }
+.patient-clean-tel { display:none!important; }
+
+@media(max-width:719px) {
+ .patient-record-clean.patient-record-legacy[class] { --pm-grad:linear-gradient(135deg,#8b7cf0 0%,#d77fb4 100%); --patient-ink:#1e1b2e; --patient-muted:#5b5670; --patient-line:#e8e1f4; background:linear-gradient(180deg,#f3ecff 0%,#fbf6f4 420px) #fbf6f4; }
+ .patient-record-clean.patient-record-legacy[class] > .patient-clean-header { order:1; }
+ .patient-record-clean.patient-record-legacy[class] > .patient-mobile-azioni { order:2; }
+ .patient-record-clean.patient-record-legacy[class] > .patient-mobile-riepilogo { order:3; }
+ .patient-record-clean.patient-record-legacy[class] > .patient-record-windows { order:4; }
+ .patient-record-clean.patient-record-legacy[class] > * { order:5; }
+
+ /* Testata: indietro · nome · modifica su una riga; il nome ha tutto lo spazio. */
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-header { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:10px; padding:14px 16px 12px; padding-top:max(14px,env(safe-area-inset-top)); background:transparent; }
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-toolbar { display:contents; }
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-eyebrow, .patient-record-clean.patient-record-legacy[class] .patient-clean-toolbar .patient-clean-rx, .patient-record-clean.patient-record-legacy[class] .patient-clean-toolbar .anamnesi-cross, .patient-record-clean.patient-record-legacy[class] .patient-clean-avatar { display:none; }
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-back { grid-column:1; grid-row:1; }
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-edit { grid-column:3; grid-row:1; }
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-back, .patient-record-clean.patient-record-legacy[class] .patient-clean-edit { width:44px; min-width:44px; min-height:44px; padding:0; border-radius:14px; border-color:#e4dcf5; background:#fff; color:#1e1b2e; }
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-profile { grid-column:2; grid-row:1; }
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-identity { grid-column:2; grid-row:1; min-width:0; }
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-identity h1 { font-size:23px!important; font-weight:800; letter-spacing:-.4px; color:#1e1b2e; }
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-identity small { margin-top:3px!important; font-size:12px; font-weight:600; color:#5b5670; letter-spacing:0; }
+ .patient-record-clean.patient-record-legacy[class] .patient-clean-tel { display:block!important; }
+ .patient-record-clean.patient-record-legacy[class] > .patient-clean-contacts, .patient-record-clean.patient-record-legacy[class] > .patient-clean-appointment, .patient-record-clean.patient-record-legacy[class] > .patient-record-kpis { display:none; }
+
+ /* Chiama · WhatsApp · Ricetta · Anamnesi */
+ .patient-mobile-azioni { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; padding:0 16px 12px; }
+ .patient-mobile-azioni > a, .patient-mobile-azioni > button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; min-height:60px; padding:6px 4px; border:1px solid transparent; border-radius:16px; font:inherit; font-size:12.5px; font-weight:700; line-height:1.1; text-align:center; text-decoration:none; cursor:pointer; touch-action:manipulation; }
+ .patient-mobile-azioni small { display:block; font-size:10.5px; font-weight:600; opacity:.85; }
+ .patient-mobile-azioni .pm-chiama { background:#fff; border-color:#d5efe2; color:#1d6b47; }
+ .patient-mobile-azioni .pm-wa { background:#e3f5ec; color:#1d6b47; }
+ .patient-mobile-azioni .pm-ricetta { background:#fbe4ef; color:#8e2a5a; }
+ .patient-mobile-azioni .pm-anamnesi--ok { background:#e3f5ec; color:#1d6b47; }
+ .patient-mobile-azioni .pm-anamnesi--allarme { background:#c0392b; color:#fff; }
+ .patient-mobile-azioni .pm-anamnesi--mancante { background:#fff; border-color:#f2c2b5; color:#9a3a26; }
+ .patient-mobile-azioni > :active { transform:scale(.97); }
+ .patient-mobile-azioni > :focus-visible { outline:2px solid #6d55d8; outline-offset:2px; }
+
+ /* Riepilogo: prossimo appuntamento e i 4 numeri, in una carta a gradiente. */
+ .patient-mobile-riepilogo { display:flex; flex-direction:column; gap:12px; margin:0 16px 14px; padding:14px; border-radius:20px; background:var(--pm-grad); color:#fff; box-shadow:0 8px 20px rgba(139,124,240,.25); }
+ .pm-prossimo { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+ .pm-prossimo small { display:block; font-size:12px; font-weight:600; }
+ .pm-prossimo strong { display:block; font-size:17px; font-weight:800; }
+ .pm-prossimo button { flex:none; min-height:44px; padding:0 14px; border:0; border-radius:22px; background:#fff; color:#4b36b0; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+ .pm-kpi { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+ .pm-kpi button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; min-height:52px; padding:6px 4px; border:0; border-radius:12px; background:rgba(255,255,255,.22); color:#fff; font:inherit; cursor:pointer; }
+ .pm-kpi strong { max-width:100%; font-size:14px; font-weight:800; white-space:nowrap; line-height:1.15; }
+ .pm-kpi span { font-size:11px; font-weight:600; }
+ .pm-prossimo button:focus-visible, .pm-kpi button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+
+ /* Griglia delle sezioni: stessa griglia a 5, colori pastello; la sezione aperta col gradiente. */
+ .patient-record-clean.patient-record-legacy[class] .patient-record-windows { margin:0 16px 14px; border:0; border-radius:22px; box-shadow:0 1px 2px rgba(30,27,46,.06); }
+ .patient-record-clean.patient-record-legacy[class] .patient-record-windows button { color:#1e1b2e; font-weight:600; }
+ .patient-record-clean.patient-record-legacy[class] .patient-record-windows button > span { width:50px; height:50px; border-radius:17px; }
+ .patient-record-clean.patient-record-legacy[class] .patient-record-windows button.is-active > span { background:var(--pm-grad); box-shadow:0 6px 14px rgba(139,124,240,.35); }
+ .patient-record-clean.patient-record-legacy[class] .patient-record-windows button.is-action { display:none; } /* Ricetta è già nella fila in alto */
+
+ /* Denti e cure e il contenuto delle sezioni in carte bianche arrotondate. */
+ .patient-record-clean.patient-record-legacy[class] > .patient-dental-home { margin:0 16px 14px; padding:16px 12px; border:0; border-radius:22px; box-shadow:0 1px 2px rgba(30,27,46,.06); }
+ .patient-record-clean.patient-record-legacy[class] .patient-dental-groups button { min-height:36px; border-color:#e4dcf5; color:#1e1b2e; }
+ .patient-record-clean.patient-record-legacy[class] .patient-dental-groups button[aria-pressed="true"] { background:#1e1b2e; border-color:#1e1b2e; color:#fff; }
+ .patient-record-clean.patient-record-legacy[class] .patient-dental-quadrant { border-color:#efe9f8; border-radius:16px; background:#fcfbff; }
+ .patient-record-clean.patient-record-legacy[class] .patient-dental-quadrant button { border-radius:12px; }
+ .patient-record-clean.patient-record-legacy[class] .patient-dental-add-top { background:var(--pm-grad); border-color:transparent; color:#fff; box-shadow:0 6px 14px rgba(139,124,240,.3); }
+ .patient-record-clean.patient-record-legacy[class] .patient-dental-actionbar-buttons .patient-dental-add { background:#6d55d8; border-color:#6d55d8; }
+ .patient-record-clean.patient-record-legacy[class] > .patient-entry-actions { padding:0 16px 14px; background:transparent; }
+ .patient-record-clean.patient-record-legacy[class] > .patient-entry-actions button { border-radius:14px; background:#6d55d8; border-color:#6d55d8; }
+ .patient-record-clean.patient-record-legacy[class] > .patient-entry-actions button + button { background:#fff; color:#1e1b2e; border-color:#e4dcf5; }
+ .patient-record-clean.patient-record-legacy[class] .patient-record-content { padding:0 16px 96px!important; }
+ @media(max-width:389px) { .pm-prossimo strong { font-size:15px; } .patient-record-clean.patient-record-legacy[class] .patient-record-windows button { font-size:10px; } .patient-record-clean.patient-record-legacy[class] .patient-record-windows button > span { width:44px; height:44px; border-radius:15px; } .pm-kpi { grid-template-columns:repeat(2,minmax(0,1fr)); } .pm-kpi button { min-height:46px; flex-direction:row; justify-content:space-between; padding:6px 10px; } }
+}
