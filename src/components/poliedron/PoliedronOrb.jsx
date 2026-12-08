@@ -4,7 +4,7 @@ import { computeMobileOrbSize } from '../../lib/poliedron/poliedronOrbSize.js';
 // Same geometric brand mark already approved for the LoginScreen and the
 // previous MobileDock polyhedron button (POL-UI-007/009/010) — no new
 // logo, no wordmark, no hamburger (§2).
-import poliedroGem from '../../assets/icon-poliedra-gem.png';
+import poliedroGem from '../../assets/poliedra-gemma-pastello.svg';
 
 /* POL-AI-002A §1-6 — the mobile Poliedron Orb. Desktop no longer uses
    this component at all (see PoliedronEdgeDock.jsx) — this file is now
@@ -67,7 +67,7 @@ export default function PoliedronOrb({ open, onToggle, panelId, interactive = tr
         style={{
           width: '100%', height: '100%', objectFit: 'contain', position: 'relative', pointerEvents: 'none',
           filter: open
-            ? 'drop-shadow(0 5px 8px rgba(15,23,42,.34)) drop-shadow(0 0 8px rgba(25,154,174,.42))'
+            ? 'drop-shadow(0 5px 8px rgba(15,23,42,.34)) drop-shadow(0 0 8px rgba(139,124,240,.45))'
             : 'drop-shadow(0 5px 7px rgba(15,23,42,.30)) drop-shadow(0 1px 2px rgba(15,23,42,.22))',
           transition: 'filter .18s ease',
         }}

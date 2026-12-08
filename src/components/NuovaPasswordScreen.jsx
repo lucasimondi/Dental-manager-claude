@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import gemma from '../assets/icon-poliedra-gem.png';
+import gemma from '../assets/poliedra-gemma-pastello.svg';
 
 // Aperta dal link «Password dimenticata?» dell'email: la sessione di recupero
 // è già attiva, qui si sceglie solo la nuova password.
