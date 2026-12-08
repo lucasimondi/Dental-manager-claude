@@ -19,3 +19,5 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--dm-pri);outline-
 
 /* Finestre a comparsa sul telefono: niente icona Poliedron né dock sopra (PO 2026-11-08). */
 body.pol-modale-aperto .poliedron-orb, body.pol-modale-aperto .poliedron-mobile-dock { visibility:hidden !important; pointer-events:none !important; }
+/* Visore panoramiche a tutto schermo: niente elementi flottanti sopra (PO 2026-12-08). */
+body.pol-rx-aperto .poliedron-orb, body.pol-rx-aperto .poliedron-mobile-dock, body.pol-rx-aperto .poliedron-edge-dock, body.pol-rx-aperto .patient-agenda-dock, body.pol-rx-aperto .pol-flottante { visibility:hidden !important; pointer-events:none !important; }
