@@ -7,6 +7,7 @@
 .tasto-acquisisci:active { transform: scale(.92); }
 .tasto-acquisisci:focus-visible { outline: 2px solid var(--acquisisci-colore, #1F63B5); outline-offset: 3px; }
 @media (prefers-color-scheme: dark) { .tasto-acquisisci { background: #1b2230; } }
+:root[data-theme="dark"] .tasto-acquisisci { background: #1b2230; } /* DESKTOP-GRAFICA: segue anche il tema scelto in Impostazioni */
 @media (prefers-reduced-motion: reduce) { .tasto-acquisisci { transition: none; } }
 /* Studio: in basso a destra, sopra il dock su telefono. Nascosto sotto le finestre aperte. */
 .studio-acquisisci { --acquisisci-colore: var(--brand-primary, #1F63B5); --acquisisci-bottom: 28px; right: 28px; }

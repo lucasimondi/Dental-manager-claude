@@ -1472,7 +1472,7 @@ export default function Dashboard({ patients, setPatients, appointments, setAppo
                   const co = getColore(a);
                   const isPast = a.ora < new Date().toTimeString().slice(0, 5);
                   return (
-                    <div key={a.id} onClick={() => onGoAgenda && onGoAgenda()} className="home-agenda-row" style={{ borderBottom: i < todayApps.length - 1 ? `1px solid ${C.brd}` : 'none', background: isPast ? '#fafafa' : '#fff' }}>
+                    <div key={a.id} onClick={() => onGoAgenda && onGoAgenda()} className="home-agenda-row" style={{ borderBottom: i < todayApps.length - 1 ? `1px solid ${C.brd}` : 'none', background: isPast ? C.bg : C.sur /* DESKTOP-GRAFICA: era #fff fisso, bianco anche nel tema scuro */ }}>
                       <div className="home-agenda-row__time" style={{ background: co + '20', borderLeft: `3px solid ${co}` }}>
                         <div className="home-agenda-row__time-value" style={{ color: co }}>{a.ora}</div>
                         <div className="home-agenda-row__time-dur" style={{ color: co }}>{a.durata}m</div>

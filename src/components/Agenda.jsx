@@ -1673,13 +1673,15 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
       <div style={{
         display: isMobile ? 'none' : undefined,
         position: 'fixed',
-        left: isMobile ? 'max(18px, env(safe-area-inset-left, 0px))' : 16,
-        bottom: isMobile ? `calc(${MOBILE_AGENDA_FAB_BOTTOM}px + env(safe-area-inset-bottom, 0px))` : 74,
+        // DESKTOP-GRAFICA (PO 2026-12-08): su computer il «+» stava sopra la barra laterale
+        // (copriva Impostazioni); ora è in basso a destra, sopra il tasto Acquisisci.
+        ...(isMobile ? { left: 'max(18px, env(safe-area-inset-left, 0px))' } : { right: 28 }),
+        bottom: isMobile ? `calc(${MOBILE_AGENDA_FAB_BOTTOM}px + env(safe-area-inset-bottom, 0px))` : 28 + 52 + 14,
         zIndex: 140,
       }}>
         {fabOpen && <div onClick={() => setFabOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: -1 }} />}
         {fabOpen && (
-          <div style={{ position: 'absolute', bottom: 62, left: 0, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+          <div style={{ position: 'absolute', bottom: 62, ...(isMobile ? { left: 0 } : { right: 0 }), display: 'flex', flexDirection: 'column', gap: 8, alignItems: isMobile ? 'flex-start' : 'flex-end' }}>
             <button onClick={() => { setFabOpen(false); apriNuovoImpegno(); }} style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.sur, border: `1px solid ${C.brd}`, borderRadius: 24, padding: '8px 8px 8px 14px', boxShadow: '0 4px 14px rgba(0,0,0,0.18)', cursor: 'pointer', flexDirection: 'row-reverse' }}>
               <div style={{ width: 30, height: 30, borderRadius: '50%', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Ic n="clk" s={15} c={C.txm} /></div>
               <span style={{ fontSize: 13, fontWeight: 700, color: C.txt }}>Impegno</span>

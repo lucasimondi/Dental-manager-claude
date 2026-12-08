@@ -5281,3 +5281,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2090/2090; build PASS; visual studio-home PASS (Pixel 7, iPhone SE, light/dark).
 - RISKS: layout change approved only via preview; real phone not checked.
 - NEXT ACTION: PO tries the Vercel preview on the phone → "Mergia" or feedback.
+
+## 2026-12-08 — Claude Code — DESKTOP-GRAFICA
+- TASK: DESKTOP-GRAFICA. BRANCH: `claude/gallant-lovelace-fr4b6l` from `master@465e4c4`. OBJECTIVE: review the desktop look of Poliedra Studio with the UI UX Pro Max skill (PO request).
+- FILES: src/components/DesktopGrafica.css (new), src/components/PremiumSidebar.jsx, src/components/StudioHome.{jsx,css}, src/components/Agenda.jsx, src/App.jsx (CSS import), shared/acquisisci/acquisisci.css, tests/visual/desktop-shell.mjs (new), tests/visual/studio-home.mjs, .gitignore, coordination.
+- DATABASE: none. DEPLOY: Vercel.
+- TESTS: npm test 2090/2090; build PASS; visual desktop-shell PASS (1440/1024, light/dark); visual studio-home PASS.
+- RISKS: sidebar order changed on computer (Agenda and Pazienti moved up, grouped); Impostazioni moved to the footer. Not checked with real data.
+- NEXT ACTION: PO looks at the Vercel preview on the computer → feedback or "Mergia"; then next desktop pages.
+- Addendum DESKTOP-GRAFICA (2026-12-08): PO "1 va bene cosi per ora, 2 ok, 3 colori pastello apri pr" → sidebar Pastello (light + dark), Home on computer (pastel KPI cards, pastel wash, dark-theme agenda rows fixed). Files also: src/App.jsx (dark-text logos), src/components/Dashboard.jsx (agenda row background from theme). npm test 2090/2090; build PASS; visual desktop-shell + studio-home PASS. Next: PO checks the Vercel preview → "Mergia" or feedback.

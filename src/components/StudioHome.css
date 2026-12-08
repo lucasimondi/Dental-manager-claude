@@ -145,3 +145,31 @@
 .sh-colori-pastello .sh-rosso { --t: #ec7f7a; } .sh-colori-pastello .sh-acqua { --t: #4fb7b0; } .sh-colori-pastello .sh-cremisi { --t: #e2789f; }
 .sh-colori-pastello .sh-petrolio { --t: #6aa3d8; } .sh-colori-pastello .sh-verde { --t: #4fb58c; } .sh-colori-pastello .sh-ardesia { --t: #8a8fb0; }
 :root[data-theme="dark"] .sh-colori-pastello { --sh-pagina: linear-gradient(180deg, #251c40 0%, #13111f 340px); --sh-accento-testo: #c9bcff; --sh-tenue: #2c2450; --sh-carta1: #2a2348; --sh-carta2: #3a2530; --sh-avviso: #ffb4a0; --sh-avviso-tenue: #3d2018; }
+
+/* DESKTOP-GRAFICA (PO 2026-12-08 «rivediamo grafica desktop»): sul computer la Home dello Studio non è
+   più la colonna del telefono al centro dello schermo. Sfondo a tutta pagina, contenuto fino a 1180px,
+   azioni rapide tutte visibili (vanno a capo invece di scorrere), due colonne: la giornata (Oggi, Da
+   seguire) e lo studio (Pazienti/Incassi, Il tuo studio). Sul telefono non cambia nulla. */
+.sh-colonna { display: contents; }
+.app-shell--desktop .sh {
+  max-width: none; margin: -13px -13px -28px; min-height: calc(100% + 41px);
+  padding: 28px max(48px, calc((100% - 1180px) / 2)) 64px; gap: 22px;
+}
+.app-shell--desktop .sh-testa h1 { font-size: 34px; }
+.app-shell--desktop .sh-cerca-riga { max-width: 720px; }
+.app-shell--desktop .sh-azioni { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding: 0; }
+.app-shell--desktop .sh-azione:hover, .app-shell--desktop .sh-tessera:hover, .app-shell--desktop .sh-carta:hover { border-color: color-mix(in srgb, var(--sh-accento) 40%, var(--sh-linea)); box-shadow: var(--sh-ombra); }
+.app-shell--desktop .sh-riga:hover, .app-shell--desktop .sh-oggi-testa:hover { background-color: color-mix(in srgb, var(--sh-accento) 6%, transparent); }
+.app-shell--desktop .sh-azione:active, .app-shell--desktop .sh-tessera:active, .app-shell--desktop .sh-carta:active, .app-shell--desktop .sh-riga:active, .app-shell--desktop .sh-oggi-testa:active { transform: none; }
+.app-shell--desktop .sh-foglio-sfondo { align-items: center; }
+.app-shell--desktop .sh-foglio { border-radius: 24px; padding-bottom: 24px; }
+.app-shell--desktop .sh-foglio::before { display: none; }
+@media (min-width: 1000px) {
+  .app-shell--desktop .sh:has(> .sh-colonna) {
+    display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 24px; row-gap: 22px; align-content: start; align-items: start;
+  }
+  .app-shell--desktop .sh > :not(.sh-colonna):not(.sh-foglio-sfondo) { grid-column: 1 / -1; }
+  .app-shell--desktop .sh-colonna { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  .app-shell--desktop .sh-oggi-lista li { min-height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) { .app-shell--desktop .sh button { transition: none; } }
