@@ -386,7 +386,7 @@ button.pol-stat-card:active { transform: translateY(0) scale(.99); }
   --pol-toggle-on: var(--pol-brand-pri);
   position: relative; width: 40px; height: 24px; border-radius: 12px;
   border: none; padding: 0; cursor: pointer; flex-shrink: 0;
-  background: var(--pol-line-strong, #cbd5e1);
+  background: var(--pol-line-strong, #cfcbe1);
   transition: background .18s ease;
 }
 .pol-toggle.is-on { background: var(--pol-toggle-on); }
@@ -443,7 +443,7 @@ textarea:not(.pol-input):focus-visible {
 body:has(.home-widget-grid) {
   background:
     radial-gradient(circle at 78% 2%, rgba(99,102,241,.13), transparent 28rem),
-    radial-gradient(circle at 10% 12%, rgba(14,165,233,.10), transparent 26rem),
+    radial-gradient(circle at 10% 12%, rgba(81,55,208,.10), transparent 26rem),
     var(--pol-premium-bg) !important;
 }
 
@@ -525,12 +525,12 @@ body:has(.home-widget-grid) #app-scroll {
 .home-hero__logout { display: none; }
 .home-hero__customize:hover {
   transform: translateY(-2px);
-  box-shadow: 0 18px 36px rgba(31,49,78,.14);
+  box-shadow: 0 18px 36px rgba(39,31,78,.14);
 }
 :root[data-theme="dark"] .home-hero__customize {
   border-color: var(--pol-line-strong);
   color: var(--pol-ink);
-  background: rgba(27,35,51,.78);
+  background: rgba(31,27,51,.78);
 }
 
 /* POL-UI-013: "Consigli Poliedron" — the Home's first-class Poliedron
@@ -580,7 +580,7 @@ body:has(.home-widget-grid) #app-scroll {
   border-color: rgba(129,140,248,.28);
 }
 :root[data-theme="dark"] .home-poliedron-widget__label,
-:root[data-theme="dark"] .home-poliedron-widget__refresh { color: #a5b4fc; }
+:root[data-theme="dark"] .home-poliedron-widget__refresh { color: #bdb4ed; }
 
 /* POL-UI-015 §6 — mobile-only "one card at a time" carousel for Consigli
    Poliedron. Desktop keeps the pre-existing vertical stack: the rules
@@ -649,8 +649,8 @@ body:has(.home-widget-grid) #app-scroll {
   padding: 14px 16px;
   border: 1.5px solid var(--pol-line-strong);
   border-radius: 18px;
-  background: linear-gradient(150deg,#fff 0%,#f3f7fd 65%,#eef3fb 100%);
-  box-shadow: 0 12px 26px rgba(31,49,78,.09), 0 2px 6px rgba(31,49,78,.05);
+  background: linear-gradient(150deg,#fff 0%,#f5f4fc 65%,#f0eefb 100%);
+  box-shadow: 0 12px 26px rgba(39,31,78,.09), 0 2px 6px rgba(39,31,78,.05);
   color: var(--pol-premium-ink);
   font-weight: 800;
   font-size: 12.5px;
@@ -679,11 +679,11 @@ body:has(.home-widget-grid) #app-scroll {
 .home-quick-actions__grid button:hover {
   transform: translateY(-3px);
   border-color: var(--pol-blue-500);
-  box-shadow: 0 18px 36px rgba(31,49,78,.14), 0 3px 8px rgba(31,49,78,.07);
+  box-shadow: 0 18px 36px rgba(39,31,78,.14), 0 3px 8px rgba(39,31,78,.07);
 }
 .home-quick-actions__grid button:active {
   transform: translateY(-1px) scale(.98);
-  box-shadow: 0 8px 16px rgba(31,49,78,.10);
+  box-shadow: 0 8px 16px rgba(39,31,78,.10);
 }
 .home-quick-actions__grid button:focus-visible {
   outline: 2px solid var(--pol-blue-500);
@@ -702,7 +702,7 @@ body:has(.home-widget-grid) #app-scroll {
 }
 .home-widget-frame:not(:has(.canonical-financial-widget)):hover {
   transform: translateY(-3px);
-  filter: drop-shadow(0 16px 24px rgba(31,49,78,.08));
+  filter: drop-shadow(0 16px 24px rgba(39,31,78,.08));
 }
 .home-widget-frame__content { min-height: 100%; }
 .home-widget-frame__content > div:not(.canonical-financial-widget) {
@@ -741,23 +741,23 @@ body:has(.home-widget-grid) #app-scroll {
 
 /* Editing workspace stays premium but clearly editable. */
 .home-widget-preview--mobile {
-  background: linear-gradient(180deg,#f9fbff,#eef3f9) !important;
+  background: linear-gradient(180deg,#f9fbff,#f0eef9) !important;
   border: 1px solid rgba(99,102,241,.18) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 18px 42px rgba(31,49,78,.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 18px 42px rgba(39,31,78,.10);
 }
 .home-widget-frame__toolbar {
   border: 1px solid rgba(99,102,241,.16) !important;
-  background: linear-gradient(180deg,rgba(255,255,255,.97),rgba(245,247,255,.92)) !important;
-  box-shadow: 0 8px 24px rgba(57,68,118,.08) !important;
+  background: linear-gradient(180deg,rgba(255,255,255,.97),rgba(248,247,253,.92)) !important;
+  box-shadow: 0 8px 24px rgba(96,81,168,.08) !important;
   color: #475569 !important;
 }
 .home-widget-frame__move button,
 .home-widget-frame__sizes button {
   border-color: rgba(99,102,241,.14) !important;
-  box-shadow: 0 3px 8px rgba(31,49,78,.05);
+  box-shadow: 0 3px 8px rgba(39,31,78,.05);
 }
 .home-widget-frame__sizes button.is-active {
-  background: linear-gradient(135deg,#4f46e5,#2563eb) !important;
+  background: linear-gradient(135deg,#4f46e5,#573ed2) !important;
   border-color: transparent !important;
   box-shadow: 0 6px 14px rgba(79,70,229,.25);
 }
@@ -779,7 +779,7 @@ body:has(.home-widget-grid) #app-scroll {
 }
 
 @media (max-width: 600px) {
-  /* POL-UI-005 — was a hardcoded #f5f7fb (always-light), unconditioned by
+  /* POL-UI-005 — was a hardcoded #f6f5fb (always-light), unconditioned by
      [data-theme]; the mobile header rule below it targeted the now-removed
      positional selector and no longer has anything to style. */
   body:has(.home-widget-grid) { background: var(--pol-premium-bg) !important; }
@@ -811,7 +811,7 @@ body:has(.home-widget-grid) #app-scroll {
     background: rgba(249, 251, 255, .82);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 8px 24px rgba(31, 49, 78, .06);
+    box-shadow: 0 8px 24px rgba(39,31,78, .06);
   }
   /* POL-UI-017 R2 §12: the hardcoded dark-only override that used to sit
      here (`background: rgba(15,20,32,.78)`) is REMOVED, not replaced. Its
@@ -854,7 +854,7 @@ body:has(.home-widget-grid) #app-scroll {
   flex-direction: column;
   height: 100dvh;
   padding: 22px 16px;
-  color: #cbd5e1;
+  color: #cfcbe1;
   background: linear-gradient(180deg,#111827,#0f172a 58%,#111827);
   box-shadow: 18px 0 42px rgba(15,23,42,.16);
   overflow-y: auto;
@@ -892,7 +892,7 @@ body:has(.home-widget-grid) #app-scroll {
   border-radius: 13px;
   border: 1px solid transparent;
   background: transparent;
-  color: #cbd5e1;
+  color: #cfcbe1;
   font-weight: 750;
   font-size: 13.5px;
   text-align: left;
@@ -902,7 +902,7 @@ body:has(.home-widget-grid) #app-scroll {
 .premium-sidebar__item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .premium-sidebar__item:hover { background: rgba(255,255,255,.06); color: #fff; transform: translateX(2px); }
 .premium-sidebar__item.is-active {
-  background: linear-gradient(135deg,rgba(99,102,241,.30),rgba(14,165,233,.16));
+  background: linear-gradient(135deg,rgba(99,102,241,.30),rgba(81,55,208,.16));
   color: #fff;
   border-color: rgba(255,255,255,.08);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
@@ -924,7 +924,7 @@ body:has(.home-widget-grid) #app-scroll {
   border-radius: 11px;
   border: 1px solid rgba(255,255,255,.12);
   background: rgba(255,255,255,.06);
-  color: #e2e8f0;
+  color: #e4e2f0;
   font-weight: 700;
   font-size: 12px;
   cursor: pointer;
@@ -933,7 +933,7 @@ body:has(.home-widget-grid) #app-scroll {
 .premium-sidebar__footer-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .premium-sidebar__footer-btn:hover { background: rgba(255,255,255,.12); }
 .premium-sidebar__identity { padding: 2px 12px; }
-.premium-sidebar__studio { font-size: 11.5px; font-weight: 800; color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.premium-sidebar__studio { font-size: 11.5px; font-weight: 800; color: #e4e2f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .premium-sidebar__user { font-size: 11px; color: #94a3b8; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 1100px) {
@@ -1062,7 +1062,7 @@ body:has(.home-widget-grid) #app-scroll {
   padding-top: max(12px, env(safe-area-inset-top));
   background:
     radial-gradient(circle at 18% -30%, rgba(99,102,241,.38), transparent 55%),
-    linear-gradient(110deg,#0b1220 0%,#111827 42%,#172554 72%,#0f172a 100%);
+    linear-gradient(110deg,#0b1220 0%,#111827 42%,#211754 72%,#0f172a 100%);
   box-shadow: 0 12px 28px rgba(15,23,42,.28), inset 0 -1px 0 rgba(255,255,255,.06);
   border-bottom: 1px solid rgba(255,255,255,.08);
   z-index: 1;
@@ -1967,7 +1967,7 @@ body:has(.home-widget-grid) #app-scroll {
   border: 1px solid var(--border-medium);
   border-radius: 12px;
   background: var(--surface-card, #fff);
-  color: var(--text-primary, #1a202c);
+  color: var(--text-primary, #1d1a2c);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2002,7 +2002,7 @@ body:has(.home-widget-grid) #app-scroll {
 }
 .poliedron-save button:disabled { opacity: .5; cursor: default; }
 .poliedron-save__actions { display: flex; justify-content: flex-end; gap: 8px; }
-.poliedron-save__actions .is-primary { background: var(--pol-blue-600, #185FA5); border-color: transparent; color: #fff; font-weight: 700; }
+.poliedron-save__actions .is-primary { background: var(--pol-blue-600, #4A30CC); border-color: transparent; color: #fff; font-weight: 700; }
 
 /* POL-AI-009: memoria di Poliedron. */
 .poliedron-chat__memory-toggle {
@@ -2018,7 +2018,7 @@ body:has(.home-widget-grid) #app-scroll {
   flex-shrink: 0;
   cursor: pointer;
 }
-.poliedron-chat__memory-toggle[aria-expanded="true"] { color: var(--pol-blue-600, #185FA5); border-color: currentColor; }
+.poliedron-chat__memory-toggle[aria-expanded="true"] { color: var(--pol-blue-600, #4A30CC); border-color: currentColor; }
 .poliedron-memory {
   flex-shrink: 0;
   max-height: 45%;
@@ -2026,7 +2026,7 @@ body:has(.home-widget-grid) #app-scroll {
   padding: 12px 16px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--surface-elevated, #fff);
-  color: var(--text-primary, #1a202c);
+  color: var(--text-primary, #1d1a2c);
 }
 .poliedron-memory__header { display: flex; align-items: flex-start; gap: 10px; }
 .poliedron-memory__header > div { flex: 1; min-width: 0; }
@@ -2084,7 +2084,7 @@ body:has(.home-widget-grid) #app-scroll {
   border: 1px solid var(--border-medium);
   border-radius: 10px;
   background: var(--surface-card, #fff);
-  color: var(--text-primary, #1a202c);
+  color: var(--text-primary, #1d1a2c);
   font-size: 13px;
   min-width: 0;
 }
@@ -2156,30 +2156,30 @@ body:has(.home-widget-grid) #app-scroll {
   z-index: 1;
   cursor: pointer;
   box-shadow:
-    0 8px 18px rgba(12,68,124,.28),
+    0 8px 18px rgba(71,46,196,.28),
     inset 0 1px 0 rgba(255,255,255,.24);
   transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
 }
 .poliedron-chat__send:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow:
-    0 11px 22px rgba(12,68,124,.34),
+    0 11px 22px rgba(71,46,196,.34),
     inset 0 1px 0 rgba(255,255,255,.3);
   filter: brightness(1.06);
 }
 .poliedron-chat__send:active:not(:disabled) {
   transform: translateY(1px) scale(.97);
   box-shadow:
-    0 4px 10px rgba(12,68,124,.25),
-    inset 0 1px 2px rgba(6,35,64,.24);
+    0 4px 10px rgba(71,46,196,.25),
+    inset 0 1px 2px rgba(21,13,57,.24);
 }
 .poliedron-chat__send:disabled {
   opacity: 1;
   cursor: default;
-  background: linear-gradient(145deg, #6f8faa, #54758f);
+  background: linear-gradient(145deg, #796faa, #6c61a2);
   border-color: rgba(255,255,255,.32);
   box-shadow:
-    0 4px 10px rgba(43,66,89,.2),
+    0 4px 10px rgba(92,78,162,.2),
     inset 0 1px 0 rgba(255,255,255,.22);
   filter: saturate(.58);
 }
@@ -2188,11 +2188,11 @@ body:has(.home-widget-grid) #app-scroll {
   border-color: rgba(255,255,255,.38);
   box-shadow:
     0 8px 20px rgba(0,0,0,.42),
-    0 0 0 1px rgba(56,189,248,.14),
+    0 0 0 1px rgba(109,88,216,.14),
     inset 0 1px 0 rgba(255,255,255,.28);
 }
 :root[data-theme="dark"] .poliedron-chat__send:disabled {
-  background: linear-gradient(145deg, #456987, #34536f);
+  background: linear-gradient(145deg, #6456a9, #5e4fa8);
   border-color: rgba(255,255,255,.3);
   box-shadow:
     0 4px 12px rgba(0,0,0,.34),
@@ -2370,8 +2370,8 @@ button.incassi-kpi.is-active { border-color: var(--brand-primary); box-shadow: 0
   /* Touch targets stay >=44px on mobile even inside the scroll area. */
   .home-richiami-list > [role='button'] { min-height: 48px; }
 }
-.incassi-source-toggle,.incassi-form-actions{display:flex;gap:8px;margin-bottom:14px}.incassi-source-toggle .pol-tab{flex:1}.incassi-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.incassi-check{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:700;font-size:13px}.incassi-check input{width:20px;height:20px;accent-color:var(--pol-focus,#185fa5)}.incassi-live-balance{display:flex;align-items:center;justify-content:space-between;margin:10px 0 14px;padding:12px;border-radius:10px;background:#fff1f1;color:#b42318}.incassi-live-balance strong{font-size:18px}.incassi-form-error{color:#b42318;font-size:12px;margin:0 0 12px}.incassi-form-actions{margin:0}@media(max-width:600px){.incassi-form-grid{grid-template-columns:1fr}.incassi-toolbar>.pol-btn{width:100%}}
-.plan-add-item{width:100%;min-height:44px;margin-top:10px;border:1.5px dashed var(--pol-border,#d8dee8);border-radius:9px;background:transparent;color:var(--pol-primary,#185fa5);font-weight:800;cursor:pointer}.plan-inline-editor{margin-top:10px;padding:12px;border-radius:10px;background:var(--pol-bg,#f7f8fa)}.plan-inline-editor__grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.plan-inline-editor__actions{display:flex;justify-content:flex-end;gap:8px}@media(max-width:600px){.plan-inline-editor__grid{grid-template-columns:1fr}.plan-inline-editor__actions .pol-btn{flex:1}}
+.incassi-source-toggle,.incassi-form-actions{display:flex;gap:8px;margin-bottom:14px}.incassi-source-toggle .pol-tab{flex:1}.incassi-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.incassi-check{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:700;font-size:13px}.incassi-check input{width:20px;height:20px;accent-color:var(--pol-focus,#4a30cc)}.incassi-live-balance{display:flex;align-items:center;justify-content:space-between;margin:10px 0 14px;padding:12px;border-radius:10px;background:#fff1f1;color:#b42318}.incassi-live-balance strong{font-size:18px}.incassi-form-error{color:#b42318;font-size:12px;margin:0 0 12px}.incassi-form-actions{margin:0}@media(max-width:600px){.incassi-form-grid{grid-template-columns:1fr}.incassi-toolbar>.pol-btn{width:100%}}
+.plan-add-item{width:100%;min-height:44px;margin-top:10px;border:1.5px dashed var(--pol-border,#dbd8e8);border-radius:9px;background:transparent;color:var(--pol-primary,#4a30cc);font-weight:800;cursor:pointer}.plan-inline-editor{margin-top:10px;padding:12px;border-radius:10px;background:var(--pol-bg,#f7f8fa)}.plan-inline-editor__grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.plan-inline-editor__actions{display:flex;justify-content:flex-end;gap:8px}@media(max-width:600px){.plan-inline-editor__grid{grid-template-columns:1fr}.plan-inline-editor__actions .pol-btn{flex:1}}
 .plan-quick-payment-offer{display:flex;align-items:center;gap:9px;min-height:44px;margin-top:6px;padding:8px 10px;border-radius:8px;background:#eaf7f1;color:#0f6e56;font-size:12px;font-weight:800}.plan-quick-payment-offer input{width:20px;height:20px;accent-color:#0f6e56}
 
 /* ══════════════════════════════════════════════════════════════════════════

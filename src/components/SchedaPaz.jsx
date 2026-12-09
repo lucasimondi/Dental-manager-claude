@@ -33,7 +33,7 @@ function SezioneComparsa({ titolo, badge, aperta, onToggle, children }) {
 // PREVENTIVO-DA-PRESTAZIONI (PO 2026-11-12: "dammi le sezioni raggiungibili facilmente", "prendi spunto"
 // dalla Home di Scan): sul telefono le sezioni sono una griglia di finestre in cima alla scheda,
 // ognuna col suo colore, al posto del menu a tendina in fondo. Sul computer resta la barra laterale.
-const TAB_COLORS = { info: '#2563eb', clinical: '#d9483b', piani: '#0f8b8d', preventivi: '#7c3aed', impl: '#475569', rx: '#0e7490', fisio: '#c2680c', paga: '#15803d', foto: '#c0398a', app: '#c2680c', doc: '#4f46e5', privacy: '#64748b' };
+const TAB_COLORS = { info: '#6d55d8', clinical: '#d9483b', piani: '#0f8b8d', preventivi: '#7c3aed', impl: '#475569', rx: '#0e7490', fisio: '#c2680c', paga: '#15803d', foto: '#c0398a', app: '#c2680c', doc: '#4f46e5', privacy: '#64748b' };
 
 const DocMedico = lazy(() => import('./DocMedico.jsx'));
 const DocFiscale = lazy(() => import('./DocFiscale.jsx'));
@@ -309,6 +309,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
   // appuntamento segnalerà nessun appuntamento)" — non a comparsa, solo
   // il prossimo appuntamento futuro (patApp è ordinato per il tab Agenda,
   // dal più recente; qui serve invece il primo futuro).
+  const kpiVoci = [{ l: 'Piani', v: patPlans.length, goTo: 'piani' }, { l: 'Pagato', v: saldiCaricati ? fmt(totalePagatoReale) : '…', goTo: 'paga' }, { l: 'Da pagare', v: saldiCaricati ? fmt(totDaPagare) : '…', goTo: 'paga' }, { l: 'Visite', v: patApp.length, goTo: 'app' }];
   const prossimoApp = patApp.filter((a) => a.data >= today()).sort((a, b) => a.data.localeCompare(b.data) || a.ora.localeCompare(b.ora))[0];
 
   return (
@@ -331,10 +332,32 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
         </div>
         <div className="patient-clean-profile">
           <div className="patient-clean-avatar" aria-hidden="true">{[paz.nome, paz.cognome].filter(Boolean).map(value => value.trim().charAt(0)).join('').toUpperCase()}</div>
-          <div className="patient-clean-identity"><h1>{paz.nome} {paz.cognome}</h1>{paz.cf && <small>CF · {paz.cf}</small>}</div>
+          <div className="patient-clean-identity"><h1>{paz.nome} {paz.cognome}</h1>{paz.cf && <small>CF · {paz.cf}</small>}{paz.telefono && <small className="patient-clean-tel">Tel. {paz.telefono}</small>}</div>
         </div>
       </header>
       {paz.telefono && <div className="patient-clean-contacts"><a href={`tel:+39${paz.telefono.replace(/\D/g, '')}`} aria-label="Chiama"><Ic n="ph" s={14} c="currentColor" />{paz.telefono}</a>{waAbilitato(features) && <a href={waUrl(paz.telefono)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><Ic n="wa" s={15} c="currentColor" />WhatsApp</a>}</div>}
+
+      {/* SCHEDA-TELEFONO (PO 2026-12-08, grafica pastello): sul telefono Chiama, WhatsApp, Ricetta e Anamnesi
+          in una fila di pulsanti grandi e il riepilogo (prossimo appuntamento, Piani/Pagato/Da pagare/Visite)
+          in cima. Stesse azioni dei pulsanti di sempre; sul computer questi blocchi sono nascosti. */}
+      <div className="patient-mobile-azioni" role="group" aria-label="Azioni paziente">
+        {paz.telefono && <a href={`tel:+39${paz.telefono.replace(/\D/g, '')}`} className="pm-chiama"><Ic n="ph" s={19} c="currentColor" /><span>Chiama</span></a>}
+        {paz.telefono && waAbilitato(features) && <a href={waUrl(paz.telefono)} target="_blank" rel="noopener noreferrer" className="pm-wa"><Ic n="wa" s={19} c="currentColor" /><span>WhatsApp</span></a>}
+        <button type="button" className="pm-ricetta" aria-label="Nuova ricetta" onClick={() => setDocumentFlow('ricetta')}><Ic n="pill" s={19} c="currentColor" /><span>Ricetta</span></button>
+        <button type="button" className={`pm-anamnesi pm-anamnesi--${anamnesiState}`} onClick={() => setAnamnesiPopup(true)}>
+          <svg width={19} height={19} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z" fill="currentColor" /></svg>
+          <span>Anamnesi <small>{anamnesiState === 'mancante' ? 'da fare' : anamnesiState === 'allarme' ? 'allarme' : 'ok'}</small></span>
+        </button>
+      </div>
+      <section className="patient-mobile-riepilogo" aria-label="Riepilogo paziente">
+        <div className="pm-prossimo">
+          <span><small>Prossimo appuntamento</small><strong>{prossimoApp ? `${fmtD(prossimoApp.data)}${prossimoApp.ora ? ` · ${prossimoApp.ora}` : ''}` : 'Nessun appuntamento'}</strong></span>
+          {onNuovoAppuntamento && <button type="button" aria-label="Fissa prossimo nell’agenda" onClick={() => onNuovoAppuntamento(paz.id)}>Fissa prossimo</button>}
+        </div>
+        <div className="pm-kpi">
+          {kpiVoci.map((k) => <button key={k.l} type="button" onClick={() => setTab(k.goTo)}><strong>{k.v}</strong><span>{k.l}</span></button>)}
+        </div>
+      </section>
 
       <nav className="patient-record-windows" aria-label="Sezioni scheda paziente">
         {TABS.flatMap((t) => [
@@ -354,7 +377,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
           tutte e 4 le celle per coerenza (stessa apparenza, stesso
           comportamento), non solo le due esplicitamente citate. */}
       <div className="patient-record-kpis" aria-label="Riepilogo paziente">
-        {[{ l: 'Piani', v: patPlans.length, goTo: 'piani' }, { l: 'Pagato', v: saldiCaricati ? fmt(totalePagatoReale) : '…', goTo: 'paga' }, { l: 'Da pagare', v: saldiCaricati ? fmt(totDaPagare) : '…', goTo: 'paga' }, { l: 'Visite', v: patApp.length, goTo: 'app' }].map((s) => (
+        {kpiVoci.map((s) => (
           <button key={s.l} type="button" onClick={() => setTab(s.goTo)}><strong>{s.v}</strong><span>{s.l}</span></button>
         ))}
       </div>

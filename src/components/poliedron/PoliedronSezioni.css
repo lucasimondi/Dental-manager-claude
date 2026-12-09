@@ -1,0 +1,15 @@
+/* NAV-TELEFONO: griglia delle sezioni nel pannello di Poliedron (modo «solo gemma»), palette Pastello. */
+.pol-sezioni { display: flex; flex-direction: column; gap: 10px; margin: 0 0 16px; }
+.pol-sezioni__titolo { font-size: 12px; font-weight: 700; letter-spacing: .6px; color: #5b5670; padding: 0 2px; }
+.pol-sezioni__griglia { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; }
+.pol-sezioni__voce { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 76px; padding: 4px 2px; border: 0; border-radius: 16px; background: transparent; color: #1e1b2e; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.pol-sezioni__icona { width: 52px; height: 52px; border-radius: 17px; display: flex; align-items: center; justify-content: center; background: #f3efff; color: #5a43c0; }
+.pol-sezioni__voce.is-principale .pol-sezioni__icona { background: #ece6ff; }
+.pol-sezioni__voce.is-principale { font-weight: 700; }
+.pol-sezioni__nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pol-sezioni__voce:focus-visible { outline: 2px solid #6d55d8; outline-offset: 2px; }
+.pol-sezioni__voce:active .pol-sezioni__icona { transform: scale(.95); }
+:root[data-theme="dark"] .pol-sezioni__titolo { color: #c8c2dc; }
+:root[data-theme="dark"] .pol-sezioni__voce { color: #f1eefa; }
+:root[data-theme="dark"] .pol-sezioni__icona { background: #2c2350; color: #e4dcff; }
+@media (prefers-reduced-motion: reduce) { .pol-sezioni__voce:active .pol-sezioni__icona { transform: none; } }

@@ -2,7 +2,7 @@
 
 .canonical-financial-widget {
   --premium-a: #4f46e5;
-  --premium-b: #1d4ed8;
+  --premium-b: #5137d0;
   --premium-c: #0f172a;
   position: relative;
   min-width: 0;
@@ -15,13 +15,13 @@
   background:
     radial-gradient(circle at 86% 18%, rgba(255,255,255,.20), transparent 23%),
     linear-gradient(145deg,var(--premium-a) 0%,var(--premium-b) 52%,var(--premium-c) 100%);
-  box-shadow: 0 20px 42px rgba(30,41,59,.20), 0 4px 10px rgba(30,41,59,.12), inset 0 1px 0 rgba(255,255,255,.24);
+  box-shadow: 0 20px 42px rgba(35,30,59,.20), 0 4px 10px rgba(35,30,59,.12), inset 0 1px 0 rgba(255,255,255,.24);
   transform: translateZ(0);
   transition: transform .22s ease, box-shadow .22s ease;
 }
 .canonical-financial-widget:hover {
   transform: translateY(-4px) rotateX(.4deg);
-  box-shadow: 0 28px 58px rgba(30,41,59,.25), 0 8px 16px rgba(30,41,59,.13), inset 0 1px 0 rgba(255,255,255,.28);
+  box-shadow: 0 28px 58px rgba(35,30,59,.25), 0 8px 16px rgba(35,30,59,.13), inset 0 1px 0 rgba(255,255,255,.28);
 }
 .canonical-financial-widget::before {
   content: '';
@@ -44,7 +44,7 @@
 .canonical-financial-widget[data-canonical-widget*="incass"],
 .canonical-financial-widget[data-canonical-widget*="cash"] { --premium-a:#0f766e; --premium-b:#0d9488; --premium-c:#064e3b; }
 .canonical-financial-widget[data-canonical-widget*="prodot"],
-.canonical-financial-widget[data-canonical-widget*="prevent"] { --premium-a:#2563eb; --premium-b:#3b82f6; --premium-c:#172554; }
+.canonical-financial-widget[data-canonical-widget*="prevent"] { --premium-a:#573ed2; --premium-b:#6e59d8; --premium-c:#211754; }
 .canonical-financial-widget[data-canonical-widget*="marg"],
 .canonical-financial-widget[data-canonical-widget*="ebitda"] { --premium-a:#7c3aed; --premium-b:#8b5cf6; --premium-c:#312e81; }
 .canonical-financial-widget[data-canonical-widget*="cost"],
@@ -80,7 +80,7 @@
   cursor: pointer;
 }
 .cmv__card:disabled { cursor: default; opacity: .72; }
-.cmv__card:not(:disabled):hover { transform: translateY(-4px) rotateX(.4deg); box-shadow: 0 28px 58px rgba(30,41,59,.25), 0 8px 16px rgba(30,41,59,.13), inset 0 1px 0 rgba(255,255,255,.28); }
+.cmv__card:not(:disabled):hover { transform: translateY(-4px) rotateX(.4deg); box-shadow: 0 28px 58px rgba(35,30,59,.25), 0 8px 16px rgba(35,30,59,.13), inset 0 1px 0 rgba(255,255,255,.28); }
 .cmv__card:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 600px) {
   .cmv__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -96,7 +96,7 @@
 .pol-economico-summary {
   position: relative;
   overflow: hidden;
-  box-shadow: 0 20px 42px rgba(30,41,59,.20), 0 4px 10px rgba(30,41,59,.12), inset 0 1px 0 rgba(255,255,255,.20);
+  box-shadow: 0 20px 42px rgba(35,30,59,.20), 0 4px 10px rgba(35,30,59,.12), inset 0 1px 0 rgba(255,255,255,.20);
 }
 .pol-economico-summary::before {
   content: '';
@@ -117,5 +117,5 @@
 }
 .pol-economico-detail {
   border-color: rgba(15,23,42,.09) !important;
-  box-shadow: 0 10px 26px rgba(31,49,78,.09) !important;
+  box-shadow: 0 10px 26px rgba(39,31,78,.09) !important;
 }

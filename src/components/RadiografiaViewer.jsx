@@ -3,6 +3,7 @@
 // corone e perni radicolari, disegno a mano e note. Misure e disegni restano in un file JSON
 // accanto alla radiografia, nell'archivio protetto del paziente: nessuna tabella nuova.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { applicaFinestra, DicomNonSupportato, leggiDicom } from '../lib/radiografie/dicom.js';
 import { BUCKET_RX, eDicom, percorsoDisegni, percorsoRx } from '../lib/radiografie/archivio.js';
 import { disegnaFigura } from '../lib/radiografie/disegno.js';
@@ -93,6 +94,11 @@ export default function RadiografiaViewer({ patientId, file, client, onClose, on
   const storia = useRef([]);
   const [selId, setSelId] = useState(null);
   const [bozza, setBozza] = useState(null);
+  // A tutto schermo sul telefono: niente dock, icona Poliedron o assistente sopra la panoramica.
+  useEffect(() => {
+    document.body.classList.add('pol-rx-aperto');
+    return () => document.body.classList.remove('pol-rx-aperto');
+  }, []);
   const [reg, setReg] = useState(REG0);
   const [pannello, setPannello] = useState(null); // 'immagine' | 'elenco' | null
   const [modificato, setModificato] = useState(false);
@@ -401,7 +407,7 @@ export default function RadiografiaViewer({ patientId, file, client, onClose, on
   else if (strumento === 'matita') opzioni = <div className="rxv-opzioni"><span className="rxv-aiuto">Disegna a mano libera.</span></div>;
   else if (strumento === 'testo') opzioni = <div className="rxv-opzioni"><span className="rxv-aiuto">Tocca dove mettere la nota.</span></div>;
 
-  return <div className="rxv" role="dialog" aria-modal="true" aria-label={`Radiografia ${file.etichetta || ''}`}>
+  return createPortal(<div className="rxv" role="dialog" aria-modal="true" aria-label={`Radiografia ${file.etichetta || ''}`}>
     <header className="rxv-testa">
       <button type="button" className="rxv-btn" onClick={chiudi} aria-label="Chiudi">✕</button>
       <div className="rxv-nome">
@@ -455,5 +461,5 @@ export default function RadiografiaViewer({ patientId, file, client, onClose, on
         <Icona d={s.icona} /><span>{s.label}</span>
       </button>)}
     </nav>
-  </div>;
+  </div>, document.body);
 }

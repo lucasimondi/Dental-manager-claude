@@ -157,7 +157,7 @@ test('computeMobileOrbSize: implements clamp(58px, 17vw, 72px) with an accessibl
 });
 
 test('mobile Poliedron renders only the official standalone gem on a transparent hit area', () => {
-  assert.match(mobileOrbSource, /import poliedroGem from '\.\.\/\.\.\/assets\/icon-poliedra-gem\.png'/);
+  assert.match(mobileOrbSource, /import poliedroGem from '\.\.\/\.\.\/assets\/poliedra-gemma-pastello\.svg'/); // NAV-TELEFONO: gemma pastello
   assert.match(mobileOrbSource, /width: size, height: size, padding: 0, border: 'none', background: 'transparent', boxShadow: 'none'/);
   assert.match(mobileOrbSource, /width: '100%', height: '100%', objectFit: 'contain'/);
   assert.doesNotMatch(mobileOrbSource, /poliedron-orb__base/);
@@ -308,7 +308,7 @@ test('mobile drag preserves pointerStart, orbStart, grabOffset, capture, cancel,
   }
   assert.match(mobilePositionSource, /mode:\s*'detached'/);
   assert.match(mobilePositionSource, /positionFromFraction/);
-  assert.match(mobilePositionSource, /persistDocked\(\)/);
+  assert.match(mobilePositionSource, /persistDocked\(modo\)/); // NAV-TELEFONO: posizione per modo
 });
 
 test('768px is explicitly desktop mode: the existing <720 breakpoint shows Edge Dock only', () => {

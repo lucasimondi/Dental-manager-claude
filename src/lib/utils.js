@@ -1,4 +1,3 @@
-import { C_LIGHT } from '../../shared/agenda/palette.js';
 import { LABEL_HEXES } from '../../shared/agenda/labelPalette.js';
 /* ── STORAGE locale (fallback) ── */
 export const LS = {
@@ -26,20 +25,34 @@ export const LS = {
    bisogno di essere riscritto.
    Tutti i valori restano esadecimali a 6 cifre (mai rgba) perché in alcuni
    punti del codice vengono concatenati con un suffisso alpha, es. C.pri + '30'. ── */
-export { C_LIGHT } from '../../shared/agenda/palette.js';
+/* PASTELLO-TUTTO (PO 2026-12-08: «Devi però coordinare tutte le pagine e sezioni che ci sono in poliedra»):
+   la palette dell'app Studio diventa quella Pastello della Home e della scheda (lilla/viola, rosa, inchiostro
+   prugna). Stessi nomi e stessi ruoli di prima: cambiano solo i valori, quindi ogni pagina si coordina senza
+   essere riscritta. I colori scelti dallo studio (custom_colors, applyBrandColors) continuano a vincere.
+   La palette condivisa shared/agenda/palette.js (Personal) non cambia. */
+export const C_LIGHT = {
+  bg: '#F6F2FD', sur: '#FFFFFF',
+  pri: '#6D55D8', priL: '#ECE6FF', priD: '#5A43C0',
+  acc: '#B0457F',
+  suc: '#1D6B47', sucL: '#E3F5EC',
+  war: '#8A4B0F',
+  dan: '#8E2A2A', danL: '#FBE7E9',
+  pur: '#4B36B0', purL: '#EEE9FF',
+  txt: '#1E1B2E', txm: '#5B5670', txl: '#857F9C', brd: '#E4DCF5',
+};
 
 // Stessa direzione navy/blue/indigo dell'header/sidebar premium (le tinte
 // bg/priD riusano esattamente gli stop del gradiente già spedito in
 // .app-mobile-header/.premium-sidebar) — non un secondo accento a parte.
 export const C_DARK = {
-  bg: '#0F172A', sur: '#1B2333',
-  pri: '#3B82F6', priL: '#1E2A44', priD: '#0B1220',
-  acc: '#38BDF8',
-  suc: '#5AB478', sucL: '#16261C',
-  war: '#E0B75B',
-  dan: '#F09595', danL: '#2A1616',
-  pur: '#A79AE0', purL: '#211E33',
-  txt: '#E7ECF3', txm: '#93A0B4', txl: '#66738C', brd: '#26314A',
+  bg: '#16122A', sur: '#221C3A',
+  pri: '#8471EC', priL: '#2E2552', priD: '#120E24',
+  acc: '#E59AC6',
+  suc: '#6FCF97', sucL: '#173326',
+  war: '#E6B86A',
+  dan: '#F2A0A0', danL: '#3A1C24',
+  pur: '#C4B8FF', purL: '#2A2250',
+  txt: '#F1EEFA', txm: '#B9B2D0', txl: '#8A83A6', brd: '#3A2F5C',
 };
 
 export const THEME_KEY = 'dm_color_mode';

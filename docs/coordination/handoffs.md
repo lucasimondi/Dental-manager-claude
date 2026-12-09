@@ -5345,6 +5345,17 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - WRITES 2 (one transaction): NEW plans accettato: 49 paz 119 «3 impianti, monconi e corone» 2.700 (3×impianto 300 + 3×moncone 150 eseguiti; 3×corona 450 da fare) ← payments 61, 62 + NEW payment 68 (1.300, 2026-12-08, Contanti, nota «Saldo registrato a posteriori…») → da pagare 0, acconto 1.350; 50 paz 60 «2 impianti, 3 monconi e 3 corone + sbiancamento» 1.960 (impianti 2×350, monconi 0 «compreso», corone 3×400 eseguiti; sbiancamento 60 da fare) ← payment 59 + NEW payment 69 (1.860, same nota) → da pagare 60; 51 paz 70 «Scheletrato e altre prestazioni» 250 eseguito ← payment 13 (total assumed = paid, PO «tutto pagato … ha finito»). Rollback: delete payments 68, 69; payments 59/13/61/62 piano_id NULL; delete plans 49-51.
 - Price splits and the date/method of the two catch-up payments chosen by Claude (PO gave only totals). Di Stefano left as is (PO). Morales: pending PO.
 
+## 2026-12-08 — Claude Code — TELEFONO-DOCK-FINESTRE (branch claude/dock-finestre-pastello-1796767942 from 83443c9)
+- Phone: pastel dock; dock/orb/bell hidden while the patient record is open; «Aggiungi prestazione» window pastel with 44 px tooth buttons. Tests 2118/2118, build PASS, visual dock-pastello + preventivo-piani + piani-standby + pagamenti-collegare PASS. Pending PO: «Mergia» for this PR, #387 and #388; decide on the pastel gem.
+
+## 2026-12-08 — Claude Code — NAV-TELEFONO (same branch, PR #389; includes #387's branch)
+- Phone navigation switch B «barra» / D «solo gemma» in Impostazioni › Aspetto (per device). Pastel gem, never hidden (also over the panoramic viewer). Agenda dock unchanged. npm test 2126/2126, build PASS, visual tests PASS. Pending PO: try both modes and choose; «Mergia» for #387 and #389 (#389 contains #387).
+
+## 2026-12-08 — Claude Code — PASTELLO-TUTTO (branch claude/pastello-tutte-pagine-1796770378, includes #389 and #387)
+- Whole Studio app coordinated to Pastello (palette, tokens, hard-coded blues, pastel gem). Both phone navigation modes kept (PO). Tests 2130/2130, build PASS, new visual pastello-giro PASS. Next candidates: dark theme of the classic patient record; Agenda colours if the PO wants them.
+## 2026-12-08 — Claude Code — SCHEDA-TELEFONO (branch claude/scheda-telefono-pastello-*)
+- Patient record on phone restyled in Pastello keeping every function (PO: «deve avere tutte le cose che ci sono adesso»). Tests listed in current-task. Next: PO tries it; then inner sections and other pages, one PR each; «Mergia» gate.
+
 ## Handoff — HOME-STILE-A (2026-12-08, Claude Code)
 - Branch `claude/home-stile-a-1796762036`. Home on computer in style A: same card for every widget, sentence-case titles, day timeline for Agenda oggi, «Il mese in sintesi» instead of the nine number cards (still addable), new Post-it widget on note_personali (checklists, pin, colour, due date, to Attività). Migration 20261208120000 adds note_personali.scadenza.
 - FILES: src/components/{PostitWidget.jsx,PostitWidget.css,MeseWidget.jsx,MeseWidget.css,Dashboard.jsx,DesktopGrafica.css}, src/lib/{postit.js,agendaGiornata.js,homeWidgetRegistry.js,homeDashboardModel.js}, shared/note/note.js, supabase/migrations/20261208120000_note_personali_scadenza.sql, tests (postit, noteShared, notePersonaliDatabase, homeWidgetRegistry, homeFinancialWidgets, mobileHomeRound2, visual/desktop-shell), .claude/skills/frontend-design, docs/design/home-desktop-proposte.

@@ -172,7 +172,7 @@ test('no generic "Consigli AI" wording remains anywhere in Dashboard.jsx or its 
 test('the rendered Consigli Poliedron widget uses the dedicated premium surface + the real Poliedron gem asset', () => {
   assert.match(dashboardSrc, /className="home-poliedron-widget"/);
   assert.match(dashboardSrc, /poliedroGem/);
-  assert.match(dashboardSrc, /import poliedroGem from '\.\.\/assets\/icon-poliedra-gem\.png'/);
+  assert.match(dashboardSrc, /import poliedroGem from '\.\.\/assets\/poliedra-gemma-pastello\.svg'/);
   assert.match(premiumCss, /\.home-poliedron-widget\s*\{/);
   assert.match(premiumCss, /var\(--pol-indigo-500\)/);
 });

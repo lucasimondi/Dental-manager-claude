@@ -6,7 +6,7 @@ import { DockIc } from './ui';
 // comunque non ammesso qui). Stesso identico asset già usato dalla
 // LoginScreen per il brand mark: nessun nuovo logo creato, nessuna modifica
 // al logo aziendale.
-import poliedroGem from '../assets/icon-poliedra-gem.png';
+import poliedroGem from '../assets/poliedra-gemma-pastello.svg';
 
 // Voci nav gated per piano/feature — id NAV -> chiave in `features`.
 // Se lo studio non ha la feature, la voce sparisce dal menu invece di
