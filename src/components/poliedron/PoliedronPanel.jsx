@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { C } from '../../lib/utils';
 import { Ic } from '../ui';
 import PoliedronSearchResults, { countFlatItems, flatItemAt } from './PoliedronSearchResults';
+import PoliedronSezioni from './PoliedronSezioni.jsx';
 import PoliedronActionPreview from './PoliedronActionPreview';
 import PoliedronActionPreviewLevel2 from './PoliedronActionPreviewLevel2';
 import PoliedronConversation from './PoliedronConversation';
@@ -55,6 +56,7 @@ export default function PoliedronPanel({
   highlightedIndex, onHighlightChange, onSelectResult, onConfirmAction, onModifyAction, onSubmit,
   onConfirmActionPlan, actionRunning, actionRunResult,
   onClose, inputRef, submitDisabled = false, interactionDisabled = false,
+  sezioni = null, onApriSezione,
 }) {
   const containerRef = useRef(null);
   const [viewportRect, setViewportRect] = useState(() => computeMobilePanelViewportRect(typeof window !== 'undefined' ? window.visualViewport : null));
@@ -153,6 +155,9 @@ export default function PoliedronPanel({
         </div>
 
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: isMobile ? '12px 14px' : '14px 16px' }}>
+          {sezioni && !query.trim() && !loading && (
+            <PoliedronSezioni sezioni={sezioni} onApri={onApriSezione} />
+          )}
           {loading ? (
             <div className="poliedron-loading-card"><span className="poliedron-loading-card__pulse" />Poliedron sta verificando…</div>
           ) : state?.modelConfirmation ? (

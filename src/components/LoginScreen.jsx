@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import RegisterScreen from './RegisterScreen.jsx';
 import { supabase } from '../lib/supabase.js';
-import gemma from '../assets/icon-poliedra-gem.png';
+import gemma from '../assets/poliedra-gemma-pastello.svg';
 
 export default function LoginScreen({ onLogin, brand = 'Poliedra' }) {
   const [email, setEmail] = useState('');

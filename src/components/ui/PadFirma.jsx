@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 
-const C_DEFAULT = { pri: '#185FA5', brd: '#DCE1E6', txt: '#1A2433', txl: '#8A93A0' };
+const C_DEFAULT = { pri: '#4A30CC', brd: '#DCE1E6', txt: '#1E1A33', txl: '#8A93A0' };
 
 /**
  * Pannello di firma touch: il paziente firma col dito (o mouse/trackpad),

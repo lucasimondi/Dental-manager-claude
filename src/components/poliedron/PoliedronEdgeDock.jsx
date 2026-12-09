@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { C } from '../../lib/utils';
 import { usePoliedronEdgePosition } from './usePoliedronEdgePosition';
-import poliedroGem from '../../assets/icon-poliedra-gem.png';
+import poliedroGem from '../../assets/poliedra-gemma-pastello.svg';
 
 /* POL-AI-002A §7-13, §16-17 — desktop Poliedron Edge Dock. Replaces the
    large mobile Orb on desktop viewports (§7: "NO GIANT FLOATING ORB"):

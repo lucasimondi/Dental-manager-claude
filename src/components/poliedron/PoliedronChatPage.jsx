@@ -14,7 +14,7 @@ import { patientChatKey, patientIdFromKey, patientName, searchPatients, searchMe
 import PoliedronInstall from './PoliedronInstall.jsx';
 import useChatDictation from './useChatDictation.js';
 import { submitChatDraft } from '../../lib/poliedron/phoneApp.js';
-import poliedroGem from '../../assets/icon-poliedra-gem.png';
+import poliedroGem from '../../assets/poliedra-gemma-pastello.svg';
 import PoliedronMemoryPanel from './PoliedronMemoryPanel';
 import PoliedronSaveAttachment from './PoliedronSaveAttachment';
 import { ATTACHMENT_ACCEPT, ATTACHMENT_ONLY_TEXT, formatAttachmentSize } from '../../lib/poliedron/chatAttachment.js';

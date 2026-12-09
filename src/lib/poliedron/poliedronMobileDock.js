@@ -7,6 +7,9 @@ export const MOBILE_DOCK_MAX_WIDTH = 390;
 export const MOBILE_DOCK_MIN_WIDTH = 292;
 export const MOBILE_ORB_CENTER_ELEVATION = 26 - (1.5 * 96 / 25.4);
 export const MOBILE_DOCK_PROTECTED_GAP = 10;
+export const MOBILE_GEMMA_MARGINE = 14;
+export const MOBILE_BARRA_ALTEZZA = 64;
+export const MOBILE_BARRA_ELEVAZIONE = 18;
 
 const rectAround = (centerX, centerY, width, height) => ({
   left: centerX - width / 2,
@@ -20,7 +23,34 @@ export function getPoliedronMobileDockLayout({
   viewportHeight,
   orbSize,
   safeAreaInsets = { top: 0, right: 0, bottom: 0, left: 0 },
+  modo = null,
 }) {
+  /* NAV-TELEFONO: 'gemma' = nessuna barra, la gemma riposa in basso a destra e non c'è una zona protetta;
+     'barra' = barra a tutta larghezza attaccata al fondo, gemma al centro. Senza modo: dock flottante storico. */
+  if (modo === 'gemma') {
+    const x = viewportWidth - (safeAreaInsets.right || 0) - MOBILE_GEMMA_MARGINE - orbSize;
+    const y = viewportHeight - (safeAreaInsets.bottom || 0) - MOBILE_GEMMA_MARGINE - orbSize;
+    const cx = x + orbSize / 2; const cy = y + orbSize / 2;
+    return {
+      dockRect: { left: viewportWidth, right: viewportWidth, top: viewportHeight, bottom: viewportHeight, width: 0, height: 0 },
+      dockedPosition: { x, y },
+      protectedBottomZone: { top: viewportHeight, gap: 0 },
+      redockZone: rectAround(cx, cy, Math.max(orbSize * 1.25, 96), Math.max(orbSize * 1.15, 96)),
+      attractionZone: rectAround(cx, cy, Math.max(orbSize * 1.6, 120), Math.max(orbSize * 1.5, 120)),
+    };
+  }
+  if (modo === 'barra') {
+    const dockTop = viewportHeight - (safeAreaInsets.bottom || 0) - MOBILE_BARRA_ALTEZZA;
+    const centerX = viewportWidth / 2;
+    const orbCenterY = dockTop + MOBILE_BARRA_ALTEZZA / 2 - MOBILE_BARRA_ELEVAZIONE;
+    return {
+      dockRect: { left: 0, right: viewportWidth, top: dockTop, bottom: dockTop + MOBILE_BARRA_ALTEZZA, width: viewportWidth, height: MOBILE_BARRA_ALTEZZA },
+      dockedPosition: { x: centerX - orbSize / 2, y: orbCenterY - orbSize / 2 },
+      protectedBottomZone: { top: dockTop, gap: MOBILE_DOCK_PROTECTED_GAP },
+      redockZone: rectAround(centerX, orbCenterY, Math.max(orbSize * 1.25, 112), Math.max(orbSize * 1.15, 104)),
+      attractionZone: rectAround(centerX, orbCenterY, Math.max(orbSize * 1.8, 158), Math.max(orbSize * 1.65, 146)),
+    };
+  }
   const availableWidth = Math.max(0, viewportWidth - (safeAreaInsets.left || 0) - (safeAreaInsets.right || 0) - 24);
   const minimum = Math.min(MOBILE_DOCK_MIN_WIDTH, availableWidth);
   const dockWidth = clampToBounds(viewportWidth * MOBILE_DOCK_WIDTH_RATIO, minimum, Math.min(MOBILE_DOCK_MAX_WIDTH, availableWidth));

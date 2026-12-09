@@ -8,13 +8,15 @@ import {
   shouldRedock,
 } from '../../lib/poliedron/poliedronMobileDock.js';
 
-const STORAGE_KEY = 'poliedron_mobile_position_v3';
+const STORAGE_KEY_BASE = 'poliedron_mobile_position_v3';
+// NAV-TELEFONO: posizione spostata a mano ricordata separatamente per «barra» e «gemma».
+const storageKey = (modo) => (modo === 'gemma' ? `${STORAGE_KEY_BASE}_gemma` : STORAGE_KEY_BASE);
 const MOVE_THRESHOLD = 4;
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
-const loadStoredFraction = () => {
+const loadStoredFraction = (modo) => {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const parsed = JSON.parse(localStorage.getItem(storageKey(modo)));
     if (parsed?.mode === 'detached' && typeof parsed.xFrac === 'number' && typeof parsed.yFrac === 'number') {
       return { xFrac: clamp01(parsed.xFrac), yFrac: clamp01(parsed.yFrac) };
     }
@@ -22,16 +24,17 @@ const loadStoredFraction = () => {
   return null;
 };
 
-const persistDetached = (fraction) => {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ mode: 'detached', ...fraction })); } catch { /* position persistence is optional */ }
+const persistDetached = (fraction, modo) => {
+  try { localStorage.setItem(storageKey(modo), JSON.stringify({ mode: 'detached', ...fraction })); } catch { /* position persistence is optional */ }
 };
 
-const persistDocked = () => {
-  try { localStorage.removeItem(STORAGE_KEY); } catch { /* position persistence is optional */ }
+const persistDocked = (modo) => {
+  try { localStorage.removeItem(storageKey(modo)); } catch { /* position persistence is optional */ }
 };
 
-export function usePoliedronPosition({ size = 96, additionalSafetyMargin = DEFAULT_SAFETY_MARGIN, onActivate, positionLocked = false } = {}) {
-  const [fraction, setFraction] = useState(() => loadStoredFraction());
+export function usePoliedronPosition({ size = 96, additionalSafetyMargin = DEFAULT_SAFETY_MARGIN, onActivate, positionLocked = false, modo = null } = {}) {
+  const [fraction, setFraction] = useState(() => loadStoredFraction(modo));
+  useEffect(() => { setFraction(loadStoredFraction(modo)); }, [modo]);
   const [isDragging, setIsDragging] = useState(false);
   const [livePosition, setLivePosition] = useState(null);
   const [isNearDock, setIsNearDock] = useState(false);
@@ -56,8 +59,9 @@ export function usePoliedronPosition({ size = 96, additionalSafetyMargin = DEFAU
       viewportHeight: height,
       orbSize: size,
       safeAreaInsets: safeAreaInsetsRef.current,
+      modo,
     });
-  }, [size]);
+  }, [size, modo]);
 
   const computeBounds = useCallback((protectionProgress = 1) => {
     const layout = computeLayout();
@@ -142,14 +146,14 @@ export function usePoliedronPosition({ size = 96, additionalSafetyMargin = DEFAU
     const layout = computeLayout();
 
     if (!cancelled && shouldRedock({ pointerX: pointer.x, pointerY: pointer.y, layout })) {
-      persistDocked();
+      persistDocked(modo);
       setFraction(null);
       setLivePosition(null);
     } else {
       setLivePosition((current) => {
         if (current) {
           const next = fractionFromPosition({ x: current.x, y: current.y, bounds: computeBounds() });
-          persistDetached(next);
+          persistDetached(next, modo);
           setFraction(next);
         }
         return null;
@@ -158,7 +162,7 @@ export function usePoliedronPosition({ size = 96, additionalSafetyMargin = DEFAU
 
     setIsDragging(false);
     setIsNearDock(false);
-  }, [computeBounds, computeLayout, removePointerListeners]);
+  }, [computeBounds, computeLayout, removePointerListeners, modo]);
 
   const onPointerUp = useCallback((event) => finishDrag(event, false), [finishDrag]);
   const onPointerCancel = useCallback((event) => finishDrag(event, true), [finishDrag]);
@@ -204,9 +208,9 @@ export function usePoliedronPosition({ size = 96, additionalSafetyMargin = DEFAU
   }, [removePointerListeners]);
 
   const resetPosition = useCallback(() => {
-    persistDocked();
+    persistDocked(modo);
     setFraction(null);
-  }, []);
+  }, [modo]);
 
   const onClick = useCallback(() => {
     if (suppressClickRef.current) {

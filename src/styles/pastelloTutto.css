@@ -1,0 +1,102 @@
+/* PASTELLO-TUTTO (PO 2026-12-08: «Devi però coordinare tutte le pagine e sezioni che ci sono in poliedra»).
+   I token di designTokens.css prendono i valori Pastello della Home e della scheda: lilla/viola come colore
+   principale, rosa come accento, inchiostro prugna, sfondo lavanda chiaro. Stessi nomi, stessi ruoli: ogni
+   pagina che usa i token si coordina senza essere riscritta. «:root:root» perché alcuni fogli vengono
+   reinseriti più tardi (vedi DesktopGrafica.css) e devono comunque perdere senza !important. */
+:root:root {
+  --pol-bg: #f6f2fd;
+  --pol-bg-alt: #fbf8ff;
+  --pol-surface: #ffffff;
+  --pol-surface-glass: rgba(255,255,255,.92);
+  --pol-ink: #1e1b2e;
+  --pol-ink-muted: #5b5670;
+  --pol-ink-faint: #857f9c;
+  --pol-line: rgba(90,67,192,.12);
+  --pol-line-strong: rgba(90,67,192,.22);
+
+  --pol-blue-50: #ece6ff;
+  --pol-blue-500: #6d55d8;
+  --pol-blue-600: #5a43c0;
+  --pol-blue-700: #4b36b0;
+  --pol-indigo-500: #8b7cf0;
+  --pol-indigo-600: #6d55d8;
+  --pol-azure-500: #d77fb4;
+  --pol-azure-600: #b0457f;
+
+  --pol-brand-pri: #6d55d8;
+  --pol-brand-pri-d: #5a43c0;
+  --pol-brand-acc: #b0457f;
+
+  --pol-shadow-sm: 0 3px 10px rgba(90,67,192,.07);
+  --pol-shadow: 0 14px 34px rgba(90,67,192,.10), 0 3px 10px rgba(30,27,46,.05);
+  --pol-shadow-lg: 0 24px 60px rgba(90,67,192,.14), 0 8px 20px rgba(30,27,46,.08);
+  --pol-shadow-hover: 0 30px 68px rgba(90,67,192,.18), 0 12px 26px rgba(30,27,46,.10);
+
+  --gradient-brand: linear-gradient(135deg, #8b7cf0, #d77fb4);
+  --gradient-card: linear-gradient(150deg, #fff 0%, #faf7ff 65%, #f6f2fd 100%);
+  --surface-overlay: rgba(30,27,46,.45);
+}
+:root:root[data-theme="dark"] {
+  --pol-bg: #16122a;
+  --pol-bg-alt: #120e24;
+  --pol-surface: #221c3a;
+  --pol-surface-glass: rgba(34,28,58,.92);
+  --pol-ink: #f1eefa;
+  --pol-ink-muted: #b9b2d0;
+  --pol-ink-faint: #8a83a6;
+  --pol-line: rgba(255,255,255,.08);
+  --pol-line-strong: rgba(255,255,255,.14);
+  --pol-brand-pri: #8471ec;
+  --pol-brand-pri-d: #120e24;
+  --pol-brand-acc: #e59ac6;
+  --gradient-card: linear-gradient(150deg, #221c3a 0%, #1e1934 100%);
+  --surface-overlay: rgba(8,6,20,.72);
+}
+
+/* Telefono: i riquadri economici della Home e lo sfondo della Home come su computer (DESKTOP-GRAFICA §Home),
+   invece dei vecchi riquadri blu. Stesse regole, solo per .app-shell--mobile. */
+  body .app-shell--mobile:has(.home-widget-grid) #app-scroll { background: linear-gradient(180deg, #f3ecff 0%, #fbf6f4 360px, #f7f5fb 100%) !important; }
+  :root[data-theme="dark"] body .app-shell--mobile:has(.home-widget-grid) #app-scroll { background: linear-gradient(180deg, #251c40 0%, #13111f 360px) !important; }
+  .app-shell--mobile .canonical-financial-widget {
+    --kpi: #8479ec;
+    color: var(--pol-ink, #14213a);
+    border: 1px solid var(--pol-line, #e6e0f2);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--kpi) 16%, #fff) 0%, #fff 62%);
+    box-shadow: 0 1px 2px rgba(58, 49, 86, .06), 0 10px 24px -14px rgba(58, 49, 86, .28);
+  }
+  .app-shell--mobile .canonical-financial-widget:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgba(58, 49, 86, .06), 0 16px 30px -14px rgba(58, 49, 86, .34); }
+  .app-shell--mobile .canonical-financial-widget::before { display: none; }
+  .app-shell--mobile .canonical-financial-widget::after { border-color: color-mix(in srgb, var(--kpi) 22%, transparent); box-shadow: 0 0 0 22px color-mix(in srgb, var(--kpi) 6%, transparent), 0 0 0 44px color-mix(in srgb, var(--kpi) 3%, transparent); }
+  .app-shell--mobile .canonical-financial-widget[data-canonical-widget*="incass"],
+  .app-shell--mobile .canonical-financial-widget[data-canonical-widget*="cash"] { --kpi: #4fb58c; }
+  .app-shell--mobile .canonical-financial-widget[data-canonical-widget*="prodot"],
+  .app-shell--mobile .canonical-financial-widget[data-canonical-widget*="prevent"] { --kpi: #6f8cf0; }
+  .app-shell--mobile .canonical-financial-widget[data-canonical-widget*="marg"],
+  .app-shell--mobile .canonical-financial-widget[data-canonical-widget*="ebitda"] { --kpi: #a777e6; }
+  .app-shell--mobile .canonical-financial-widget[data-canonical-widget*="cost"],
+  .app-shell--mobile .canonical-financial-widget[data-canonical-widget*="break"] { --kpi: #ec9a6a; }
+  .app-shell--mobile .canonical-financial-widget[data-canonical-widget*="ore"] { --kpi: #4fb7b0; }
+  .app-shell--mobile .canonical-financial-widget[data-canonical-widget*="credit"] { --kpi: #e2789f; }
+  .app-shell--mobile .canonical-financial-widget__label { color: var(--pol-ink-muted, #5d5776); font-size: 12px; font-weight: 750; letter-spacing: .06em; text-shadow: none; }
+  .app-shell--mobile .canonical-financial-widget__period { color: var(--pol-ink-muted, #5d5776); font-size: 12px; font-weight: 600; }
+  .app-shell--mobile .canonical-financial-widget__glyph {
+    color: #fff; border: 0; backdrop-filter: none;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--kpi) 62%, #fff), var(--kpi));
+    box-shadow: 0 6px 12px -6px var(--kpi);
+  }
+  .app-shell--mobile .canonical-financial-widget__value { color: var(--pol-ink, #14213a); text-shadow: none; font-weight: 850; }
+  .app-shell--mobile .canonical-financial-widget__state { color: var(--pol-ink, #14213a); font-weight: 750; }
+  .app-shell--mobile .canonical-financial-widget__reason { color: var(--pol-ink-muted, #5d5776); font-size: 12px; }
+  .app-shell--mobile .canonical-financial-widget__meta { color: var(--pol-ink-muted, #5d5776); font-size: 12px; font-weight: 600; }
+  .app-shell--mobile .canonical-financial-widget__accent { opacity: .55; background: linear-gradient(90deg, var(--kpi), transparent); }
+  :root[data-theme="dark"] .app-shell--mobile .canonical-financial-widget {
+    color: #e6e0f7; border-color: rgba(201, 188, 255, .14);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--kpi) 22%, #1b1830) 0%, #1b1830 65%); box-shadow: none;
+  }
+  :root[data-theme="dark"] .app-shell--mobile .canonical-financial-widget__value,
+  :root[data-theme="dark"] .app-shell--mobile .canonical-financial-widget__state { color: #f3f0fc; }
+  :root[data-theme="dark"] .app-shell--mobile .canonical-financial-widget__label,
+  :root[data-theme="dark"] .app-shell--mobile .canonical-financial-widget__period,
+  :root[data-theme="dark"] .app-shell--mobile .canonical-financial-widget__reason,
+  :root[data-theme="dark"] .app-shell--mobile .canonical-financial-widget__meta { color: #b9b0d6; }
+@media (prefers-reduced-motion: reduce) { .app-shell--mobile .canonical-financial-widget:hover { transform: none; } }
