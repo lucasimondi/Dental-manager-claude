@@ -1,0 +1,61 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Proposte Home</title>
+<style>
+:root{--ink:#2B2440;--ink2:#6A6284;--line:#ECE6F6;--page:#F7F4FC;--card:#fff;--lav:#6D55D8;--lav2:#EEE8FD;--lavt:#5A43C0;--pes:#C4562F;--pes2:#FDEBE3;--sal:#2F8F6B;--sal2:#E3F3EC;--r:16px;--sh:0 1px 2px rgba(43,36,64,.05),0 8px 24px -16px rgba(43,36,64,.25)}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:var(--page);-webkit-font-smoothing:antialiased}
+.shell{display:flex;min-height:100vh}
+aside{width:232px;flex-shrink:0;padding:22px 16px;background:linear-gradient(180deg,#f3ecff,#f8f1fb 55%,#fdf3ee);border-right:1px solid #e4d9f5;display:flex;flex-direction:column;gap:2px}
+.logo{display:flex;align-items:center;gap:8px;font:700 19px "Inter Display",Inter;margin:0 6px 18px;color:#0b4a55}.gem{width:26px;height:26px;border-radius:7px;background:linear-gradient(145deg,#7fe9f3,#0f8e9c)}
+aside a{display:flex;align-items:center;gap:11px;height:40px;padding:0 12px;border-radius:11px;color:#3a3156;font-weight:650;font-size:13.5px;text-decoration:none}
+aside a.on{background:linear-gradient(135deg,#6d55d8,#a8508f);color:#fff}aside small{margin:12px 12px 4px;font-size:11px;font-weight:750;letter-spacing:.08em;color:#6f6390}
+aside i{width:16px;height:16px;border:1.8px solid currentColor;border-radius:5px;display:inline-block;opacity:.8}
+main{flex:1;min-width:0;padding:32px 40px 48px;background:linear-gradient(180deg,#f3ecff 0,#f9f5fc 320px,var(--page) 100%)}
+h1{font:700 34px/1.1 "Inter Display",Inter;letter-spacing:-.02em;margin:0}
+.sub{color:var(--ink2);margin-top:6px;font-size:15px}.sub b{color:var(--ink);font-weight:650}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:24px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 14px Inter;white-space:nowrap}
+.btn.p{background:var(--lav);border-color:var(--lav);color:#fff}.btns{display:flex;gap:8px;flex-wrap:wrap}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.ph h2{margin:0;font:650 17px "Inter Display",Inter}.ph a{color:var(--lavt);font-weight:650;font-size:14px;text-decoration:none}
+.pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:650;white-space:nowrap}
+.ok{background:var(--sal2);color:var(--sal)}.att{background:var(--pes2);color:var(--pes)}.nx{background:var(--lav2);color:var(--lavt)}
+.row{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.t{width:52px;font:650 15px Inter;font-variant-numeric:tabular-nums;color:var(--ink2)}.who{flex:1;min-width:0}.who b{display:block;font-weight:650}.who span{color:var(--ink2);font-size:13.5px}
+.ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:750;font-size:14px;flex-shrink:0}
+.num{font:700 30px/1 "Inter Display",Inter;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lab{color:var(--ink2);font-size:13.5px}
+.kv{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}.kv:first-of-type{border-top:0}.kv b{font-variant-numeric:tabular-nums;font-weight:650}
+.bar{height:8px;border-radius:99px;background:var(--lav2);overflow:hidden;margin:10px 0 4px}.bar>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8b7cf0,#d77fb4)}
+.grid{display:grid;gap:20px}
+/* A: timeline */
+.tl{position:relative;height:96px;margin-top:6px;border-radius:12px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/12 - 1px),var(--line) calc(100%/12 - 1px) calc(100%/12))}
+.blk{position:absolute;top:18px;height:60px;border-radius:10px;padding:6px 9px;font-size:12.5px;line-height:1.25;overflow:hidden;border:1px solid}
+.blk b{display:block;font-weight:650}.blk.ok{border-color:#bfe3d3}.blk.att{border-color:#f6cdbd}.blk.past{opacity:.55}.blk.nx{border-color:#cfc3f8;box-shadow:0 0 0 2px var(--lav)}
+.now{position:absolute;top:8px;bottom:8px;width:2px;background:var(--lav)}.now:before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--lav)}
+.hrs{display:grid;grid-template-columns:repeat(12,1fr);color:var(--ink2);font-size:12.5px;margin-top:6px}
+/* C */
+.strip{display:flex;gap:0;padding:6px 0}.strip>div{flex:1;padding:4px 24px;border-left:1px solid var(--line)}.strip>div:first-child{border-left:0;padding-left:4px}
+.big{font:700 44px/1 "Inter Display",Inter;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14.5px}td{padding:9px 0;border-top:1px solid var(--line)}td:last-child{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}tr:first-child td{border-top:0}
+.tag{font-size:13px;color:var(--ink2)}
+.cap{font:700 15px Inter;color:var(--lavt);margin:0 0 10px}
+</style></head><body><div class="shell">
+<aside><div class="logo"><span class="gem"></span>Poliedra</div>
+<a class="on"><i></i>Home</a><a><i></i>Agenda</a><a><i></i>Pazienti</a><small>PAZIENTI E CASSA</small><a><i></i>Piani</a><a><i></i>Preventivi</a><a><i></i>Incassi</a><a><i></i>Richiami</a><a><i></i>Attività</a><small>GESTIONE</small><a><i></i>Listino</a><a><i></i>Spese</a><a><i></i>Controllo</a></aside>
+<main id="m"></main></div>
+<script>
+const P=new URLSearchParams(location.search).get('p')||'A';
+const app=[['09:00',60,'Giulia Bianchi','Visita','ok','past'],['10:00',45,'Marco Rossi','Igiene','ok','past'],['11:00',60,'Sara Verdi','Otturazione','att','past'],['14:30',30,'Paolo Neri','Controllo','nx',''],['16:00',60,'Anna Gallo','Estrazione','ok','']];
+const stato={ok:'Confermato',att:'Da confermare',nx:'Prossimo'};
+const dafare=[['att','!','Sara Verdi','Appuntamento di oggi da confermare','Conferma'],['att','R','Giulia Bianchi','Richiamo scaduto da 3 giorni','Chiama'],['nx','A','Marco Rossi','Anamnesi da compilare','Invia'],['nx','A','Paolo Neri','Anamnesi da compilare prima delle 14:30','Invia'],['nx','R','Marco Rossi','Richiamo in scadenza oggi','Chiama']];
+const eur=n=>'€ '+n.toLocaleString('it-IT',{useGrouping:'always'});
+const kpi=[['Prodotto',18450],['Incassato',14200],['Margine di contribuzione',16150],['EBITDA gestionale',7750],['Costi fissi',6100],['Costi variabili',2300],['Break-even',9800],['Costo orario struttura','€ 48,50'],['Ore disponibili','126 h']];
+const v=x=>typeof x[1]==='number'?eur(x[1]):x[1];
+const head=(extra='')=>`<div class="top"><div><h1>Buon pomeriggio, Luca</h1><div class="sub">Martedì 8 dicembre · <b>5 pazienti oggi</b>, il prossimo alle <b>14:30</b></div></div><div class="btns">${extra}<span class="btn">Personalizza</span></div></div>`;
+const agenda=(t='Oggi in poltrona')=>`<section class="panel"><div class="ph"><h2>${t}</h2><a>Apri agenda</a></div>${app.map(a=>`<div class="row" style="${a[5]?'opacity:.6':''}"><span class="t" style="${a[4]==='nx'?'color:var(--lavt)':''}">${a[0]}</span><span class="who"><b>${a[2]}</b><span>${a[3]} · ${a[1]} min</span></span><span class="pill ${a[4]}">${stato[a[4]]}</span></div>`).join('')}</section>`;
+const todo=(t='Da fare')=>`<section class="panel"><div class="ph"><h2>${t} <span class="pill att" style="margin-left:6px">${dafare.length}</span></h2><a>Vedi tutto</a></div>${dafare.map(d=>`<div class="row"><span class="ic ${d[0]}">${d[1]}</span><span class="who"><b>${d[2]}</b><span>${d[3]}</span></span><span class="btn" style="height:34px">${d[4]}</span></div>`).join('')}</section>`;
+const mese=()=>`<section class="panel"><div class="ph"><h2>Dicembre in numeri</h2><a>Controllo</a></div><div class="lab">Incassato su prodotto</div><div style="display:flex;align-items:baseline;gap:10px;margin-top:4px"><span class="num">${eur(14200)}</span><span class="lab">di ${eur(18450)}</span></div><div class="bar"><span style="width:77%"></span></div><div class="lab" style="margin-bottom:10px">77% incassato · break-even superato il 21 novembre</div>${kpi.slice(2).map(k=>`<div class="kv"><span>${k[0]}</span><b>${v(k)}</b></div>`).join('')}</section>`;
+const pct=t=>{const[h,m]=t.split(':').map(Number);return (h+m/60-8)/12*100};
+if(P==='A'){m.innerHTML=head('<span class="btn p">+ Appuntamento</span>')+`<section class="panel" style="margin-bottom:20px"><div class="ph"><h2>La giornata in poltrona</h2><a>Apri agenda</a></div><div class="tl">${app.map(a=>`<div class="blk ${a[4]} ${a[5]}" style="left:${pct(a[0])}%;width:calc(${a[1]/60/12*100}% - 4px);background:${a[4]==='ok'?'var(--sal2)':a[4]==='att'?'var(--pes2)':'var(--lav2)'}"><b>${a[0]} ${a[2].split(' ')[1]}</b>${a[3]}</div>`).join('')}<div class="now" style="left:${pct('13:20')}%"></div></div><div class="hrs">${[8,9,10,11,12,13,14,15,16,17,18,19].map(h=>`<span>${h}</span>`).join('')}</div></section><div class="grid" style="grid-template-columns:7fr 5fr">${todo()}${mese()}</div>`}
+if(P==='B'){m.innerHTML=head('<span class="btn p">+ Appuntamento</span><span class="btn">+ Paziente</span><span class="btn">+ Incasso</span>')+`<div class="grid" style="grid-template-columns:1fr 1.15fr 1fr;align-items:start">${agenda('Oggi')}${todo()}${mese()}</div>`}
+if(P==='C'){m.innerHTML=head()+`<section class="panel" style="margin-bottom:20px;padding:20px 24px"><div class="strip"><div><div class="lab">Pazienti oggi</div><div class="big">5</div><div class="tag">prossimo 14:30 Paolo Neri</div></div><div><div class="lab">Incassato a dicembre</div><div class="big">${eur(14200)}</div><div class="tag">77% del prodotto</div></div><div><div class="lab">Margine di contribuzione</div><div class="big">${eur(16150)}</div><div class="tag">EBITDA ${eur(7750)}</div></div><div><div class="lab">Da fare</div><div class="big" style="color:var(--pes)">5</div><div class="tag">2 urgenti</div></div></div></section><div class="grid" style="grid-template-columns:7fr 5fr;align-items:start">${agenda()}<div class="grid">${todo('Da fare')}<section class="panel"><div class="ph"><h2>Tutti i numeri del mese</h2><a>Controllo</a></div><table>${kpi.map(k=>`<tr><td>${k[0]}</td><td>${v(k)}</td></tr>`).join('')}</table></section></div></div>`}
+</script></body></html>

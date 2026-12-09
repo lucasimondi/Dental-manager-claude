@@ -10,6 +10,9 @@ import WidgetWorkspace from './WidgetWorkspace.jsx';
 import { HOME_WIDGET_REGISTRY, createDefaultHomeLayout, moveHomeWidget, moveHomeWidgetByOffset, setHomeWidgetConfig, setHomeWidgetSize, setHomeWidgetVisibility } from '../lib/homeWidgetRegistry.js';
 import { deleteUserHomeLayout, loadResolvedHomeLayout, saveStudioHomeLayout, saveUserHomeLayout } from '../lib/homeLayoutPersistence.js';
 import CanonicalFinancialWidget from './CanonicalFinancialWidget.jsx';
+import MeseWidget from './MeseWidget.jsx';
+import { giornataInLinea } from '../lib/agendaGiornata.js';
+import PostitWidget from './PostitWidget.jsx';
 import { applyWidgetPermissions, buildHomePermissions, createRolePresetLayout, filterWidgetCatalog, resolveHomePeriod } from '../lib/homeDashboardModel.js';
 import { getHomeFinancialWidget, loadHomeFinancialSnapshot } from '../lib/homeFinancialWidgets.js';
 import QuickBookingModal from './QuickBookingModal.jsx';
@@ -315,7 +318,8 @@ export default function Dashboard({ patients, setPatients, appointments, setAppo
   const homePeriod = resolveHomePeriod(homePeriodId);
   const visibleWidgets = applyWidgetPermissions(widgets, HOME_WIDGET_REGISTRY, homePermissions);
   const visibleDraftWidgets = applyWidgetPermissions(draftWidgets, HOME_WIDGET_REGISTRY, homePermissions);
-  const hasVisibleFinancialWidget = visibleWidgets.some((item) => item.visible !== false && getHomeFinancialWidget(item.id));
+  // HOME-STILE-A: anche «Il mese in sintesi» legge lo stesso snapshot canonico.
+  const hasVisibleFinancialWidget = visibleWidgets.some((item) => item.visible !== false && (getHomeFinancialWidget(item.id) || item.id === 'mese'));
 
   useEffect(() => {
     let cancelled = false;
@@ -1420,6 +1424,8 @@ export default function Dashboard({ patients, setPatients, appointments, setAppo
       {visibleWidgets.filter(w => w.visible !== false).map(w => {
         const canonicalDefinition = getHomeFinancialWidget(w.id);
         if (canonicalDefinition) return <CanonicalFinancialWidget key={w.id} widgetId={w.id} snapshot={canonicalSnapshot} period={homePeriod} loading={canonicalLoading} error={canonicalError} />;
+        if (w.id === 'mese') return <MeseWidget key="mese" snapshot={canonicalSnapshot} period={homePeriod} loading={canonicalLoading} error={canonicalError} onApriNumeri={onNavigate ? () => onNavigate('controllo') : null} />;
+        if (w.id === 'postit') return <PostitWidget key="postit" db={supabase} studioId={studioId} patients={patients} onOpenPaz={onOpenPaz} onApriNote={onNavigate ? () => onNavigate('note') : null} onToast={setHomeToastMsg} size={w.size === 'medium' ? 'medium' : 'wide'} />;
         if (w.id === 'quick_actions') {
           const quickActionContext = {
             onNavigate, onNavigateNew, onGoAgenda, onGoRichiami,
@@ -1463,10 +1469,37 @@ export default function Dashboard({ patients, setPatients, appointments, setAppo
               <div style={{ fontSize: 11, fontWeight: 800, color: C.txm, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: 5 }}><Ic n="cal" s={11} c={C.txm} />Agenda oggi</div>
               <button className="home-list-link" onClick={() => onGoAgenda && onGoAgenda()} style={{ background: C.priL, color: C.pri }}>Apri agenda ›</button>
             </div>
+            {/* HOME-STILE-A: su computer la giornata è una linea del tempo (CSS mostra questa e
+                nasconde l'elenco; sul telefono resta l'elenco di sempre). */}
+            {todayApps.length > 0 && (() => {
+              const g = giornataInLinea(todayApps, now);
+              const pazNome = (a) => { const p = patients.find(x => x.id === a.pazienteId); return p ? `${p.nome} ${p.cognome}` : '—'; };
+              return (
+                <div className="home-giornata" aria-label="La giornata in poltrona">
+                  <div className="home-giornata__sintesi">
+                    {todayApps.length} {todayApps.length === 1 ? 'paziente' : 'pazienti'}
+                    {g.prossimo ? <> · prossimo <b>{g.prossimo.a.ora}</b> {pazNome(g.prossimo.a)}</> : ' · giornata conclusa'}
+                  </div>
+                  <div className="home-giornata__pista" style={{ '--ore': g.ore.length, height: g.corsie * 64 + 16 }}>
+                    {g.blocchi.map((b) => (
+                      <button key={b.a.id} type="button" onClick={() => onGoAgenda && onGoAgenda()}
+                        className={`home-giornata__blocco${b.passato ? ' is-passato' : ''}${b.prossimo ? ' is-prossimo' : ''}${b.a.stato === 'confermato' ? ' is-confermato' : ' is-da-confermare'}`}
+                        style={{ left: `${b.sinistra}%`, width: `calc(${b.larghezza}% - 4px)`, top: 8 + b.corsia * 64 }}
+                        title={`${b.a.ora} ${pazNome(b.a)} · ${b.a.tipo || ''} · ${b.a.stato || ''}`}>
+                        <b>{b.a.ora}</b>
+                        <span>{pazNome(b.a).split(' ').slice(-1)[0]}</span>
+                      </button>
+                    ))}
+                    {g.adesso != null && <span className="home-giornata__adesso" style={{ left: `${g.adesso}%` }} aria-hidden="true" />}
+                  </div>
+                  <div className="home-giornata__ore" style={{ '--ore': g.ore.length }} aria-hidden="true">{g.ore.map((h) => <span key={h}>{h}</span>)}</div>
+                </div>
+              );
+            })()}
             {todayApps.length === 0 ? (
-              <Crd style={{ textAlign: 'center', color: C.txl, padding: '16px 0', fontSize: 13 }}>Nessun appuntamento oggi</Crd>
+              <Crd className="home-widget-card" style={{ textAlign: 'center', color: C.txl, padding: '16px 0', fontSize: 13 }}>Nessun appuntamento oggi</Crd>
             ) : (
-              <Crd style={{ padding: 0, overflow: 'hidden' }}>
+              <Crd className="home-agenda-elenco home-widget-card" style={{ padding: 0, overflow: 'hidden' }}>
                 {todayApps.map((a, i) => {
                   const p = patients.find(x => x.id === a.pazienteId);
                   const co = getColore(a);
@@ -1505,7 +1538,7 @@ export default function Dashboard({ patients, setPatients, appointments, setAppo
                 </button>
               )}
             </div>
-            <Crd style={{ marginBottom: 8 }}>
+            <Crd className="home-widget-card" style={{ marginBottom: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, fontWeight: 700 }}>Attività {todoAttivi.length > 0 && <span style={{ background: C.dan, color: '#fff', borderRadius: 8, padding: '1px 6px', fontSize: 10 }}>{todoAttivi.length}</span>}</span>
                 <button className="home-list-link" onClick={openGenericTodoModal} style={{ background: C.pri, color: '#fff' }}>+ Aggiungi</button>
@@ -1546,7 +1579,7 @@ export default function Dashboard({ patients, setPatients, appointments, setAppo
               {todoFatti.length > 0 && <div style={{ marginTop: 6, fontSize: 10, color: C.txl, textAlign: 'center' }}>{todoFatti.length} completate</div>}
             </Crd>
             {promemoria.length > 0 && (
-              <Crd>
+              <Crd className="home-widget-card">
                 <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 5 }}><Ic n="pin" s={11} c={C.txt} />Promemoria {promemoria.filter(p => p.richiamo.data < t).length > 0 && <span style={{ background: C.dan, color: '#fff', borderRadius: 8, padding: '1px 6px', fontSize: 10 }}>{promemoria.filter(p => p.richiamo.data < t).length} scaduti</span>}</div>
                 {promemoria.slice(0, 4).map(({ paz, ann, richiamo }, i) => (
                   <div key={i} style={{ padding: '6px 0', borderBottom: `1px solid ${C.brd}`, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1738,7 +1771,7 @@ export default function Dashboard({ patients, setPatients, appointments, setAppo
                 </span>
                 {aperti.length > 0 && <button className="home-list-link" onClick={() => onGoRichiami && onGoRichiami()} style={{ background: 'none', color: C.pri, fontWeight: 700 }}>Vedi tutti ›</button>}
               </div>
-              <Crd style={{ padding: 0, overflow: 'hidden' }}>
+              <Crd className="home-widget-card" style={{ padding: 0, overflow: 'hidden' }}>
                 {aperti.length === 0 ? (
                   <EmptyState icon="bell" title="Nessun richiamo da gestire" />
                 ) : (

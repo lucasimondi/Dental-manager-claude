@@ -1,0 +1,11 @@
+/* HOME-STILE-A — card «Il mese in sintesi». */
+.mese-widget { background: var(--mw-card, #fff); border: 1px solid var(--mw-line, #ece6f6); border-radius: 18px; padding: 16px 18px 18px; color: var(--mw-ink, #2b2440); box-shadow: 0 1px 2px rgba(43,36,64,.05), 0 8px 24px -16px rgba(43,36,64,.25); margin-bottom: 16px; }
+:root[data-theme="dark"] .mese-widget { --mw-card: #221c33; --mw-line: #3a3150; --mw-ink: #efeaf9; --mw-ink2: #b9b0cf; --mw-link: #c4b5ff; --mw-track: #3a3150; }
+.mese-widget__testa { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.mese-widget__testa h2 { margin: 0; flex: 1; font: 650 16px/1.2 Inter, system-ui, sans-serif; }
+.mese-widget__link { border: 0; background: none; padding: 6px 2px; font: 650 13.5px Inter, system-ui, sans-serif; color: var(--mw-link, #5a43c0); cursor: pointer; }
+.mese-widget__link:focus-visible { outline: 2px solid #6d55d8; outline-offset: 2px; }
+.mese-widget__etichetta, .mese-widget__nota, .mese-widget__stato { font-size: 13.5px; color: var(--mw-ink2, #6a6284); margin: 0; }
+.mese-widget__valore { font: 700 32px/1.1 Inter, system-ui, sans-serif; letter-spacing: -.02em; margin: 4px 0 10px; font-variant-numeric: tabular-nums; }
+.mese-widget__barra { height: 8px; border-radius: 99px; background: var(--mw-track, #eee8fd); overflow: hidden; margin-bottom: 8px; }
+.mese-widget__barra > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #8b7cf0, #d77fb4); }

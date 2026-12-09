@@ -1,0 +1,56 @@
+/* HOME-STILE-A — widget Post-it. Fogli chiari con testo sempre scuro (anche nel tema scuro:
+   sono fogli di carta), azioni testuali, bersagli ≥ 32px, focus visibile. */
+.postit-widget { background: var(--pw-card, #fff); border: 1px solid var(--pw-line, #ece6f6); border-radius: 18px; padding: 16px 18px 18px; box-shadow: 0 1px 2px rgba(43,36,64,.05), 0 8px 24px -16px rgba(43,36,64,.25); margin-bottom: 16px; color: var(--pw-ink, #2b2440); }
+:root[data-theme="dark"] .postit-widget { --pw-card: #221c33; --pw-line: #3a3150; --pw-ink: #efeaf9; --pw-ink2: #b9b0cf; --pw-link: #c4b5ff; }
+.postit-widget__testa { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.postit-widget__testa h2 { margin: 0; font: 650 16px/1.2 Inter, system-ui, sans-serif; flex: 0 0 auto; }
+.postit-widget__badge { height: 24px; padding: 0 10px; border-radius: 999px; background: #fdebe3; color: #b4431c; font-size: 12.5px; font-weight: 650; display: inline-flex; align-items: center; }
+.postit-widget__nota { margin-left: auto; font-size: 12.5px; color: var(--pw-ink2, #6a6284); }
+.postit-widget__link { border: 0; background: none; padding: 6px 2px; font: 650 13.5px Inter, system-ui, sans-serif; color: var(--pw-link, #5a43c0); cursor: pointer; }
+.postit-widget__errore { margin: 0 0 10px; color: #b4431c; font-size: 13px; }
+
+.postit-griglia { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.postit-widget--medium .postit-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .postit-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .postit-griglia { grid-template-columns: minmax(0, 1fr); } }
+
+.postit { position: relative; min-width: 0; min-height: 168px; padding: 14px 14px 10px; border-radius: 4px 4px 16px 4px; color: #2b2440; font: 500 14.5px/1.45 Inter, system-ui, sans-serif; display: flex; flex-direction: column; box-shadow: 0 1px 1px rgba(0,0,0,.04), 0 10px 18px -12px rgba(60,40,90,.45); }
+.postit::after { content: ""; position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; border-radius: 0 0 16px 0; background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,.07) 50%); pointer-events: none; }
+.postit--scaduta, .postit--oggi { box-shadow: 0 0 0 2px #e0875f, 0 10px 18px -12px rgba(60,40,90,.45); }
+.postit__puntina { position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #6d55d8; box-shadow: 0 2px 3px rgba(0,0,0,.25); }
+.postit__corpo { display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
+.postit__riga { all: unset; display: block; cursor: text; white-space: pre-wrap; border-radius: 4px; }
+.postit__riga--titolo { font-weight: 700; }
+.postit__riga:focus-visible, .postit__azione:focus-visible, .postit__chip--link:focus-visible, .postit-colori button:focus-visible, .postit-widget__link:focus-visible { outline: 2px solid #6d55d8; outline-offset: 2px; }
+.postit__casella { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; padding: 1px 0; }
+.postit__casella input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: #6d55d8; flex-shrink: 0; cursor: pointer; }
+.postit__casella.fatta span { text-decoration: line-through; color: #6f6684; }
+.postit__testo-edit, .postit--nuovo textarea { flex: 1; width: 100%; min-height: 96px; border: 0; background: transparent; resize: none; outline: 0; color: #2b2440; font: 500 14.5px/1.45 Inter, system-ui, sans-serif; padding: 0; }
+.postit__testo-edit { background: rgba(255,255,255,.55); border-radius: 6px; padding: 4px 6px; }
+.postit--nuovo { border: 2px dashed rgba(43,36,64,.18); box-shadow: none; }
+.postit--nuovo textarea::placeholder { color: #6f6684; }
+.postit--vuoto { align-items: center; justify-content: center; color: #6f6684; box-shadow: none; background: #f6f2fc; }
+.postit__meta { margin-top: auto; padding-top: 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: #5c536f; }
+.postit__chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 999px; background: rgba(255,255,255,.7); font: 650 12.5px Inter, system-ui, sans-serif; color: #3a3156; border: 0; }
+.postit__chip--link { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.postit__chip--scaduta, .postit__chip--oggi { background: #b4431c; color: #fff; }
+.postit__chip--presto { background: #fff; color: #b4431c; }
+.postit__quando { color: #5c536f; }
+.postit__azioni { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(43,36,64,.1); opacity: 0; transition: opacity .15s; }
+.postit:hover .postit__azioni, .postit:focus-within .postit__azioni, .postit__azioni--conferma { opacity: 1; }
+@media (hover: none) { .postit__azioni { opacity: 1; } }
+.postit__azioni--conferma span { font-size: 13px; font-weight: 650; align-self: center; margin-right: 4px; }
+.postit__azione { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 0; background: rgba(255,255,255,.75); color: #2b2440; font: 650 12.5px Inter, system-ui, sans-serif; cursor: pointer; }
+.postit__azione:hover:not(:disabled) { background: #fff; }
+.postit__azione:disabled { opacity: .5; cursor: default; }
+.postit__azione[aria-pressed="true"] { background: #6d55d8; color: #fff; }
+.postit__azione--x { margin-left: auto; width: 32px; padding: 0; }
+.postit__azione--pericolo { background: #b4431c; color: #fff; }
+.postit__azione--attacca { margin-left: auto; background: #6d55d8; color: #fff; }
+.postit__data { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600; }
+.postit__data input { font: inherit; border: 1px solid rgba(43,36,64,.2); border-radius: 8px; padding: 4px 6px; background: #fff; color: #2b2440; }
+.postit__data button { border: 0; background: none; color: #5a43c0; font: 650 12.5px Inter, system-ui, sans-serif; cursor: pointer; min-height: 32px; }
+.postit-colori { display: inline-flex; gap: 6px; }
+.postit-colori button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(43,36,64,.2); cursor: pointer; padding: 0; }
+.postit-colori button.on { box-shadow: 0 0 0 2px #6d55d8; }
+@media (prefers-reduced-motion: reduce) { .postit__azioni { transition: none; } }
