@@ -7,7 +7,8 @@ import { createPortal } from 'react-dom';
 import { applicaFinestra, DicomNonSupportato, leggiDicom } from '../lib/radiografie/dicom.js';
 import { BUCKET_RX, eDicom, percorsoDisegni, percorsoRx } from '../lib/radiografie/archivio.js';
 import { disegnaFigura } from '../lib/radiografie/disegno.js';
-import { applicaNitidezza } from '../lib/radiografie/filtri.js';
+import { FILTRI_PREDEFINITI } from '../lib/radiografie/filtri.js';
+import { filtraPixel } from '../lib/radiografie/filtraAsync.js';
 import {
   COLORI, MISURE_CORONA, MISURE_IMPIANTO, MISURE_PERNO, PREDEFINITI, calibra, conLunghezza, descrivi, dist,
   figuraSotto, fmtNum, lunghezzaFiguraMm, maniglie, normalizzaAnnotazioni, trasla,
@@ -54,12 +55,10 @@ async function caricaSorgente(blob, nome) {
   return { tipo: 'rgba', larghezza: c.width, altezza: c.height, rgba: x.getImageData(0, 0, c.width, c.height).data, mmPerPx: null, fonteMm: null, info: null };
 }
 
-/** Disegna la sorgente con le regolazioni su un canvas della dimensione dell'immagine. */
-function renderBase(sorgente, reg, canvas) {
+/** Pixel della sorgente con luminosità/contrasto/inverti (senza i filtri di nitidezza). */
+function pixelRegolati(sorgente, reg) {
   const { larghezza: w, altezza: h } = sorgente;
-  canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(w, h);
+  const img = new ImageData(w, h);
   if (sorgente.tipo === 'dicom') {
     const f = sorgente.finestra;
     const ampiezza = f.ampiezza * 2 ** (-reg.contrasto / 50);
@@ -72,11 +71,18 @@ function renderBase(sorgente, reg, canvas) {
     const src = sorgente.rgba; const dst = img.data;
     for (let i = 0; i < src.length; i += 4) { dst[i] = lut[src[i]]; dst[i + 1] = lut[src[i + 1]]; dst[i + 2] = lut[src[i + 2]]; dst[i + 3] = 255; }
   }
-  if (reg.nitidezza > 0) applicaNitidezza(img.data, w, h, reg.nitidezza);
-  ctx.putImageData(img, 0, 0);
+  return img.data;
 }
 
-const REG0 = { luminosita: 0, contrasto: 0, nitidezza: 40, inverti: false };
+/** Mette i pixel sul canvas della dimensione dell'immagine. */
+function mettiSulCanvas(rgba, sorgente, canvas) {
+  const { larghezza: w, altezza: h } = sorgente;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  canvas.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+}
+
+// Dettaglio = contrasto locale (CLAHE), Nitidezza = maschera di contrasto su tre scale (filtri.js).
+const REG0 = { luminosita: 0, contrasto: 0, nitidezza: FILTRI_PREDEFINITI.nitidezza, dettaglio: FILTRI_PREDEFINITI.dettaglio, inverti: false };
 
 // Telefono in verticale (≤719px di larghezza) o girato (orizzontale, ≤500px di altezza); altrimenti computer.
 export const MQ_VERTICALE = '(max-width: 719px) and (orientation: portrait)';
@@ -149,6 +155,8 @@ export default function RadiografiaViewer({ patientId, file, client, onClose, on
     return () => document.body.classList.remove('pol-rx-aperto');
   }, []);
   const [reg, setReg] = useState(REG0);
+  const giroFiltri = useRef(0);
+  const [filtrando, setFiltrando] = useState(false);
   const [pannello, setPannello] = useState(null); // 'immagine' | 'elenco' | null
   const [modificato, setModificato] = useState(false);
   const [salvo, setSalvo] = useState('');
@@ -201,7 +209,7 @@ export default function RadiografiaViewer({ patientId, file, client, onClose, on
         if (!attivo) return;
         sorgenteRef.current = sorgente;
         baseRef.current = document.createElement('canvas');
-        renderBase(sorgente, REG0, baseRef.current);
+        mettiSulCanvas(pixelRegolati(sorgente, REG0), sorgente, baseRef.current);
         let salvati = normalizzaAnnotazioni(null);
         try { salvati = normalizzaAnnotazioni(JSON.parse(await (await scaricaBlob(client, percorsoDisegni(patientId, nome))).text())); } catch { /* nessun disegno salvato */ }
         if (!salvati.mmPerPx && sorgente.mmPerPx) salvati = { ...salvati, mmPerPx: sorgente.mmPerPx, fonteCalibrazione: `DICOM (${sorgente.fonteMm})` };
@@ -238,8 +246,20 @@ export default function RadiografiaViewer({ patientId, file, client, onClose, on
   // Regolazioni immagine (un frame alla volta).
   useEffect(() => {
     if (stato !== 'pronto') return undefined;
-    const id = requestAnimationFrame(() => { renderBase(sorgenteRef.current, reg, baseRef.current); ridisegna((n) => n + 1); });
-    return () => cancelAnimationFrame(id);
+    // Filtri in secondo piano; mentre si trascina un cursore si calcola solo l'ultima posizione.
+    const giro = ++giroFiltri.current; let tempo;
+    const calcola = async () => {
+      const src = sorgenteRef.current; if (!src) return;
+      const opz = { nitidezza: reg.nitidezza, dettaglio: reg.dettaglio };
+      let px;
+      try { px = await filtraPixel(pixelRegolati(src, reg), src.larghezza, src.altezza, opz); }
+      catch { px = await filtraPixel(pixelRegolati(src, reg), src.larghezza, src.altezza, opz).catch(() => pixelRegolati(src, reg)); }
+      if (giro !== giroFiltri.current || !baseRef.current) return;
+      mettiSulCanvas(px, src, baseRef.current); setFiltrando(false); ridisegna((n) => n + 1);
+    };
+    setFiltrando(true);
+    tempo = setTimeout(calcola, giro === 1 ? 0 : 120);
+    return () => clearTimeout(tempo);
   }, [reg, stato]);
 
   // Disegno del canvas.
@@ -555,7 +575,9 @@ export default function RadiografiaViewer({ patientId, file, client, onClose, on
   const regolazioni = <>
     <label className="rxv-slider">Luminosità<input type="range" min="-100" max="100" value={reg.luminosita} onChange={(e) => setReg((r) => ({ ...r, luminosita: Number(e.target.value) }))} /></label>
     <label className="rxv-slider">Contrasto<input type="range" min="-100" max="100" value={reg.contrasto} onChange={(e) => setReg((r) => ({ ...r, contrasto: Number(e.target.value) }))} /></label>
-    <label className="rxv-slider">Nitidezza<input type="range" min="0" max="100" value={reg.nitidezza} onChange={(e) => setReg((r) => ({ ...r, nitidezza: Number(e.target.value) }))} /></label>
+    <label className="rxv-slider"><span className="rxv-slider-testa">Nitidezza<b>{reg.nitidezza}</b></span><input type="range" min="0" max="100" value={reg.nitidezza} onChange={(e) => setReg((r) => ({ ...r, nitidezza: Number(e.target.value) }))} /></label>
+    <label className="rxv-slider"><span className="rxv-slider-testa">Dettaglio (contrasto locale)<b>{reg.dettaglio}</b></span><input type="range" min="0" max="100" value={reg.dettaglio} onChange={(e) => setReg((r) => ({ ...r, dettaglio: Number(e.target.value) }))} /></label>
+    <p className="rxv-nota" aria-live="polite">{filtrando ? 'Elaboro l\'immagine…' : 'Nitidezza e Dettaglio cambiano solo la visualizzazione: il file originale resta com\'è.'}</p>
     <label className="rxv-check"><input type="checkbox" checked={reg.inverti} onChange={(e) => setReg((r) => ({ ...r, inverti: e.target.checked }))} /> Inverti (negativo)</label>
     <button type="button" className="rxv-btn" onClick={() => setReg(REG0)}>Ripristina</button>
     {info && <dl className="rxv-info">

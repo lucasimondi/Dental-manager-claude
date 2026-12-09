@@ -63,6 +63,16 @@ try {
   await gruppi.getByRole('button', { name: 'Immagine' }).click();
   const imm = page.getByRole('region', { name: 'Regolazioni immagine' });
   await imm.getByLabel('Luminosità').waitFor();
+  // Nitidezza e Dettaglio (in un Web Worker): l'immagine cambia davvero; a 0/0 torna l'originale
+  const quieta = () => imm.getByText(/cambiano solo la visualizzazione/).waitFor();
+  await quieta();
+  const conFiltri = await tela(page).screenshot();
+  await imm.getByLabel(/^Nitidezza/).fill('0'); await imm.getByLabel(/^Dettaglio/).fill('0');
+  await page.waitForTimeout(200); await quieta();
+  const senza = await tela(page).screenshot();
+  assert.notDeepEqual(conFiltri, senza, 'i filtri cambiano l\'immagine');
+  await imm.getByLabel(/^Nitidezza/).fill('80'); await page.waitForTimeout(200); await quieta();
+  assert.notDeepEqual(await tela(page).screenshot(), senza);
   await page.waitForTimeout(300); await page.screenshot({ path: `${out}/verticale-immagine.png` });
   assert.deepEqual(await piccoli(page), [], 'tasti sotto 44px (foglio immagine)');
   await imm.getByRole('button', { name: 'Fatto' }).click();
@@ -98,7 +108,7 @@ try {
   await page.locator('.rxv-t-sel').getByRole('button', { name: 'Fatto' }).click();
   await page.getByRole('button', { name: 'Misure (3)' }).waitFor();
   await page.getByRole('button', { name: 'Apri regolazioni immagine' }).click();
-  await page.getByRole('region', { name: 'Regolazioni immagine' }).getByLabel('Contrasto').waitFor();
+  await page.getByRole('region', { name: 'Regolazioni immagine' }).getByLabel('Contrasto', { exact: true }).waitFor();
   await page.waitForTimeout(300); await page.screenshot({ path: `${out}/orizzontale-immagine.png` });
   await tocca(page, 0.3, 0.5); // tocco fuori: chiude
   await page.getByRole('region', { name: 'Regolazioni immagine' }).waitFor({ state: 'detached' });

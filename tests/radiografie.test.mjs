@@ -8,7 +8,7 @@ import {
 } from '../src/lib/radiografie/geometria.js';
 import { datiDaNome, nomeArchivio, percorsoAnteprima, percorsoDisegni, percorsoRx } from '../src/lib/radiografie/archivio.js';
 import { applicaFinestra, leggiDicom, sembraDicom, DicomNonSupportato } from '../src/lib/radiografie/dicom.js';
-import { applicaNitidezza, raggioNitidezza } from '../src/lib/radiografie/filtri.js';
+import { applicaContrastoLocale, applicaFiltri, applicaNitidezza, raggioNitidezza, scaleNitidezza, FILTRI_PREDEFINITI } from '../src/lib/radiografie/filtri.js';
 
 test('calibrazione e misura in millimetri', () => {
   const mmPerPx = calibra(200, '10');
@@ -228,19 +228,41 @@ test('Scheda Paziente 2.0: sezione Panoramiche per gli studi dentistici', () => 
 });
 
 test('Nitidezza: un bordo diventa più netto, le zone uniformi non cambiano, forza 0 non tocca nulla', () => {
-  const w = 20; const h = 6; const crea = () => { const a = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4; const g = x < 10 ? 80 : 160; a[j] = g; a[j + 1] = g; a[j + 2] = g; a[j + 3] = 255; } return a; };
+  const w = 60; const h = 6; const crea = () => { const a = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4; const g = x < 30 ? 80 : 160; a[j] = g; a[j + 1] = g; a[j + 2] = g; a[j + 3] = 255; } return a; };
   const a = crea(); applicaNitidezza(a, w, h, 60, 1);
   const px = (x) => a[(2 * w + x) * 4];
-  assert.equal(px(2), 80); assert.equal(px(17), 160);
-  assert.ok(px(9) < 80 && px(10) > 160, `bordo accentuato: ${px(9)} / ${px(10)}`);
-  assert.equal(a[(2 * w + 9) * 4], a[(2 * w + 9) * 4 + 1], 'resta grigio');
+  assert.equal(px(2), 80); assert.equal(px(57), 160);
+  assert.ok(px(29) < 60 && px(30) > 180, `bordo accentuato: ${px(29)} / ${px(30)}`);
+  assert.equal(a[(2 * w + 29) * 4], a[(2 * w + 29) * 4 + 1], 'resta grigio');
   const b = crea(); applicaNitidezza(b, w, h, 0); assert.deepEqual(b, crea());
   assert.equal(raggioNitidezza(2900, 1400), 3); assert.equal(raggioNitidezza(300, 200), 1);
+  assert.deepEqual(scaleNitidezza(2900, 1400), [3, 6, 21]);
+});
+
+test('Nitidezza: la grana fine (pochi livelli) non viene amplificata come un bordo vero', () => {
+  const w = 80; const h = 40; const rumore = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) { const g = 100 + ((i * 7919) % 5) - 2; rumore[i * 4] = g; rumore[i * 4 + 1] = g; rumore[i * 4 + 2] = g; rumore[i * 4 + 3] = 255; }
+  const prima = rumore.slice(); applicaNitidezza(rumore, w, h, 100, 1);
+  let max = 0; for (let i = 0; i < rumore.length; i += 4) max = Math.max(max, Math.abs(rumore[i] - prima[i]));
+  assert.ok(max <= 8, `grana amplificata troppo: ${max}`);
+});
+
+test('Dettaglio (CLAHE): più contrasto dentro una zona piatta e scura, zone uniformi restano piatte, 0 non tocca nulla', () => {
+  const w = 128; const h = 64; const crea = () => { const a = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4; const g = 40 + ((x >> 3) % 2) * 10; a[j] = g; a[j + 1] = g; a[j + 2] = g; a[j + 3] = 255; } return a; };
+  const a = crea(); applicaContrastoLocale(a, w, h, 60);
+  const scarto = (arr) => { let lo = 255; let hi = 0; for (let x = 0; x < w; x++) { const v = arr[(32 * w + x) * 4]; lo = Math.min(lo, v); hi = Math.max(hi, v); } return hi - lo; };
+  assert.ok(scarto(a) >= scarto(crea()) * 1.2, `contrasto locale: ${scarto(crea())} → ${scarto(a)}`);
+  const piatto = new Uint8ClampedArray(w * h * 4).fill(120); const p2 = piatto.slice(); applicaContrastoLocale(piatto, w, h, 60);
+  let maxd = 0; for (let i = 0; i < piatto.length; i += 4) maxd = Math.max(maxd, Math.abs(piatto[i] - p2[i])); 
+  const uniforme = new Set(); for (let i = 0; i < piatto.length; i += 4) uniforme.add(piatto[i]); assert.equal(uniforme.size, 1, 'zona uniforme resta uniforme');
+  const b = crea(); applicaFiltri(b, w, h, { nitidezza: 0, dettaglio: 0 }); assert.deepEqual(b, crea());
+  assert.deepEqual(FILTRI_PREDEFINITI, { nitidezza: 50, dettaglio: 35 });
 });
 
 test('Visore: regolazione Nitidezza attiva di base e anteprime DICOM più grandi', () => {
   const v = readFileSync(new URL('../src/components/RadiografiaViewer.jsx', import.meta.url), 'utf8');
-  assert.match(v, /nitidezza: 40/); assert.match(v, /imageSmoothingQuality = 'high'/);
+  assert.match(v, /nitidezza: FILTRI_PREDEFINITI\.nitidezza, dettaglio: FILTRI_PREDEFINITI\.dettaglio/); assert.match(v, /imageSmoothingQuality = 'high'/);
+  assert.match(v, /Dettaglio \(contrasto locale\)/); assert.match(v, /filtraPixel\(/);
   const c = readFileSync(new URL('../src/lib/radiografie/carica.js', import.meta.url), 'utf8');
   assert.match(c, /1280 \/ Math\.max/);
 });
