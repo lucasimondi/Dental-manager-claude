@@ -39,6 +39,8 @@ import './components/poliedron/PoliedronPhone.css';
 import './components/DesktopGrafica.css'; // DESKTOP-GRAFICA (PO 2026-12-08)
 import './components/TelefonoPastello.css'; // TELEFONO-PASTELLO (PO 2026-12-08)
 import './styles/pastelloTutto.css'; // PASTELLO-TUTTO (PO 2026-12-08)
+import './styles/agendaPastello.css'; // AGENDA-PASTELLO (PO 2026-12-09): attivo solo se scelto in Impostazioni
+import { useAgendaColori } from './lib/agendaColori.js';
 import { useIsMobile } from './lib/useIsMobile';
 import { useTheme } from './lib/useTheme';
 import { ceVersioneNuova, caricaVersioneNuova } from './lib/versioneApp.js';
@@ -111,6 +113,7 @@ const Impostazioni = lazyWithRetry(() => import('./components/Impostazioni.jsx')
 export default function App() {
   const [phoneApp] = useState(() => isPoliedronAppPath(window.location.pathname));
   const { theme, toggleTheme } = useTheme();
+  useAgendaColori(); // AGENDA-COLORI: classici o pastello, scelti in Impostazioni › Aspetto
   const isMobile = useIsMobile();
   const [session, setSession] = useState(undefined);
   const [recuperoPassword, setRecuperoPassword] = useState(arrivoDaRecuperoPassword);

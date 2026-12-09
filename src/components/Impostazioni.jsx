@@ -16,6 +16,7 @@ import { setHomeWidgetConfig } from '../lib/homeWidgetRegistry.js';
 import { buildHomePermissions, createRolePresetLayout } from '../lib/homeDashboardModel.js';
 import { DEFAULT_QUICK_ACTION_IDS, filterQuickActionsCatalog, getQuickAction } from '../lib/quickActionsCatalog.js';
 import { useNavTelefono, scriviNavTelefono } from '../lib/navTelefono.js';
+import { useAgendaColori, scriviAgendaColori } from '../lib/agendaColori.js';
 import { MOBILE_DOCK_BOTTOM, MOBILE_DOCK_HEIGHT, MOBILE_DOCK_PROTECTED_GAP } from '../lib/poliedron/poliedronMobileDock.js';
 const ImpostazioniPersonali = React.lazy(() => import('./ImpostazioniPersonali.jsx'));
 
@@ -1073,6 +1074,7 @@ export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setA
       {area === 'studio' && sezione === 'aspetto' && (
       <>
       <NavTelefonoScelta />
+      <AgendaColoriScelta />
       <div style={{ marginTop: 0, marginBottom: 14 }}>
         <div style={{ fontSize: 20, fontWeight: 800 }}>Menu mobile</div>
         <div style={{ fontSize: 12, color: C.txl, marginTop: 2 }}>Stile delle icone nel menu del poliedro, su telefono</div>
@@ -1460,6 +1462,50 @@ function EtichetteAgenda({ studioInfo, setStudioInfo, onSaved, setToast }) {
         </Fld>
         <div style={{ marginBottom: 12 }}><LabelSwatches value={colore} onChange={setColore} size={24} /></div>
         <Btn ch="+ Aggiungi etichetta" v="sec" onClick={aggiungi} dis={!nome.trim()} full />
+      </Crd>
+    </>
+  );
+}
+
+/* AGENDA-COLORI (PO 2026-12-09: «dammi la possibilità di scelta… così li teniamo tutti e due»): colori classici
+   o pastello per l'Agenda, salvati su questo dispositivo; cambiano subito. */
+function AgendaColoriScelta() {
+  const modo = useAgendaColori();
+  const opzioni = [
+    { id: 'classici', titolo: 'Classici', testo: 'Oggi nel cerchio rosso, linea dell’ora rossa, casa e dente colorati.', oggi: '#FF3B30', linea: '#D93A2B' },
+    { id: 'pastello', titolo: 'Pastello', testo: 'Gli stessi elementi nei toni lilla e rosa di Poliedra.', oggi: 'linear-gradient(135deg, #8b7cf0, #d77fb4)', linea: '#d77fb4' },
+  ];
+  return (
+    <>
+      <div style={{ marginTop: 0, marginBottom: 14 }}>
+        <div style={{ fontSize: 20, fontWeight: 800 }}>Colori dell’Agenda</div>
+        <div style={{ fontSize: 12, color: C.txl, marginTop: 2 }}>Vale per questo dispositivo. Puoi cambiarli quando vuoi.</div>
+      </div>
+      <Crd style={{ marginBottom: 14 }}>
+        <div role="radiogroup" aria-label="Colori dell’Agenda" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          {opzioni.map((o) => {
+            const attivo = modo === o.id;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={attivo}
+                className="agenda-colori-scelta"
+                data-modo={o.id}
+                onClick={() => scriviAgendaColori(o.id)}
+                style={{ textAlign: 'left', minHeight: 44, padding: '12px', borderRadius: 12, border: `1.5px solid ${attivo ? C.pri : C.brd}`, background: attivo ? C.priL : C.sur, color: C.txt, cursor: 'pointer', font: 'inherit' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: '50%', background: o.oggi, color: '#fff', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' }}>9</span>
+                  <span aria-hidden="true" style={{ width: 22, height: 2, borderRadius: 1, background: o.linea, flex: '0 0 auto' }} />
+                  <span style={{ fontSize: 14, fontWeight: 800 }}>{o.titolo}</span>
+                </div>
+                <div style={{ fontSize: 12, color: C.txm, marginTop: 4, lineHeight: 1.35 }}>{o.testo}</div>
+              </button>
+            );
+          })}
+        </div>
       </Crd>
     </>
   );
