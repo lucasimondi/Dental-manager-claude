@@ -5363,3 +5363,11 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 
 ## 2026-12-09 — Claude Code — AGENDA-COLORI (branch claude/agenda-pastello-anteprima)
 - Agenda colour choice Classici (default) / Pastello in Impostazioni › Studio › Aspetto, per device. Only colours (today circle, month-year, now line, Agenda phone dock icons). Personal app unchanged. Next: PO tries both and decides.
+
+## 2026-12-09 — Claude Code — PANORAMICHE-TELEFONO (branch claude/intelligent-hypatia-rho5l1)
+- Objective: panoramic viewer on phone per the PO-approved mockups (portrait redesign + landscape full screen with pop-up menus). Desktop unchanged.
+- Files: src/components/RadiografiaViewer.jsx, src/components/RadiografiaViewer.css, src/components/TelefonoPastello.css, tests/radiografie.test.mjs, tests/visual/radiografie.mjs, tests/visual/radiografie-telefono.mjs (new), docs/coordination/*.
+- DB: none. Deploy: normal Vercel build.
+- Tests: npm test 2145/2145, build PASS, visual radiografie-telefono + radiografie (desktop, tablet) + dock-pastello PASS.
+- Risks: browser full screen/orientation lock differ per device; not tried on real phones.
+- Next: PO tries it on the phone; PR merged on PO «Mergia» + «Si».

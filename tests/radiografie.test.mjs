@@ -247,7 +247,23 @@ test('Visore: regolazione Nitidezza attiva di base e anteprime DICOM più grandi
 
 test('Visore panoramiche sopra a tutto: portale sul body e niente dock flottanti', () => {
   const v = readFileSync(new URL('../src/components/RadiografiaViewer.jsx', import.meta.url), 'utf8');
-  assert.match(v, /createPortal\(<div className="rxv"/); assert.match(v, /classList\.add\('pol-rx-aperto'\)/);
+  assert.match(v, /createPortal\(<div className=\{`rxv rxv--\$\{layout\}`\}/); assert.match(v, /classList\.add\('pol-rx-aperto'\)/);
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(css, /body\.pol-rx-aperto \.poliedron-orb/);
 });
+
+test('Visore sul telefono: verticale a gruppi, girato a tutto schermo, computer invariato', async () => {
+  const v = readFileSync(new URL('../src/components/RadiografiaViewer.jsx', import.meta.url), 'utf8');
+  // tre layout scelti dalla forma dello schermo
+  assert.match(v, /MQ_VERTICALE = '\(max-width: 719px\) and \(orientation: portrait\)'/);
+  assert.match(v, /MQ_ORIZZONTALE = '\(orientation: landscape\) and \(max-height: 500px\)'/);
+  // gruppi della barra in basso: tutti e 9 gli strumenti restano raggiungibili
+  for (const g of ["id: 'misura', label: 'Misura', strumenti: \\['righello', 'angolo', 'calibra'\\]", "id: 'protesi', label: 'Protesi', strumenti: \\['impianto', 'corona', 'perno'\\]", "id: 'segna', label: 'Segna', strumenti: \\['matita', 'testo'\\]"]) assert.match(v, new RegExp(g));
+  assert.match(v, /requestFullscreen/); assert.match(v, /screen\.orientation\.lock\('landscape'\)/);
+  assert.match(v, /esciSchermoIntero\(\);\n    onClose\(\);/, 'chiudendo si esce dal tutto schermo');
+  // il computer conserva la fila di strumenti e i pannelli laterali
+  assert.match(v, /<nav className="rxv-strumenti" aria-label="Strumenti">/); assert.match(v, /layout === 'desktop' && pannello === 'immagine' && <aside className="rxv-lato"/);
+  const css = readFileSync(new URL('../src/components/TelefonoPastello.css', import.meta.url), 'utf8');
+  assert.match(css, /pol-rx-orizzontale \.poliedron-orb/, 'gemma Poliedron sempre presente anche girato');
+});
+

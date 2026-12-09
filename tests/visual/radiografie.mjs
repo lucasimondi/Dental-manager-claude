@@ -14,7 +14,7 @@ const trascina = async (page, da, a, passi = 8) => {
 try {
   for (let i = 0; i < 100; i++) { try { if ((await fetch('http://127.0.0.1:5187')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
   browser = await chromium.launch({ ...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  for (const [nome, dev] of [['desktop', { viewport: { width: 1280, height: 800 } }], ['pixel7', devices['Pixel 7']]]) {
+  for (const [nome, dev] of [['desktop', { viewport: { width: 1280, height: 800 } }], ['tablet', { viewport: { width: 820, height: 1180 } }]]) { // telefono: radiografie-telefono.mjs
     const context = await browser.newContext({ ...dev, deviceScaleFactor: 1, hasTouch: false, isMobile: false });
     const page = await context.newPage(); const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
