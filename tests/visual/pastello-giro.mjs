@@ -37,7 +37,7 @@ try {
     const context = await browser.newContext(c === 'tel' ? { ...devices['Pixel 7'], deviceScaleFactor: 1, locale: 'it-IT' } : { viewport: { width: 1440, height: 900 }, locale: 'it-IT' });
     const page = await context.newPage(); const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await context.addInitScript(([s, t, nav]) => { localStorage.setItem('sb-idklxdqebfceplrualgh-auth-token', JSON.stringify(s)); localStorage.setItem('dm_color_mode', t); if (nav) localStorage.setItem('poliedra_nav_telefono', nav); }, [session, tema, process.env.NAV || '']);
+    await context.addInitScript(([s, t, nav, ag]) => { localStorage.setItem('sb-idklxdqebfceplrualgh-auth-token', JSON.stringify(s)); localStorage.setItem('dm_color_mode', t); if (nav) localStorage.setItem('poliedra_nav_telefono', nav); if (ag) localStorage.setItem('poliedra_agenda_colori', ag); }, [session, tema, process.env.NAV || '', process.env.AGENDA_COLORI || '']);
     await page.routeWebSocket(/supabase\.co/, () => {});
     await page.route('**/*', (route) => {
       const req = route.request(); const u = new URL(req.url());
