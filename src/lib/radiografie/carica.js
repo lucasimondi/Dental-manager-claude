@@ -10,14 +10,14 @@ export async function eFileDicom(file) {
 
 export const eFileImmagine = (file) => /^image\//.test(file.type) || eImmagine(file.name);
 
-// Anteprima JPEG di un DICOM (lato lungo 1280 px, con la stessa nitidezza del visore), creata nel browser.
+// Anteprima JPEG di un DICOM (lato lungo 1280 px, con gli stessi filtri di partenza del visore), creata nel browser.
 export async function anteprimaDicom(file) {
   const { leggiDicom, applicaFinestra } = await import('./dicom.js');
-  const { applicaNitidezza } = await import('./filtri.js');
+  const { applicaFiltri, FILTRI_PREDEFINITI } = await import('./filtri.js');
   const d = await leggiDicom(await file.arrayBuffer());
   const c = document.createElement('canvas'); c.width = d.larghezza; c.height = d.altezza;
   const ctx = c.getContext('2d');
-  if (d.valori) { const img = ctx.createImageData(d.larghezza, d.altezza); applicaFinestra(d.valori, d.finestra, { monochrome1: d.monochrome1 }, img.data); applicaNitidezza(img.data, d.larghezza, d.altezza, 40); ctx.putImageData(img, 0, 0); }
+  if (d.valori) { const img = ctx.createImageData(d.larghezza, d.altezza); applicaFinestra(d.valori, d.finestra, { monochrome1: d.monochrome1 }, img.data); applicaFiltri(img.data, d.larghezza, d.altezza, FILTRI_PREDEFINITI); ctx.putImageData(img, 0, 0); }
   else if (d.rgba) ctx.putImageData(new ImageData(d.rgba, d.larghezza, d.altezza), 0, 0);
   else { ctx.drawImage(d.bitmap, 0, 0); if (d.monochrome1) { ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); } }
   const s = Math.min(1, 1280 / Math.max(c.width, c.height));

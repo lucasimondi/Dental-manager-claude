@@ -174,3 +174,5 @@
 .rxv-t-dock .rxv-opzioni .rxv-campo select { flex: 1 1 auto; min-width: 0; width: 100%; }
 .rxv-t-float .rxv-opzioni { flex-wrap: nowrap; gap: 8px; }
 .rxv-t-float .rxv-aiuto { flex: 1 1 auto; max-width: 220px; white-space: normal; line-height: 1.3; }
+.rxv-slider-testa { display: flex; justify-content: space-between; gap: 8px; }
+.rxv-slider-testa b { font-weight: 600; color: #cfc3ff; font-variant-numeric: tabular-nums; }
