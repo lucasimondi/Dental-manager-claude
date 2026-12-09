@@ -11,7 +11,7 @@ import { caricaRadiografia, eFileDicom, eFileImmagine } from '../lib/radiografie
 
 const fmtData = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 const etichettaPaziente = (p) => `${p.cognome || ''} ${p.nome || ''}`.trim() + (p.dataNascita ? ` (${fmtData(String(p.dataNascita).slice(0, 10))})` : '');
-const CERTEZZA = { sicuro: ['Sicuro', '#15803d', '#dcfce7'], probabile: ['Da controllare', '#b45309', '#fef3c7'], manuale: ['Scelto da te', '#1d4ed8', '#dbeafe'], nessuno: ['Scegli il paziente', '#b91c1c', '#fee2e2'] };
+const CERTEZZA = { sicuro: ['Sicuro', '#15803d', '#dcfce7'], probabile: ['Da controllare', '#b45309', '#fef3c7'], manuale: ['Scelto da te', '#5137d0', '#e5e1f8'], nessuno: ['Scegli il paziente', '#b91c1c', '#fee2e2'] };
 
 export default function ImportaPanoramiche({ patients = [], client = supabase, onClose }) {
   const cartellaRef = useRef(null);

@@ -36,10 +36,10 @@ export default class RouteErrorBoundary extends React.Component {
       return (
         <div style={{
           minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: '#F0F4F8', padding: 24, boxSizing: 'border-box',
+          background: '#F1F0F8', padding: 24, boxSizing: 'border-box',
         }}>
           <div style={{ textAlign: 'center', maxWidth: 320 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: '#1A2433', marginBottom: 6 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#1E1A33', marginBottom: 6 }}>
               Qualcosa è andato storto
             </div>
             <div style={{ fontSize: 13, color: '#5F6B7A', marginBottom: 16 }}>
@@ -48,7 +48,7 @@ export default class RouteErrorBoundary extends React.Component {
             <button
               onClick={() => hardReload()}
               style={{
-                padding: '10px 20px', borderRadius: 10, border: 'none', background: '#185FA5',
+                padding: '10px 20px', borderRadius: 10, border: 'none', background: '#4A30CC',
                 color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer',
               }}
             >

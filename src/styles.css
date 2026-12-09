@@ -1,10 +1,10 @@
 :root{
-  --dm-bg:#F7F8FA; --dm-sur:#FFFFFF; --dm-brd:#DCE1E6;
-  --dm-pri:#185FA5; --dm-txt:#1A2433; --dm-scroll:#CBD5E0;
+  --dm-bg:#F6F2FD; --dm-sur:#FFFFFF; --dm-brd:#E4DCF5;
+  --dm-pri:#6D55D8; --dm-txt:#1E1B2E; --dm-scroll:#D6CCEE;
 }
 [data-theme="dark"]{
-  --dm-bg:#0F172A; --dm-sur:#1B2333; --dm-brd:#26314A;
-  --dm-pri:#3B82F6; --dm-txt:#E7ECF3; --dm-scroll:#3A4A63;
+  --dm-bg:#16122A; --dm-sur:#221C3A; --dm-brd:#3A2F5C;
+  --dm-pri:#8471EC; --dm-txt:#F1EEFA; --dm-scroll:#3A2F5C;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html{background:var(--dm-bg);overscroll-behavior:none;overflow-x:hidden;}
@@ -19,3 +19,5 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--dm-pri);outline-
 
 /* Finestre a comparsa sul telefono: niente icona Poliedron né dock sopra (PO 2026-11-08). */
 body.pol-modale-aperto .poliedron-orb, body.pol-modale-aperto .poliedron-mobile-dock { visibility:hidden !important; pointer-events:none !important; }
+/* Visore panoramiche a tutto schermo: niente elementi flottanti sopra (PO 2026-12-08). */
+body.pol-rx-aperto .poliedron-orb, body.pol-rx-aperto .poliedron-mobile-dock, body.pol-rx-aperto .poliedron-edge-dock, body.pol-rx-aperto .patient-agenda-dock, body.pol-rx-aperto .pol-flottante { visibility:hidden !important; pointer-events:none !important; }

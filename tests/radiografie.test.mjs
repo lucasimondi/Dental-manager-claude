@@ -244,3 +244,10 @@ test('Visore: regolazione Nitidezza attiva di base e anteprime DICOM più grandi
   const c = readFileSync(new URL('../src/lib/radiografie/carica.js', import.meta.url), 'utf8');
   assert.match(c, /1280 \/ Math\.max/);
 });
+
+test('Visore panoramiche sopra a tutto: portale sul body e niente dock flottanti', () => {
+  const v = readFileSync(new URL('../src/components/RadiografiaViewer.jsx', import.meta.url), 'utf8');
+  assert.match(v, /createPortal\(<div className="rxv"/); assert.match(v, /classList\.add\('pol-rx-aperto'\)/);
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /body\.pol-rx-aperto \.poliedron-orb/);
+});

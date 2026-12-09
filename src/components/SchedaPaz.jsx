@@ -33,7 +33,7 @@ function SezioneComparsa({ titolo, badge, aperta, onToggle, children }) {
 // PREVENTIVO-DA-PRESTAZIONI (PO 2026-11-12: "dammi le sezioni raggiungibili facilmente", "prendi spunto"
 // dalla Home di Scan): sul telefono le sezioni sono una griglia di finestre in cima alla scheda,
 // ognuna col suo colore, al posto del menu a tendina in fondo. Sul computer resta la barra laterale.
-const TAB_COLORS = { info: '#2563eb', clinical: '#d9483b', piani: '#0f8b8d', preventivi: '#7c3aed', impl: '#475569', rx: '#0e7490', fisio: '#c2680c', paga: '#15803d', foto: '#c0398a', app: '#c2680c', doc: '#4f46e5', privacy: '#64748b' };
+const TAB_COLORS = { info: '#6d55d8', clinical: '#d9483b', piani: '#0f8b8d', preventivi: '#7c3aed', impl: '#475569', rx: '#0e7490', fisio: '#c2680c', paga: '#15803d', foto: '#c0398a', app: '#c2680c', doc: '#4f46e5', privacy: '#64748b' };
 
 const DocMedico = lazy(() => import('./DocMedico.jsx'));
 const DocFiscale = lazy(() => import('./DocFiscale.jsx'));

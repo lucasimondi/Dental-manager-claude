@@ -15,6 +15,7 @@ import { loadResolvedHomeLayout, saveUserHomeLayout } from '../lib/homeLayoutPer
 import { setHomeWidgetConfig } from '../lib/homeWidgetRegistry.js';
 import { buildHomePermissions, createRolePresetLayout } from '../lib/homeDashboardModel.js';
 import { DEFAULT_QUICK_ACTION_IDS, filterQuickActionsCatalog, getQuickAction } from '../lib/quickActionsCatalog.js';
+import { useNavTelefono, scriviNavTelefono } from '../lib/navTelefono.js';
 import { MOBILE_DOCK_BOTTOM, MOBILE_DOCK_HEIGHT, MOBILE_DOCK_PROTECTED_GAP } from '../lib/poliedron/poliedronMobileDock.js';
 const ImpostazioniPersonali = React.lazy(() => import('./ImpostazioniPersonali.jsx'));
 
@@ -1071,6 +1072,7 @@ export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setA
 
       {area === 'studio' && sezione === 'aspetto' && (
       <>
+      <NavTelefonoScelta />
       <div style={{ marginTop: 0, marginBottom: 14 }}>
         <div style={{ fontSize: 20, fontWeight: 800 }}>Menu mobile</div>
         <div style={{ fontSize: 12, color: C.txl, marginTop: 2 }}>Stile delle icone nel menu del poliedro, su telefono</div>
@@ -1458,6 +1460,46 @@ function EtichetteAgenda({ studioInfo, setStudioInfo, onSaved, setToast }) {
         </Fld>
         <div style={{ marginBottom: 12 }}><LabelSwatches value={colore} onChange={setColore} size={24} /></div>
         <Btn ch="+ Aggiungi etichetta" v="sec" onClick={aggiungi} dis={!nome.trim()} full />
+      </Crd>
+    </>
+  );
+}
+
+/* NAV-TELEFONO (PO 2026-12-08: "dammi opzione di passare da b a d, così io provo nel tempo"): scelta salvata su
+   questo dispositivo; cambia subito, senza ricaricare. */
+function NavTelefonoScelta() {
+  const modo = useNavTelefono();
+  const opzioni = [
+    { id: 'barra', titolo: 'Barra in fondo', testo: 'Agenda, Pazienti, Studio e Personale sempre in basso, la gemma al centro.' },
+    { id: 'gemma', titolo: 'Solo Poliedron', testo: 'Solo la gemma; toccandola trovi tutte le sezioni e puoi chiedere.' },
+  ];
+  return (
+    <>
+      <div style={{ marginTop: 0, marginBottom: 14 }}>
+        <div style={{ fontSize: 20, fontWeight: 800 }}>Navigazione sul telefono</div>
+        <div style={{ fontSize: 12, color: C.txl, marginTop: 2 }}>Vale per questo dispositivo. Puoi cambiarla quando vuoi.</div>
+      </div>
+      <Crd style={{ marginBottom: 14 }}>
+        <div role="radiogroup" aria-label="Navigazione sul telefono" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          {opzioni.map((o) => {
+            const attivo = modo === o.id;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={attivo}
+                className="nav-telefono-scelta"
+                data-modo={o.id}
+                onClick={() => scriviNavTelefono(o.id)}
+                style={{ textAlign: 'left', minHeight: 44, padding: '12px', borderRadius: 12, border: `1.5px solid ${attivo ? C.pri : C.brd}`, background: attivo ? C.priL : C.sur, color: C.txt, cursor: 'pointer', font: 'inherit' }}
+              >
+                <div style={{ fontSize: 14, fontWeight: 800 }}>{o.titolo}</div>
+                <div style={{ fontSize: 12, color: C.txm, marginTop: 4, lineHeight: 1.35 }}>{o.testo}</div>
+              </button>
+            );
+          })}
+        </div>
       </Crd>
     </>
   );

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import PoliedronEdgeDock from './PoliedronEdgeDock';
-import PoliedronMobileDock from './PoliedronMobileDock';
+import PoliedronMobileDock, { mobileDockItems } from './PoliedronMobileDock';
+import { useNavTelefono } from '../../lib/navTelefono.js';
 import PoliedronBell from './PoliedronBell';
 import PoliedronPanel from './PoliedronPanel';
 import PoliedronChatPage from './PoliedronChatPage';
@@ -1024,6 +1025,31 @@ export default function Poliedron({
     messageCount: conversationMessages.length,
   }), [chatError, conversationError, conversationLoading, conversationMessages.length]);
 
+  /* NAV-TELEFONO (PO 2026-12-08): «barra» o «solo gemma», scelto in Impostazioni › Aspetto. In «gemma» il
+     pannello mostra tutte le sezioni (nessuna barra le offre); in «barra» resta com'era (POLIEDRON-RIORDINO). */
+  const navTelefono = useNavTelefono();
+  const modoTelefono = isMobile ? navTelefono : null;
+  useEffect(() => {
+    if (!modoTelefono) return undefined;
+    const classe = `pol-nav-${modoTelefono}`;
+    document.body.classList.add(classe);
+    return () => document.body.classList.remove(classe);
+  }, [modoTelefono]);
+  const archivioAttivo = Boolean(features?.archivio_documenti);
+  const sezioniGemma = useMemo(() => {
+    if (modoTelefono !== 'gemma') return null;
+    const principali = mobileDockItems({ archivio: archivioAttivo }).filter((item) => item.id !== '__poliedron__')
+      .map((item) => ({ id: item.id, label: item.label, icon: item.icon }));
+    const gia = new Set(principali.map((item) => item.id));
+    const altre = navigationIndex.filter((item) => !gia.has(item.id)).map((item) => ({ id: item.id, label: item.label, icon: item.icon }));
+    return { principali, altre };
+  }, [modoTelefono, archivioAttivo, navigationIndex]);
+  const apriSezione = useCallback((id) => {
+    if (id === 'archivio') onArchivioFilterHint?.('tutti');
+    setPage(id);
+    close();
+  }, [onArchivioFilterHint, setPage, close]);
+
   return (
     <>
       {/* POL-AI-002A §17 — same identity, different interaction: mobile
@@ -1031,7 +1057,7 @@ export default function Poliedron({
           discreet edge-anchored dock. Both call the exact same onToggle,
           opening the exact same panel/state below. */}
       {!(page === 'chat' && (phoneApp || isMobile)) && (isMobile
-        ? <PoliedronMobileDock page={page} setPage={setPage} open={open} onToggle={onToggle} panelId={panelId} positionLocked={positionLocked} archivio={Boolean(features?.archivio_documenti)} />
+        ? <PoliedronMobileDock page={page} setPage={setPage} open={open} onToggle={onToggle} panelId={panelId} positionLocked={positionLocked} archivio={archivioAttivo} modo={modoTelefono || 'barra'} />
         : <PoliedronEdgeDock open={open} onToggle={onToggle} panelId={panelId} positionLocked={positionLocked} />)}
       {/* POL-CHAT-001 merge — FASE 3: PR #51's bell was a placeholder that
           reopened the quick panel and carried a badge with no producer; PR
@@ -1060,6 +1086,8 @@ export default function Poliedron({
           panel being in flight, NEVER to the Chat backend being missing. */}
       {open && (
         <PoliedronPanel
+          sezioni={sezioniGemma}
+          onApriSezione={apriSezione}
           onModelConfirmation={(p, cancel) => handleModelConfirmation(p, cancel, false)}
           panelId={panelId}
           isMobile={isMobile}
