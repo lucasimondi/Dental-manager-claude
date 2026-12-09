@@ -352,7 +352,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
       <section className="patient-mobile-riepilogo" aria-label="Riepilogo paziente">
         <div className="pm-prossimo">
           <span><small>Prossimo appuntamento</small><strong>{prossimoApp ? `${fmtD(prossimoApp.data)}${prossimoApp.ora ? ` · ${prossimoApp.ora}` : ''}` : 'Nessun appuntamento'}</strong></span>
-          {onNuovoAppuntamento && <button type="button" onClick={() => onNuovoAppuntamento(paz.id)}>Fissa prossimo</button>}
+          {onNuovoAppuntamento && <button type="button" aria-label="Fissa prossimo nell’agenda" onClick={() => onNuovoAppuntamento(paz.id)}>Fissa prossimo</button>}
         </div>
         <div className="pm-kpi">
           {kpiVoci.map((k) => <button key={k.l} type="button" onClick={() => setTab(k.goTo)}><strong>{k.v}</strong><span>{k.l}</span></button>)}

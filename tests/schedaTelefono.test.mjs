@@ -7,7 +7,7 @@ const css = readFileSync(new URL('../src/components/SchedaTelefono.css', import.
 test('Scheda telefono: azioni e riepilogo usano le stesse funzioni di prima', () => {
   assert.match(jsx, /className="pm-ricetta" aria-label="Nuova ricetta" onClick=\{\(\) => setDocumentFlow\('ricetta'\)\}/);
   assert.match(jsx, /pm-anamnesi--\$\{anamnesiState\}`\} onClick=\{\(\) => setAnamnesiPopup\(true\)\}/);
-  assert.match(jsx, /onNuovoAppuntamento && <button type="button" onClick=\{\(\) => onNuovoAppuntamento\(paz\.id\)\}>Fissa prossimo/);
+  assert.match(jsx, /onNuovoAppuntamento && <button type="button" aria-label="Fissa prossimo nell’agenda" onClick=\{\(\) => onNuovoAppuntamento\(paz\.id\)\}>Fissa prossimo/);
   assert.equal((jsx.match(/kpiVoci\.map/g) || []).length, 2, 'stessi 4 numeri su telefono e computer');
   assert.match(jsx, /waAbilitato\(features\) && <a href=\{waUrl\(paz\.telefono\)\}[^>]*className="pm-wa"/);
 });
