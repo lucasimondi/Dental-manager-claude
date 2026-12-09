@@ -5372,6 +5372,6 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Risks: browser full screen/orientation lock differ per device; not tried on real phones.
 - Next: PO tries it on the phone; PR merged on PO «Mergia» + «Si».
 
-## 2026-12-09 — Claude Code — RADIOGRAFIE-NITIDEZZA-2 (branch claude/intelligent-hypatia-rho5l1)
+## 2026-12-09 — Claude Code — RADIOGRAFIE-NITIDEZZA-2 (branch claude/panoramiche-nitidezza-179684924731524, PR #395)
 - Stronger viewing filters (3-scale sharpening with noise threshold + new CLAHE «Dettaglio»), in a Web Worker. Files: src/lib/radiografie/{filtri.js,filtriWorker.js,filtraAsync.js,carica.js}, src/components/RadiografiaViewer.{jsx,css}, tests/radiografie.test.mjs, tests/visual/radiografie-telefono.mjs. DB none. Tests 2147/2147, builds PASS, visual PASS.
 - Next: PO tries on real panoramics and says if defaults are right; PR merged only on «Mergia».
