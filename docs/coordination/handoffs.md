@@ -5355,3 +5355,8 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Whole Studio app coordinated to Pastello (palette, tokens, hard-coded blues, pastel gem). Both phone navigation modes kept (PO). Tests 2130/2130, build PASS, new visual pastello-giro PASS. Next candidates: dark theme of the classic patient record; Agenda colours if the PO wants them.
 ## 2026-12-08 — Claude Code — SCHEDA-TELEFONO (branch claude/scheda-telefono-pastello-*)
 - Patient record on phone restyled in Pastello keeping every function (PO: «deve avere tutte le cose che ci sono adesso»). Tests listed in current-task. Next: PO tries it; then inner sections and other pages, one PR each; «Mergia» gate.
+
+## Handoff — HOME-STILE-A (2026-12-08, Claude Code)
+- Branch `claude/home-stile-a-1796762036`. Home on computer in style A: same card for every widget, sentence-case titles, day timeline for Agenda oggi, «Il mese in sintesi» instead of the nine number cards (still addable), new Post-it widget on note_personali (checklists, pin, colour, due date, to Attività). Migration 20261208120000 adds note_personali.scadenza.
+- FILES: src/components/{PostitWidget.jsx,PostitWidget.css,MeseWidget.jsx,MeseWidget.css,Dashboard.jsx,DesktopGrafica.css}, src/lib/{postit.js,agendaGiornata.js,homeWidgetRegistry.js,homeDashboardModel.js}, shared/note/note.js, supabase/migrations/20261208120000_note_personali_scadenza.sql, tests (postit, noteShared, notePersonaliDatabase, homeWidgetRegistry, homeFinancialWidgets, mobileHomeRound2, visual/desktop-shell), .claude/skills/frontend-design, docs/design/home-desktop-proposte.
+- EXACT NEXT ACTION: PR checks green -> PO «Mergia» -> squash merge -> apply migration note_personali_scadenza -> verify Vercel production.

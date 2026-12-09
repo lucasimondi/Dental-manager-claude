@@ -15,9 +15,17 @@ const user = { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated',
 const session = { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ ...user, sub: user.id, exp })}.x`, refresh_token: 'x', token_type: 'bearer', expires_in: 86400, expires_at: exp, user };
 const giorno = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const DATI = {
+  user_home_layouts: [],
   patients: ['Prova Uno', 'Esempio Due', 'Test Tre', 'Demo Quattro'].map((n, i) => ({ id: i + 1, nome: n.split(' ')[0], cognome: n.split(' ')[1] })),
-  appointments: [['09:00', 1, 'confermato'], ['23:30', 2, 'confermato'], ['23:50', 3, 'da confermare']].map(([ora, p, stato], i) => ({ id: `a${i}`, data: giorno(0), ora, paziente_id: p, tipo: 'Visita', stato, durata: 30 })),
+  appointments: [['09:00', 1, 'confermato'], ['11:00', 4, 'confermato'], ['23:30', 2, 'confermato'], ['23:50', 3, 'da confermare']].map(([ora, p, stato], i) => ({ id: `a${i}`, data: giorno(0), ora, paziente_id: p, tipo: 'Visita', stato, durata: 30 })),
   richiami: [{ id: 'r1', paziente_id: 1, stato: 'da_fare', data_scadenza: giorno(-2) }],
+  todos: [{ id: 1, testo: 'Confermare appuntamento', fatto: false, data: giorno(0), paziente_id: 3, categoria: 'GENERICO' }],
+  // Post-it (note private, sintetiche): una lista, una con data e paziente, una fissata.
+  note_personali: [
+    { id: 'n1', testo: 'Ordinare\n- [x] Guanti M\n- Composito A2', area: 'studio', fissata: true, paziente_id: null, scadenza: null, created_at: giorno(0) + 'T08:00:00Z', updated_at: giorno(0) + 'T08:00:00Z' },
+    { id: 'n2', testo: 'Richiamare il laboratorio', area: 'famiglia', fissata: false, paziente_id: 2, scadenza: giorno(0), created_at: giorno(-1) + 'T08:00:00Z', updated_at: giorno(-1) + 'T08:00:00Z' },
+    { id: 'n3', testo: 'Idea: auguri di Natale ai pazienti', area: 'idee', fissata: false, paziente_id: null, scadenza: null, created_at: giorno(-2) + 'T08:00:00Z', updated_at: giorno(-2) + 'T08:00:00Z' },
+  ],
   // Home of an owner: premium plan, admin membership, a synthetic canonical snapshot (numbers are made up).
   studios: [{ attivo: true, piano: 'premium', feature_overrides: null }],
   studio_users: [{ ruolo: 'admin', stato: 'attivo' }],
@@ -86,22 +94,31 @@ try {
 
     // Pastello: barra laterale chiara (lavanda) nel tema chiaro, prugna scura nel tema scuro; voce attiva leggibile.
     await vai('home');
-    await page.locator('.canonical-financial-widget').first().waitFor();
+    await page.locator('.postit').nth(1).waitFor();
     const sfondoBarra = await page.locator('.premium-sidebar').evaluate((el) => getComputedStyle(el).backgroundImage);
     assert.match(sfondoBarra, tema === 'dark' ? /rgb\(34, 27, 61\)/ : /rgb\(243, 236, 255\)/, `barra non pastello: ${sfondoBarra}`);
     const logoVisibile = await page.locator('.premium-sidebar__logo:visible').getAttribute('class');
     assert.match(logoVisibile, tema === 'dark' ? /--scuro/ : /--chiaro/);
-    // Riquadri economici: testo in inchiostro sulla carta chiara (o chiaro su scuro), almeno 4,5:1 e 12px.
-    const kpi = await page.locator('.canonical-financial-widget').first().evaluate((el) => {
-      const v = el.querySelector('.canonical-financial-widget__value'); const m = el.querySelector('.canonical-financial-widget__meta');
-      return { testo: getComputedStyle(v).color, sfondo: getComputedStyle(el).backgroundImage.match(/rgba?\([^)]+\)/g).at(-1), meta: parseFloat(getComputedStyle(m).fontSize) };
-    });
-    assert.ok(contrasto(kpi.testo, kpi.sfondo) >= 4.5, `cifra poco leggibile ${JSON.stringify(kpi)}`);
-    assert.ok(kpi.meta >= 12, 'scritta della fonte sotto 12px');
-    // Agenda di oggi nella Home: righe del colore della carta, mai bianche nel tema scuro.
-    const riga = await page.locator('.home-agenda-row').first().evaluate((el) => getComputedStyle(el).backgroundColor);
-    if (tema === 'dark') assert.notEqual(riga, 'rgb(255, 255, 255)', 'riga bianca nel tema scuro');
+    // HOME-STILE-A: owner = agenda come linea del tempo, attività, richiami, «Il mese», post-it; niente card dei singoli numeri.
+    assert.equal(await page.locator('.canonical-financial-widget').count(), 0, 'card dei numeri ancora visibili');
+    assert.ok(await page.locator('.home-giornata__blocco').count() >= 3, 'linea del tempo assente');
+    assert.equal(await page.locator('.home-agenda-elenco').isVisible(), false, 'elenco agenda ancora visibile su computer');
+    const mese = page.locator('.mese-widget');
+    assert.match(await mese.innerText(), /€ 900[\s\S]*90% di € 1\.000 prodotto/);
+    const valore = await mese.evaluate((el) => ({ testo: getComputedStyle(el.querySelector('.mese-widget__valore')).color, sfondo: getComputedStyle(el).backgroundColor }));
+    assert.ok(contrasto(valore.testo, valore.sfondo) >= 4.5, `cifra del mese poco leggibile ${JSON.stringify(valore)}`);
+    // Post-it: foglio nuovo + 3 note, la lista ha la casella, quella in scadenza è in alto (dopo il foglio nuovo).
+    assert.equal(await page.locator('.postit').count(), 4);
+    assert.match(await page.locator('.postit').nth(1).innerText(), /Richiamare il laboratorio[\s\S]*entro oggi/);
+    assert.equal(await page.locator('.postit__casella input').count(), 2);
+    const carta = await page.locator('.postit').nth(1).evaluate((el) => ({ testo: getComputedStyle(el).color, sfondo: getComputedStyle(el).backgroundColor }));
+    assert.ok(contrasto(carta.testo, carta.sfondo) >= 4.5, 'post-it poco leggibile');
+    const titoli = await page.locator('.home-workspace [style*="uppercase"]').evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => getComputedStyle(e).textTransform));
+    assert.ok(titoli.every((t) => t === 'none'), 'titoli ancora in maiuscolo');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'scroll orizzontale in Home');
     await page.screenshot({ path: `${out}/home-${w}-${tema}.png` });
+    await page.locator('.postit-widget').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${out}/home-postit-${w}-${tema}.png` });
 
     assert.deepEqual(errors, []);
     await context.close();

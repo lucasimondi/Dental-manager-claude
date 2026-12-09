@@ -29,9 +29,9 @@ test('touch-safe move controls reorder only visible widgets in both directions',
   // any of those three existed.
   let layout=createDefaultHomeLayout();
   layout=moveHomeWidgetByOffset(layout,'todo',-1);
-  assert.deepEqual(layout.filter(x=>x.visible).map(x=>x.id),['todo','agenda','appuntamenti','richiami','quick_actions']);
+  assert.deepEqual(layout.filter(x=>x.visible).map(x=>x.id),['todo','agenda','appuntamenti','richiami','quick_actions','postit']);
   layout=moveHomeWidgetByOffset(layout,'todo',1);
-  assert.deepEqual(layout.filter(x=>x.visible).map(x=>x.id),['agenda','todo','appuntamenti','richiami','quick_actions']);
+  assert.deepEqual(layout.filter(x=>x.visible).map(x=>x.id),['agenda','todo','appuntamenti','richiami','quick_actions','postit']);
   assert.deepEqual(moveHomeWidgetByOffset(layout,'agenda',-1),layout);
 });
 
@@ -91,4 +91,29 @@ test('desktop and mobile previews share one layout with responsive grid rules',a
   for (const viewport of [375,768,1024,1440]) assert.ok(viewport >= 375);
   assert.match(css,/@media \(max-width:\s*600px\)/);
   assert.match(css,/@media \(min-width:\s*601px\) and \(max-width:\s*900px\)/);
+});
+
+test('HOME-STILE-A: a layout saved before post-it hides the single number cards once and shows Il mese + Post-it', async () => {
+  const { migrateSavedHomeLayout, isPreStileAHomeLayout } = await import('../src/lib/homeWidgetRegistry.js');
+  const saved = [
+    { id: 'fin_prodotto', order: 0, visible: true, size: 'small' },
+    { id: 'agenda', order: 1, visible: true, size: 'wide' },
+    { id: 'todo', order: 2, visible: true, size: 'medium' },
+    { id: 'wa', order: 3, visible: true, size: 'wide' },
+    { id: 'quick_actions', order: 4, visible: false, size: 'wide', config: { actions: ['a'] } },
+  ];
+  assert.equal(isPreStileAHomeLayout(saved), true);
+  const out = migrateSavedHomeLayout(saved);
+  const vis = out.filter((x) => x.visible).map((x) => x.id);
+  assert.deepEqual(vis.slice(0, 3), ['agenda', 'todo', 'wa']);
+  assert.ok(vis.includes('mese') && vis.includes('postit'));
+  assert.ok(!vis.some((id) => id.startsWith('fin_')));
+  // Other choices untouched: size, hidden quick actions and their config.
+  assert.equal(out.find((x) => x.id === 'wa').size, 'wide');
+  assert.deepEqual(out.find((x) => x.id === 'quick_actions').config, { actions: ['a'] });
+  assert.equal(out.find((x) => x.id === 'quick_actions').visible, false);
+  // Once saved (post-it present) nothing changes any more, even if the user re-enables a number.
+  const later = out.map((x) => (x.id === 'fin_prodotto' ? { ...x, visible: true } : x.id === 'postit' ? { ...x, visible: false } : x));
+  assert.deepEqual(migrateSavedHomeLayout(later), later.map((x, order) => ({ ...x, order })));
+  assert.equal(isPreStileAHomeLayout([]), false);
 });

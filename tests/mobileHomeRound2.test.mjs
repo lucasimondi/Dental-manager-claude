@@ -452,6 +452,8 @@ test('CRITICAL: the banding is presentation only — the persisted registry cont
     'fin_credito_clienti', 'fin_costi_fissi', 'fin_costi_variabili', 'fin_margine_contribuzione',
     'fin_ebitda', 'fin_break_even', 'fin_costo_orario', 'fin_ore_disponibili',
     'fin_produzione_ora', 'fin_incasso_ora', 'quick_actions',
+    // HOME-STILE-A: two new widgets appended at the end, existing order untouched.
+    'mese', 'postit',
   ]);
   const layout = createDefaultHomeLayout();
   assert.deepEqual(layout.map((w) => w.order), layout.map((_, i) => i));

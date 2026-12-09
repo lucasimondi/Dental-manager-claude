@@ -7,14 +7,16 @@ export const HOME_PRESETS = Object.freeze({
   // account), since this preset never listed it. front_desk already had
   // it; clinician_fisio is left as its own narrow, deliberately minimal
   // clinical scope, unchanged.
-  owner: Object.freeze(['fin_incassato', 'fin_prodotto', 'fin_margine_contribuzione', 'fin_ebitda', 'fin_break_even', 'fin_costi_fissi', 'fin_costi_variabili', 'fin_costo_orario', 'fin_ore_disponibili', 'agenda', 'todo', 'richiami']),
+  // HOME-STILE-A (PO 2026-12-08): i nove numeri sono diventati una sola card «Il mese in sintesi»;
+  // le card fin_* restano nel catalogo di «Personalizza Home».
+  owner: Object.freeze(['agenda', 'todo', 'richiami', 'mese', 'postit']),
   // POL-UI-026 follow-up: 'preventivi' was merged into 'andamento_studio'
   // and removed from the registry — this preset referenced the old id, so
   // createRolePresetLayout's presetIds.has(item.id) check silently stopped
   // matching anything for front_desk (front_desk users lost the widget
   // entirely instead of getting the merged one).
-  front_desk: Object.freeze(['agenda', 'appuntamenti', 'todo', 'richiami', 'wa', 'andamento_studio', 'scadenze']),
-  clinician_fisio: Object.freeze(['agenda', 'appuntamenti', 'todo']),
+  front_desk: Object.freeze(['agenda', 'appuntamenti', 'todo', 'richiami', 'wa', 'andamento_studio', 'scadenze', 'postit']),
+  clinician_fisio: Object.freeze(['agenda', 'appuntamenti', 'todo', 'postit']),
 });
 
 export const normalizeHomeRole = (capabilities = []) => {
