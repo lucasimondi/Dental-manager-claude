@@ -5353,3 +5353,5 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 
 ## 2026-12-08 — Claude Code — PASTELLO-TUTTO (branch claude/pastello-tutte-pagine-1796770378, includes #389 and #387)
 - Whole Studio app coordinated to Pastello (palette, tokens, hard-coded blues, pastel gem). Both phone navigation modes kept (PO). Tests 2130/2130, build PASS, new visual pastello-giro PASS. Next candidates: dark theme of the classic patient record; Agenda colours if the PO wants them.
+## 2026-12-08 — Claude Code — SCHEDA-TELEFONO (branch claude/scheda-telefono-pastello-*)
+- Patient record on phone restyled in Pastello keeping every function (PO: «deve avere tutte le cose che ci sono adesso»). Tests listed in current-task. Next: PO tries it; then inner sections and other pages, one PR each; «Mergia» gate.
