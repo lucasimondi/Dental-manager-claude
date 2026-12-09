@@ -1,0 +1,22 @@
+/* AGENDA-PASTELLO (anteprima per il PO, 2026-12-09): l'Agenda di Poliedra con i colori pastello.
+   Solo colori: struttura, viste e funzioni dell'Agenda restano come sono.
+   Sta nell'app (non in shared/agenda) così l'Agenda di Personal non cambia. */
+:root:root .agenda-mobile-floating-controls { --agenda-today: #B0457F; }
+:root:root[data-theme="dark"] .agenda-mobile-floating-controls { --agenda-today: #E59AC6; }
+/* Oggi: cerchio col gradiente Poliedra al posto del rosso. */
+:root:root .agenda-mobile-day-number.is-today {
+  background: linear-gradient(135deg, #8b7cf0, #d77fb4) !important;
+  box-shadow: 0 4px 10px -3px rgba(139, 124, 240, .55);
+}
+/* Ora attuale: linea e pallino rosa al posto del rosso. */
+:root:root .agenda-now-line,
+:root:root .agenda-now-line > div,
+:root:root .agenda-mobile-calendar-scroller .agenda-now-line,
+:root:root .agenda-mobile-calendar-scroller .agenda-now-line > div { background: #d77fb4 !important; }
+:root:root .agenda-now-pill { background: linear-gradient(135deg, #8b7cf0, #d77fb4) !important; }
+/* Dock dell'Agenda sul telefono: casa e dente nei toni pastello. */
+:root:root .poliedron-mobile-dock--agenda .poliedron-mobile-dock__riquadro svg path:nth-child(1) { fill: #F6F2FD; stroke: #C9BDF2; }
+:root:root .poliedron-mobile-dock--agenda .poliedron-mobile-dock__riquadro svg path:nth-child(2) { stroke: #8b7cf0; }
+:root:root .poliedron-mobile-dock--agenda .poliedron-mobile-dock__riquadro svg rect { fill: #d77fb4; }
+:root:root .poliedron-mobile-dock--agenda [aria-label="Studio"] svg path:nth-child(1) { fill: #E9C8EE; stroke: #9B6FD6; }
+:root:root .poliedron-mobile-dock--agenda [aria-label="Studio"] svg path:nth-child(2) { stroke: #fff; }

@@ -39,6 +39,7 @@ import './components/poliedron/PoliedronPhone.css';
 import './components/DesktopGrafica.css'; // DESKTOP-GRAFICA (PO 2026-12-08)
 import './components/TelefonoPastello.css'; // TELEFONO-PASTELLO (PO 2026-12-08)
 import './styles/pastelloTutto.css'; // PASTELLO-TUTTO (PO 2026-12-08)
+import './styles/agendaPastello.css'; // AGENDA-PASTELLO (anteprima PO 2026-12-09)
 import { useIsMobile } from './lib/useIsMobile';
 import { useTheme } from './lib/useTheme';
 import { ceVersioneNuova, caricaVersioneNuova } from './lib/versioneApp.js';
