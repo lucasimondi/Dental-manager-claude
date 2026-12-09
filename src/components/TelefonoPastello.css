@@ -41,5 +41,9 @@
   left: auto !important; top: auto !important; right: calc(10px + env(safe-area-inset-right, 0px)) !important;
   bottom: calc(45vh - 23px) !important; width: 46px !important; height: 46px !important;
 }
+/* Telefono (PO 2026-12-09): in verticale sopra l'immagine in basso a destra, sopra la barra a gruppi;
+   girato, nell'angolo in basso a destra (le linguette Strumenti/Immagine sono a metà altezza). */
+:root body.pol-rx-aperto.pol-rx-verticale .poliedron-orb { bottom: 40vh !important; }
+:root body.pol-rx-aperto.pol-rx-orizzontale .poliedron-orb { bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important; right: calc(12px + env(safe-area-inset-right, 0px)) !important; width: 44px !important; height: 44px !important; }
 :root body.pol-rx-aperto .poliedron-panel-backdrop { z-index: 10070 !important; }
 :root body.pol-rx-aperto .poliedron-panel--mobile, :root body.pol-rx-aperto .poliedron-panel--desktop { z-index: 10071 !important; }
