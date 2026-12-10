@@ -24,13 +24,15 @@ export async function archiviaPersonale(db, doc, archivia=true) {
   const {error}=await db.from('documenti').update({tag}).eq('id',doc.id);
   if(error)throw new Error(error.message);
 }
-export async function salvaValidita(db,doc,data) {
+// promemoria:false salva solo la data sul documento, senza la riga in Scadenze (Aggiungi in due passi).
+export async function salvaValidita(db,doc,data,{promemoria=true}={}) {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(data) || new Date(data+'T12:00:00Z').toISOString().slice(0,10)!==data)throw new Error('Scegli una data valida.');
   // Read latest metadata to preserve unrelated extracted fields.
   const current=await db.from('documenti').select('dati_estratti').eq('id',doc.id).single();
   if(current.error)throw new Error(current.error.message);
   const update=await db.from('documenti').update({dati_estratti:{...(current.data.dati_estratti||{}),scadenza_documento:data}}).eq('id',doc.id);
   if(update.error)throw new Error(update.error.message);
+  if(!promemoria)return;
   const existing=await db.from('scadenze').select('id').eq('documento_id',doc.id).eq('categoria','rinnovo_documento').limit(1);
   if(existing.error)throw new Error(existing.error.message);
   const row={documento_id:doc.id,data,descrizione:`Rinnovo ${doc.titolo || 'documento'}${doc.persona?' · '+doc.persona:''}`,categoria:'rinnovo_documento',importo:null,completata:false,storica:false};

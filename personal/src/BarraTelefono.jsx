@@ -19,7 +19,7 @@ const Icona = ({ id }) => <svg viewBox="0 0 24 24" width="22" height="22" aria-h
 
 // Aggiunte rapide del foglio: id di ctx.aggiungi (lib/ingressi.js, Aggiungi.jsx).
 export const AGGIUNTE_RAPIDE = [
-  ['documento', 'Scansiona', 'M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10'],
+  ['documentoNuovo', 'Documento', 'M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10'],
   ['spesa', 'Spesa', 'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0'],
   ['evento', 'Impegno', 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4'],
   ['pagamento', 'Promemoria', 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'],

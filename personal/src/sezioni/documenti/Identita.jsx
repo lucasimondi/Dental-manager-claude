@@ -53,7 +53,7 @@ export function PaginaIdentita({ ctx, persona: personaIniziale = null }) {
     } catch (e) { ctx.mostra(e.message); }
   };
   const cambia = (id) => setScelti((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : xs.length >= MASSIMO_INVIO ? xs : [...xs, id]));
-  const aggiungi = (p) => apri({ tipo: 'carica', opzioni: { persona: p, categoria: null, fascicolo: 'identita', portafoglio: true } });
+  const aggiungi = (p) => apri({ tipo: 'aggiungi-documento', opzioni: { persona: p, fascicolo: 'identita', portafoglio: true } });
 
   return (
     <div className={`ppd ppd-identita${scelti.length ? ' con-invio' : ''}`}>

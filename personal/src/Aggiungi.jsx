@@ -165,7 +165,7 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
     const altri = elenco.filter((f) => tipoFile(f) === 'altro');
     if (altri.length) {
       // Word, Excel e simili non diventano PDF: si archiviano così come sono.
-      if (!pagine.length && elenco.length === 1) { sostituisci({ tipo: 'carica', file: altri[0], opzioni: { ...opzioni, scelto: true } }); return; }
+      if (!pagine.length && elenco.length === 1) { sostituisci(opzioni.ritorno ? { tipo: opzioni.ritorno, file: altri[0], opzioni } : { tipo: 'carica', file: altri[0], opzioni: { ...opzioni, scelto: true } }); return; }
       mostra(`Non uniti nel PDF: ${altri.map((f) => f.name).join(', ')}. Aggiungili da soli.`);
     }
     inCorso.current = true;
@@ -234,7 +234,12 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
   const pronta = !lavoro && pronto?.file && pronto.chiave === chiave;
   // SCAN-HUB: in Scan i PDF archiviati, inviati o scaricati restano nei Recenti del telefono.
   const ricorda = (files) => ctx.ricorda?.(files);
-  const archiviaFile = (file) => { ricorda([file]); sostituisci({ tipo: 'carica', file, opzioni: { ...opzioni, descrizione: file.name.replace(/\.pdf$/i, ''), scelto: true, soloArchiviazione: true, nonAnalizzare: true } }); };
+  // DOCUMENTI-NUOVO: arrivati da «Aggiungi un documento» (due passi) si torna al passo 2 con il PDF pronto.
+  const archiviaFile = (file) => {
+    ricorda([file]);
+    if (opzioni.ritorno) { sostituisci({ tipo: opzioni.ritorno, file, opzioni: { ...opzioni, descrizione: nome.trim() || opzioni.descrizione || '', nonAnalizzare: true } }); return; }
+    sostituisci({ tipo: 'carica', file, opzioni: { ...opzioni, descrizione: file.name.replace(/\.pdf$/i, ''), scelto: true, soloArchiviazione: true, nonAnalizzare: true } });
+  };
   const archivia = () => { if (pronta) archiviaFile(pronto.file); };
   const modifica = async (elementi) => {
     if (inCorso.current) return;
@@ -318,7 +323,7 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
           <p className="pp-riga-meta">Mail e WhatsApp aprono la condivisione del telefono: scegli lì l’app destinataria.</p>
           {!separati && <div className="scan-output-actions">
             <button className="pp-bottone pp-bottone-chiaro" disabled={!pronta} onClick={() => modifica(selezionate)}>Apri · Modifica · Firma</button>
-            <button className="pp-bottone" disabled={!pronta} onClick={archivia}>Archivia il PDF</button>
+            <button className="pp-bottone" disabled={!pronta} onClick={archivia}>{opzioni.ritorno ? 'Continua' : 'Archivia il PDF'}</button>
           </div>}
           {pronta && pronto.files.map((file, i) => <div className="scan-output-file" key={`${chiave}:${i}`}><span>{file.name}</span><button className="pp-testo-link" onClick={() => { scaricaDocumento(file); ricorda([file]); }}>Scarica PDF</button>{separati && <button className="pp-testo-link" onClick={() => archiviaFile(file)}>Archivia</button>}</div>)}
           {stato && <p className="pp-riga-meta" role="status">{stato}</p>}

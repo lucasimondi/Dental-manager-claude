@@ -99,8 +99,8 @@ try {
     await foglio.waitFor();
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
     await page.screenshot({ path: `${out}/${nome}-gemma.png` });
-    await foglio.getByRole('button', { name: 'Scansiona' }).click();
-    assert.deepEqual(await page.evaluate(() => window.corniceTest.aggiungi), ['documento']);
+    await foglio.getByRole('button', { name: 'Documento' }).click();
+    assert.deepEqual(await page.evaluate(() => window.corniceTest.aggiungi), ['documentoNuovo']);
     assert.equal(await foglio.count(), 0, 'il foglio si chiude');
     await nav.getByRole('button', { name: 'Poliedron: chiedi o aggiungi' }).click();
     await page.getByLabel('Chiedi a Poliedron').fill('ricordami il bollo');

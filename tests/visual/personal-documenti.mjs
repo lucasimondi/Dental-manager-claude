@@ -81,7 +81,7 @@ try {
     await page.screenshot({ path: `${out}/${schema}-home.png`, fullPage: true });
     // Tocchi: + aggiunge un documento, Identità apre la pagina, accesso rapido, Ultimi arrivati «Tutti» → Sfoglia recenti.
     await page.getByRole('button', { name: 'Aggiungi un documento' }).click();
-    assert.deepEqual(await page.evaluate(() => window.docTest.aggiunti), ['documento']);
+    assert.deepEqual(await page.evaluate(() => window.docTest.aperti.at(-1)), { tipo: 'aggiungi-documento' });
     await id.getByRole('button', { name: 'Tutti · Invia' }).click();
     assert.deepEqual(await page.evaluate(() => window.docTest.aperti.at(-1)), { tipo: 'identita' });
     await page.getByRole('button', { name: /Firmati/ }).click();
@@ -119,7 +119,7 @@ try {
     assert.equal(await pg.locator('.ppd-doc').count(), 1);
     assert.equal(await pg.getByRole('status').count(), 0, 'Bruno: niente da rinnovare');
     await pg.getByRole('button', { name: 'Aggiungi documento di Bruno' }).click();
-    assert.deepEqual(await pg.evaluate(() => window.docTest.aperti.at(-1)), { tipo: 'carica', opzioni: { persona: 'Bruno Prova', categoria: null, fascicolo: 'identita', portafoglio: true } });
+    assert.deepEqual(await pg.evaluate(() => window.docTest.aperti.at(-1)), { tipo: 'aggiungi-documento', opzioni: { persona: 'Bruno Prova', fascicolo: 'identita', portafoglio: true } });
     if (schema === 'light') await pg.screenshot({ path: `${out}/light-identita-bruno.png` });
     assert.deepEqual(p2.errors, [], `${schema}: errori Identità`);
     await p2.context.close();

@@ -84,3 +84,58 @@
   html.pp-pastello .ppd-icona-tonda { background: #3d1f30; }
 }
 .ppd .pp-mie-testa .pp-testo-link { min-height: 44px; min-width: 44px; padding: 0 10px; margin-right: -8px; color: var(--pp-blu); font-weight: 600; font-size: 15px; }
+
+/* DOCUMENTI-NUOVO passo 3 — «Aggiungi un documento» in due passi (.ppa-*). */
+.ppa { gap: 14px; }
+.ppa-passi { display: flex; align-items: center; justify-content: space-between; color: var(--pp-grigio); font-size: 13px; font-weight: 600; }
+.ppa-puntini { display: flex; gap: 6px; }
+.ppa-puntini i { width: 22px; height: 6px; border-radius: 3px; background: var(--pp-linea); }
+.ppa-puntini i.ppa-attivo { background: linear-gradient(90deg, #6d55d6, #b0457f); }
+.ppa-titolo { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.ppa-titolo span { width: 26px; height: 26px; border-radius: 13px; background: var(--pp-blu-chiaro); color: var(--pp-blu); font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.ppa-testa2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ppa-proposto { padding: 4px 10px; border-radius: 12px; background: var(--pp-blu-chiaro); color: var(--pp-blu); font-size: 12px; font-weight: 700; }
+.ppa-sorgenti { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ppa-sorgente { min-height: 124px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14px 6px; border: 1px solid var(--pp-linea); border-radius: 20px; background: var(--pp-superficie); color: var(--pp-inchiostro); font: inherit; text-align: center; cursor: pointer; box-shadow: 0 6px 20px rgba(90, 67, 192, .06); }
+.ppa-sorgente strong { font-size: 15px; }
+.ppa-sorgente > span:last-child { font-size: 12px; color: var(--pp-grigio); }
+.ppa-sorgente-icona { width: 48px; height: 48px; border-radius: 16px; background: var(--pp-blu-chiaro); display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.ppa-sorgente-icona svg { stroke: var(--pp-blu); }
+.ppa-scansiona { background: linear-gradient(150deg, #6d55d6, #b0457f); border-color: transparent; color: #fff; }
+.ppa-scansiona > span:last-child { color: rgba(255, 255, 255, .85); }
+.ppa-scansiona .ppa-sorgente-icona { background: rgba(255, 255, 255, .2); }
+.ppa-scansiona .ppa-sorgente-icona svg { stroke: #fff; }
+.ppa-nota { margin: 0; color: var(--pp-grigio); font-size: 13px; }
+.ppa-campi { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ppa-anteprima { display: flex; align-items: center; gap: 12px; padding: 12px; }
+.ppa-anteprima img, .ppa-anteprima-icona { flex: none; width: 64px; height: 80px; border-radius: 10px; object-fit: cover; background: var(--pp-blu-chiaro); display: flex; align-items: center; justify-content: center; }
+.ppa-anteprima-icona svg { stroke: var(--pp-blu); }
+.ppa-anteprima-testi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ppa-anteprima-testi strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppa-anteprima-testi > span { font-size: 13px; color: var(--pp-grigio); }
+.ppa-ritaglia { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 0 2px; margin: 0; font-size: 14px; white-space: nowrap; text-align: left; }
+.ppa-ritaglia svg { stroke: var(--pp-blu); }
+.ppa-cambia-file { align-self: flex-start; padding: 0 6px; }
+.ppa-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ppa-campo > span { font-size: 13px; font-weight: 700; color: var(--pp-grigio); }
+.ppa-campo input, .ppa-campo select { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--pp-linea); border-radius: 14px; background: var(--pp-superficie); color: var(--pp-inchiostro); font: 500 16px Inter, system-ui, sans-serif; }
+.ppa-campo input:focus, .ppa-campo select:focus { outline: none; border-color: var(--pp-blu); box-shadow: 0 0 0 4px var(--pp-blu-chiaro); }
+.ppa-valore { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 6px 0 14px; border: 1.5px solid var(--pp-linea); border-radius: 14px; background: var(--pp-superficie); }
+.ppa-valore strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppa-valore .ppd-link { margin-right: 0; }
+.ppa-due { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ppa-interruttore { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 16px; background: var(--pp-superficie); border: 1px solid var(--pp-linea); cursor: pointer; }
+.ppa-interruttore > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ppa-interruttore small { color: var(--pp-grigio); font-size: 12px; }
+.ppa-interruttore input { order: 2; margin-left: auto; flex: none; appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 14px; background: var(--pp-linea); position: relative; cursor: pointer; transition: background .2s; }
+.ppa-interruttore input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 11px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
+.ppa-interruttore input:checked { background: var(--pp-blu); }
+.ppa-interruttore input:checked::after { transform: translateX(20px); }
+.ppa-interruttore input:focus-visible { outline: 3px solid var(--pp-blu); outline-offset: 2px; }
+.ppa-azioni { display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+.ppa-archivia, .ppa-altro { min-height: 52px; border-radius: 26px; font: 700 16px Inter, system-ui, sans-serif; cursor: pointer; }
+.ppa-archivia { border: 0; color: #fff; background: linear-gradient(135deg, #6d55d6, #b0457f); box-shadow: 0 8px 22px rgba(90, 67, 192, .28); }
+.ppa-altro { border: 1.5px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-blu); }
+.ppa-archivia:disabled, .ppa-altro:disabled { opacity: .6; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .ppa-interruttore input, .ppa-interruttore input::after { transition: none; } }
+@media (max-width: 360px) { .ppa-sorgenti { gap: 8px; } .ppa-sorgente { min-height: 112px; } }

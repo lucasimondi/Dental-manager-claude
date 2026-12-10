@@ -120,7 +120,7 @@ export function DocumentiNuovo({ ctx, Classica }) {
     <div className="ppd">
       <header className="ppd-testa">
         <div><h1>Documenti</h1>{totale > 0 && <span>{totale.toLocaleString('it-IT', { useGrouping: 'always' })} documenti</span>}</div>
-        <button type="button" className="ppd-piu" aria-label="Aggiungi un documento" onClick={() => (ctx.aggiungi ? ctx.aggiungi('documento') : ctx.apri({ tipo: 'scansione' }))}><IconaPiu size={24} /></button>
+        <button type="button" className="ppd-piu" aria-label="Aggiungi un documento" onClick={() => ctx.apri({ tipo: 'aggiungi-documento' })}><IconaPiu size={24} /></button>
       </header>
       <div className="ppd-schede" role="tablist" aria-label="Documenti">
         {SCHEDE_DOCUMENTI.map(([k, nome]) => <button key={k} type="button" role="tab" aria-selected={scheda === k} className={scheda === k ? 'attiva' : ''} onClick={() => { setSfogliaDa(null); setScheda(k); }}>{nome}</button>)}

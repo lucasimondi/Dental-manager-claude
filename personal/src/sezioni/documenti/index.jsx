@@ -21,6 +21,7 @@ const PaginaFirmati = differito(() => import('./Firmati.jsx'), 'PaginaFirmati');
 const PaginaEsplora = differito(() => import('./Esplora.jsx'), 'PaginaEsplora');
 // IDENTITA-NUOVA (PO 2026-12-10, passo 3): Identità come nel mockup (persone, stato, invio insieme).
 const PaginaIdentita = differito(() => import('./Identita.jsx'), 'PaginaIdentita');
+const PaginaAggiungiDocumento = differito(() => import('./AggiungiDocumento.jsx'), 'PaginaAggiungiDocumento');
 // DOCUMENTI-AZIONI: l'elenco con «•••», selezione, Scarica / invia e Pratica, usato anche da Legal.
 export const ElencoSelezionabile = differito(() => import('./Selezione.jsx'), 'ElencoSelezionabile');
 // PRATICHE-CARTELLE: le pratiche come cartelle (Legal) e la loro griglia (ricerca della Home).
@@ -54,6 +55,8 @@ export const documenti = {
     salute: { titolo: 'La mia salute ed esami', render: (p, { ctx }) => <PaginaSalute ctx={ctx} /> },
     'modifica-immagine': { titolo: 'Ritaglia e converti', modulo: true, render: (p, { ctx, sostituisci }) => <PaginaModificaImmagine id={p.id} pdf={!!p.pdf} ctx={ctx} sostituisci={sostituisci} /> },
     carica: { titolo: 'Archivia un documento', modulo: true, render: (p, { ctx, sostituisci }) => <PaginaCarica opzioni={p.opzioni || {}} file={p.file} ctx={ctx} sostituisci={sostituisci} /> },
-    scansione: { titolo: 'Scansiona o allega', modulo: true, render: (p, { ctx, sostituisci }) => <PaginaScansione ctx={ctx} opzioni={p.opzioni} sostituisci={sostituisci} /> },
+    scansione: { titolo: 'Scansiona o allega', modulo: true, render: (p, { ctx, sostituisci }) => <PaginaScansione ctx={ctx} opzioni={p.opzioni} files={p.files} sostituisci={sostituisci} /> },
+    // DOCUMENTI-NUOVO passo 3: «Aggiungi un documento» in due passi (telefono, cornice Nuovo).
+    'aggiungi-documento': { titolo: 'Aggiungi un documento', modulo: true, render: (p, { ctx, sostituisci }) => <PaginaAggiungiDocumento ctx={ctx} opzioni={p.opzioni || {}} file={p.file || null} sostituisci={sostituisci} /> },
   },
 };
