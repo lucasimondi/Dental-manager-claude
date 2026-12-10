@@ -17,18 +17,26 @@ export async function archivio() {
   return client;
 }
 
-/** { collegato, scadenze } — scadenze: { id, data, descrizione, importo, completata }. Mai un errore verso l'agenda. */
+/** { collegato, scadenze, bimbe } — scadenze: { id, data, descrizione, importo, completata }; bimbe (BIMBE-SCUOLA):
+ *  { id, data, ora, titolo, colore } dagli impegni delle schede di Bimbe. Mai un errore verso l'agenda. */
 export async function leggiScadenzePersonali() {
   try {
     const db = await archivio();
     const { data } = await db.auth.getSession();
-    if (!data?.session) return { collegato: false, scadenze: [] };
-    const { scadenzeAgenda } = await import('../../personal/src/lib/archivio.js');
-    const righe = await scadenzeAgenda(db);
-    return { collegato: true, scadenze: (righe || []).filter((s) => s?.data && !s.completata) };
+    if (!data?.session) return { collegato: false, scadenze: [], bimbe: [] };
+    const [{ scadenzeAgenda }, { caricaCose }, { impegniPerAgenda }] = await Promise.all([
+      import('../../personal/src/lib/archivio.js'), import('../../personal/src/lib/mieCose.js'), import('../../personal/src/lib/bimbeScuola.js'),
+    ]);
+    const [righe, schede] = await Promise.all([scadenzeAgenda(db), caricaCose(db, 'bimbe').catch(() => [])]);
+    return { collegato: true, scadenze: (righe || []).filter((s) => s?.data && !s.completata), bimbe: impegniPerAgenda(schede || []) };
   } catch {
-    return { collegato: false, scadenze: [] };
+    return { collegato: false, scadenze: [], bimbe: [] };
   }
+}
+
+/** BIMBE-SCUOLA: gli impegni delle bimbe di un giorno, come pillole flottanti col colore della bimba. */
+export function impegniBimbeDelGiorno(impegni = [], giorno, apri) {
+  return impegni.filter((x) => x.data === giorno).map((x) => ({ id: x.id, title: x.titolo, color: x.colore, onOpen: () => apri(x) }));
 }
 
 /** Le scadenze di un giorno, già nella forma degli impegni del giorno flottanti. */

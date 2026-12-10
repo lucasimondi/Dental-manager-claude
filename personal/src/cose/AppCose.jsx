@@ -12,6 +12,7 @@ import { Conferma, Vuoto } from '../ui.jsx';
 import { IconaApp } from './IconeCose.jsx';
 import { Allegati } from './Allegati.jsx';
 import { AccessoFamiglia } from './AccessoFamiglia.jsx'; // BIMBE-FAMIGLIA
+import { OrarioScuola, PannelloBimbe } from './BimbeScuola.jsx'; // BIMBE-SCUOLA
 import './cose.css';
 
 const ATTESA = 700;
@@ -111,6 +112,8 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false, famiglia = fals
       </button>)}
     </section>}
 
+    {idAmbito === 'bimbe' && schede.length > 0 && <PannelloBimbe schede={schede} cambia={cambia} />}
+
     <div className="pp-ac-barra">
       {schede.length > 2 && <input className="pp-md-cerca" type="search" placeholder={`Cerca: targa, polizza, ${idAmbito === 'salute' ? 'medico, allergie' : idAmbito === 'bimbe' ? 'scuola, pediatra' : idAmbito === 'casa' ? 'POD, caldaia' : 'officina'}…`} value={cerca} onChange={(e) => setCerca(e.target.value)} aria-label={`Cerca in ${a.nome}`} />}
       {documenti && <button type="button" className="pp-bottone pp-bottone-chiaro" onClick={documenti}>{idAmbito === 'salute' ? 'Referti ed esami' : 'Documenti'}</button>}
@@ -125,7 +128,7 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false, famiglia = fals
       {visibili.map((s) => <Scheda key={s.id} s={s} a={a} ctx={ctx} aParte={aParte} famiglia={famiglia} cambia={(p, subito) => cambia(s.id, p, subito)} archivia={() => archivia(s.id)} mostra={ctx.mostra} />)}
       {!visibili.length && cerca && <div className="pp-md-scheda pp-md-vuota">Nessuna scheda contiene «{cerca}».</div>}
       <div className="pp-md-scheda pp-md-nuova" data-scheda="nuova">
-        <strong>{schede.length ? 'Aggiungi' : `Inizia: aggiungi ${idAmbito === 'auto' ? 'il tuo primo veicolo' : idAmbito === 'casa' ? 'la tua casa' : 'una persona'}`}</strong>
+        <strong>{schede.length ? 'Aggiungi' : `Inizia: aggiungi ${idAmbito === 'auto' ? 'il tuo primo veicolo' : idAmbito === 'casa' ? 'la tua casa' : idAmbito === 'bimbe' ? 'la prima bimba' : 'una persona'}`}</strong>
         <span>{idAmbito === 'auto' ? 'Auto, moto, barca o altro mezzo: poi metti la foto, la polizza e le scadenze. Le multe di altri veicoli vanno in «Multe e pedaggi».' : idAmbito === 'casa' ? 'Casa, studio, box o terreno: utenze, catasto, assicurazione e manutenzioni.' : 'Tu, un familiare o un animale: medico, tessera sanitaria, allergie e controlli.'}</span>
         {a.tipi.map(([t, n]) => <button key={t} type="button" className="pp-bottone pp-bottone-chiaro" onClick={() => aggiungi(t)}>+ {n}</button>)}
       </div>
@@ -242,6 +245,7 @@ function Scheda({ s, a, ctx, aParte, famiglia, cambia, archivia, mostra }) {
     {vuoti > 0 && !modifica && <p className="pp-md-mancano">{vuoti === 1 ? '1 dato da compilare' : `${vuoti} dati da compilare`}: tocca il campo vuoto e scrivi.</p>}
 
     {a.gruppi.map(([g, titolo]) => {
+      if (g === 'orario') return <OrarioScuola key={g} s={s} cambia={cambia} />; // BIMBE-SCUOLA
       const righe = campiDi(s, g);
       // BIMBE-PASSWORD: le schede create prima hanno il gruppo vuoto: un tocco aggiunge account e password.
       if (!righe.length && !modifica && g === 'account') return <section key={g} className="pp-md-gruppo"><h4>{titolo}</h4>

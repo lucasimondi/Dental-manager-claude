@@ -36,7 +36,7 @@ test('scadenze personali come impegni del giorno flottanti', () => {
 test('lettura delle scadenze: archivio separato, nessun nuovo accesso, nessun token preso dall\'indirizzo, solo telefono', () => {
   const lib = read('src/lib/scadenzePersonali.js');
   assert.match(lib, /detectSessionInUrl: false/);
-  assert.match(lib, /if \(!data\?\.session\) return \{ collegato: false, scadenze: \[\] \};/);
+  assert.match(lib, /if \(!data\?\.session\) return \{ collegato: false, scadenze: \[\], bimbe: \[\] \};/); // BIMBE-SCUOLA
   assert.doesNotMatch(lib, /signIn|insert\(|update\(|delete\(|\.upsert\(/, 'sola lettura, nessun accesso');
   assert.match(read('personal/src/lib/archivioConfig.js'), /ARCHIVIO_STORAGE_KEY = 'poliedron-personal-auth'/);
   const agenda = read('src/components/Agenda.jsx');
