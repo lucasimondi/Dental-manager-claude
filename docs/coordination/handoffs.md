@@ -5375,3 +5375,10 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 ## 2026-12-09 — Claude Code — RADIOGRAFIE-NITIDEZZA-2 (branch claude/panoramiche-nitidezza-179684924731524, PR #395)
 - Stronger viewing filters (3-scale sharpening with noise threshold + new CLAHE «Dettaglio»), in a Web Worker. Files: src/lib/radiografie/{filtri.js,filtriWorker.js,filtraAsync.js,carica.js}, src/components/RadiografiaViewer.{jsx,css}, tests/radiografie.test.mjs, tests/visual/radiografie-telefono.mjs. DB none. Tests 2147/2147, builds PASS, visual PASS.
 - Next: PO tries on real panoramics and says if defaults are right; PR merged only on «Mergia».
+
+## 2026-12-10 — Claude Code — CORNICE-PERSONAL passo 1 (branch claude/wizardly-meitner-yxxl4o from 87222ae)
+- Objective: Personal app frame per the PO-approved proposal (style A Pastello): phone bar Oggi · Documenti · gem · Vita · Studio, gem sheet (ask + quick adds), new Vita section, Agenda card on Oggi, switch Nuovo/Classico in Impostazioni › Aspetto.
+- Files: personal/src/{App.jsx,main.jsx,BarraTelefono.jsx,barraTelefono.css,pastello.css,lib/cornice.js,sezioni/index.js,sezioni/vita/*,sezioni/altro/HomeTelefono.jsx,sezioni/impostazioni/Impostazioni.jsx}, tests/personalSezioni.test.mjs, tests/visual/personal-cornice.{html,fixture.jsx,mjs}, docs/coordination/*.
+- DB: none. Deploy: normal Vercel build.
+- Tests: npm test 2147/2147, build:personal PASS, visual personal-cornice PASS.
+- Next: PO tries it on the phone; PR only on PO request, merge only on «Mergia»; then step 2 (Oggi).

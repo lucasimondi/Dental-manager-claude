@@ -33,6 +33,7 @@ import { Accesso, NuovaPassword, SenzaAccesso, useRuolo } from './Accesso.jsx';
 import { sezione, pagina, titoloPagina } from './sezioni/index.js';
 import { IconaPiu, IconaImpostazioni } from './Icone.jsx';
 import IconaGiorno from '../../shared/altro/IconaGiorno.jsx';
+import { CorniceTelefono, useCornice } from './BarraTelefono.jsx'; // CORNICE-PERSONAL (PO 2026-12-10): barra del telefono con la gemma
 
 impostaToken(tokenSessione);
 
@@ -54,6 +55,7 @@ function Archivio({ email }) {
   const [versioneRecenti, setVersioneRecenti] = useState(0); // SCAN-APP: Recenti di Scan aperto in Personal
   const [fascicoli, setFascicoli] = useState([]);
   const [foglio, setFoglio] = useState(false);
+  const { barraNuova } = useCornice();
   const [chat, setChat] = useState(CHAT_VUOTA);
   const [impostazioni, setImpostazioni] = useState(() => JSON.parse(JSON.stringify(IMPOSTAZIONI_PREDEFINITE)));
   etichetteWidget.current = impostazioni.etichette;
@@ -138,7 +140,7 @@ function Archivio({ email }) {
   const sopra = visibili.some((f) => f.stato === 'ingrandita');
 
   return (
-    <div className={`pp-app pp-vista-${vista}`}>
+    <div className={`pp-app pp-vista-${vista}${barraNuova ? ' pp-barra-nuova' : ''}`}>
       {Object.entries(INGRESSI).map(([id, c]) => <input key={id} ref={(el) => { ingressi.current[id] = el; }} type="file" accept={c.accept} capture={c.capture} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) apri(c.pagina(f)); }} />)}
       <header className={`pp-testata${attuale.classeTestata && !sopra ? ` ${attuale.classeTestata}` : ''}`}>
         {!attuale.senzaTitolo && <div className="pp-testata-titoli"><button className="pp-brand" onClick={() => vai('agenda')} aria-label="Poliedron Personal · Home"><span className="pp-brand-moderno"><IconaGiorno size={24} className="pp-icona-giorno" /></span><span>Poliedron <small>PERSONAL</small></span></button><h1>{vista === 'oggi' ? saluto() : attuale.nome}</h1></div>}
@@ -159,8 +161,9 @@ function Archivio({ email }) {
           Personale, a destra ora, data e notifiche). Stesse viste e stessi percorsi del dock di prima. */}
       <BarraApplicazioni vista={vista} pagine={visibili} finestre={pagine} inPrimo={inPrimo?.chiave} onFinestra={fs.azioni.icona} onChiudiFinestra={fs.azioni.chiudi} onDesktop={fs.azioni.desktop} conteggi={conteggi} email={email} vai={vai} apri={apri}
         onEsci={() => archivioDb.auth.signOut()} />
-      {!sopra && !attuale.senzaPiu && <TastoAcquisisci className="pp-acquisisci" onClick={() => apri({ tipo: 'scansione', opzioni: { destinazione: true } })} />}
-      {!sopra && !attuale.senzaPiu && <button className="pp-fab" onClick={() => setFoglio(true)} aria-label="Aggiungi"><IconaPiu size={26} /></button>}
+      {barraNuova && <CorniceTelefono vista={vista} conteggi={conteggi} vai={vai} aggiungi={aggiungi} setChat={setChat} onTutte={() => setFoglio(true)} />}
+      {!barraNuova && !sopra && !attuale.senzaPiu && <TastoAcquisisci className="pp-acquisisci" onClick={() => apri({ tipo: 'scansione', opzioni: { destinazione: true } })} />}
+      {!barraNuova && !sopra && !attuale.senzaPiu && <button className="pp-fab" onClick={() => setFoglio(true)} aria-label="Aggiungi"><IconaPiu size={26} /></button>}
       {foglio && <FoglioAggiungi iniziale={typeof foglio === 'string' ? foglio : null} onScegli={aggiungi} onChiudi={() => setFoglio(false)} />}
       {toast && (
         <div className={`pp-toast${toast.azione ? ' pp-toast-azione' : ''}`} role="status">

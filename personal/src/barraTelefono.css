@@ -1,0 +1,49 @@
+/* CORNICE-PERSONAL — barra del telefono e foglio della gemma (stile A Pastello, mockup B/D). */
+.ppb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: flex; align-items: center; gap: 2px;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--pp-superficie) 94%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+  border-top: 1px solid var(--pp-linea); border-radius: 22px 22px 0 0; box-shadow: 0 -6px 24px rgba(34, 29, 51, .08); }
+body.pp-tastiera .ppb { display: none; }
+.ppb-voce { flex: 1; min-width: 0; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 0; background: none; color: var(--pp-grigio); font: 500 12px/1.1 Inter, system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ppb-pillola { position: relative; width: 56px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; transition: background-color .2s ease; }
+.ppb-voce svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ppb-voce.attiva { color: var(--pp-blu); font-weight: 700; }
+.ppb-voce.attiva .ppb-pillola { background: var(--pp-blu-chiaro); }
+.ppb-numero { position: absolute; top: -3px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px;
+  background: var(--pp-rosso, #b42318); color: #fff; font: 700 11px/18px Inter, system-ui, sans-serif; text-align: center; }
+.ppb-gemma { flex: none; width: 62px; height: 62px; margin-top: -24px; border-radius: 31px; border: 0; background: var(--pp-superficie);
+  box-shadow: 0 8px 22px rgba(90, 67, 192, .28); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .15s ease; }
+.ppb-gemma:active { transform: scale(.94); }
+.ppb-gemma.attiva { box-shadow: 0 0 0 3px var(--pp-blu-chiaro), 0 8px 22px rgba(90, 67, 192, .28); }
+.ppb button:focus-visible, .ppf button:focus-visible { outline: 3px solid var(--pp-blu); outline-offset: 2px; }
+
+.ppf-sfondo { position: fixed; inset: 0; z-index: 1300; background: rgba(34, 29, 51, .38); display: flex; align-items: flex-end; animation: ppf-sfuma .18s ease-out; }
+.ppf { width: 100%; max-width: 560px; margin: 0 auto; box-sizing: border-box; background: var(--pp-superficie); color: var(--pp-inchiostro);
+  border-radius: 28px 28px 0 0; padding: 10px 16px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px;
+  box-shadow: 0 -12px 40px rgba(34, 29, 51, .2); animation: ppf-sale .22s cubic-bezier(.2, .8, .2, 1); }
+.ppf-maniglia { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--pp-linea); }
+.ppf-testa { display: flex; align-items: center; gap: 10px; }
+.ppf-testa strong { flex: 1; font-size: 18px; }
+.ppf-chiudi { width: 44px; height: 44px; border: 0; border-radius: 22px; background: var(--pp-blu-chiaro); color: var(--pp-inchiostro); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.ppf-chiudi svg, .ppf-chiedi svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.ppf-chiedi { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 0 6px 0 16px; border: 1.5px solid var(--pp-blu); border-radius: 27px; background: var(--pp-superficie); }
+.ppf-chiedi:focus-within { box-shadow: 0 0 0 4px var(--pp-blu-chiaro); }
+.ppf-chiedi input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--pp-inchiostro); font: 16px Inter, system-ui, sans-serif; }
+.ppf-chiedi button { width: 44px; height: 44px; border: 0; border-radius: 22px; background: linear-gradient(135deg, #6d55d6, #b0457f); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.ppf-etichetta { margin: 0; font-size: 13px; font-weight: 600; color: var(--pp-grigio); }
+.ppf-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ppf-azione { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 88px; padding: 12px 4px; border: 1px solid var(--pp-linea); border-radius: 18px;
+  background: var(--pp-superficie); color: var(--pp-inchiostro); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; }
+.ppf-azione:active { transform: scale(.97); }
+.ppf-icona { width: 42px; height: 42px; border-radius: 13px; background: var(--pp-blu-chiaro); color: var(--pp-blu); display: flex; align-items: center; justify-content: center; }
+.ppf-icona svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ppf-piede { display: flex; justify-content: space-between; gap: 8px; }
+.ppf-link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--pp-blu); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
+@keyframes ppf-sale { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@keyframes ppf-sfuma { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ppf, .ppf-sfondo { animation: none; } .ppb-gemma, .ppb-pillola { transition: none; } }
+
+/* Con la barra nuova: niente barra stile Windows, + e Acquisisci sul telefono; spazio in fondo per la barra. */
+.pp-barra-nuova .pb-barra, .pp-barra-nuova .pp-fab, .pp-barra-nuova .pp-acquisisci { display: none !important; }
+.pp-barra-nuova { --pp-dock: 70px; }
