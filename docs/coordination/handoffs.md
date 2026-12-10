@@ -5377,7 +5377,7 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Next: PO tries on real panoramics and says if defaults are right; PR merged only on «Mergia».
 
 ## 2026-12-10 — Claude Code — CORNICE-PERSONAL passo 1 (branch claude/wizardly-meitner-yxxl4o from 87222ae)
-- Objective: Personal app frame per the PO-approved proposal (style A Pastello): phone bar Oggi · Documenti · gem · Vita · Studio, gem sheet (ask + quick adds), new Vita section, Agenda card on Oggi, switch Nuova/Classica in Impostazioni › Aspetto.
+- Objective: Personal app frame per the PO-approved proposal (style A Pastello): phone bar Oggi · Documenti · gem · Vita · Studio, gem sheet (ask + quick adds), new Vita section, Agenda card on Oggi, switch Nuovo/Classico in Impostazioni › Aspetto.
 - Files: personal/src/{App.jsx,main.jsx,BarraTelefono.jsx,barraTelefono.css,pastello.css,lib/cornice.js,sezioni/index.js,sezioni/vita/*,sezioni/altro/HomeTelefono.jsx,sezioni/impostazioni/Impostazioni.jsx}, tests/personalSezioni.test.mjs, tests/visual/personal-cornice.{html,fixture.jsx,mjs}, docs/coordination/*.
 - DB: none. Deploy: normal Vercel build.
 - Tests: npm test 2147/2147, build:personal PASS, visual personal-cornice PASS.
