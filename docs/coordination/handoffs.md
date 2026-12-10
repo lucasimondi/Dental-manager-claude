@@ -5387,7 +5387,18 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Phone Oggi per mockup: Adesso (next personal commitment + 3 days), Da fare (first 3), Le tue app (4, chosen per device). Only with «Nuovo». Files: personal/src/lib/oggi.js, personal/src/sezioni/altro/{Oggi.jsx,oggi.css,HomeTelefono.jsx}, personal/src/pastello.css, tests/personalOggi.test.mjs, tests/visual/personal-cornice.mjs, tests/visual/personal-home-telefono.mjs, docs/coordination/*. DB none.
 - Tests 2157/2157, build PASS, visual PASS. Next: PO tries; PR on request; merge on «Mergia»; then step 3.
 
+## 2026-12-10 — Claude Code — BIMBE-SCUOLA
+- TASK BIMBE-SCUOLA; OWNER Claude Code; previous task OGGI-PERSONAL passo 2 (merged #397, 3c1f6ae); BRANCH `claude/adoring-cori-mkqkd3`.
+- OBJECTIVE: PO "Riprendi l'app per bimbe, quella con agenda orario scuola e mettiamola su": weekly school timetable and the girls' commitments (mockup «Bimbe nell'agenda», boards 1–5, 1b) in Bimbe and in the agenda.
+- COMPLETED: see current-task BIMBE-SCUOLA.
+- FILES: personal/src/lib/bimbeScuola.js (new), personal/src/cose/BimbeScuola.jsx (new), personal/src/lib/mieCose.js, personal/src/cose/{AppCose.jsx,cose.css}, personal/src/sezioni/agenda/{Agenda,AgendaGriglia}.jsx, src/lib/scadenzePersonali.js, src/components/Agenda.jsx, tests/bimbeScuola.test.mjs (new), tests/{mieCose,agendaUnica}.test.mjs, tests/visual/personal-bimbe-scuola.mjs (new), coordination.
+- DATABASE: none (existing mie_cose jsonb columns; no migration, no policy change).
+- TESTS: npm test 2162/2162; build + build:personal PASS; visual personal-bimbe-scuola + personal-app-cose PASS.
+- RISKS: register rows now carry optional keys (id, ora, lezione, materia, esito): validated in campiCosa; a family account writes them under the existing 'bimbe' RLS only.
+- NEXT ACTION: PO "Mergia" → merge, verify Vercel deployment; then boards 6–11 as separate tasks on PO request.
+
 ## 2026-12-10 — Claude Code — DOCUMENTI-NUOVO passo 3 (branch claude/personal-documenti-179692904215570 from 3c1f6ae)
 - Phone Documenti per mockup (Home · Le mie cose · Tempo · Sfoglia, Home blocks) and new Identità page (status, summary, select and send). Only with «Nuovo». Files: personal/src/lib/identita.js, personal/src/sezioni/documenti/{DocumentiNuovo.jsx,Identita.jsx,documentiNuovo.css,Documenti.jsx,Chiedi.jsx,index.jsx}, personal/src/sezioni/vita/Vita.jsx, tests/personalIdentita.test.mjs, tests/visual/personal-documenti.*, tests/visual/{personal-chiedi,personal-tempo-cose,personal-cornice}.mjs, docs/coordination/*. DB none.
 - Tests 2162/2162, build PASS, visual PASS. Next: PO tries; PR on request; merge on «Mergia»; then step 4.
 - Addendum «Fai il carica in due passi»: new page `aggiungi-documento` (personal/src/sezioni/documenti/AggiungiDocumento.jsx, personal/src/lib/aggiungiDocumento.js, `.ppa-*` in documentiNuovo.css): step 1 Da dove (Scansiona → existing scanner that returns with «Continua», File, Da Drive), step 2 Controlla e salva (preview + pages, title, folder, person, expiry + «Ricordamelo nelle Scadenze», «Fai leggere a Poliedron», Archivia / Archivia e aggiungi un altro). Same save path as Carica; expiry via salvaValidita (new `{promemoria:false}`). Entry: Documenti «+», gem «Documento» (`documentoNuovo`), Identità add. «30 giorni prima» not implemented (reminder on the expiry date) → PO decision if wanted. Tests 2169/2169, build PASS, visual personal-aggiungi PASS; scan-strumenti fails also on the base branch (pre-existing).
+

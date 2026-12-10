@@ -12,7 +12,7 @@ import { agendaVisible, keepOccupiedWeekends } from '../../shared/agenda/visibil
 import { leggiDomenicaNascosta, salvaDomenicaNascosta, applicaDomenica } from '../../shared/agenda/domenica.js';
 import { layoutAgendaDay, layoutAppointments as layoutOverlap, raggruppaSovrapposti } from '../../shared/agenda/geometry.js';
 import { readAgendaLocation, sectionDestination, aggiungiPerTe } from '../../shared/agenda/navigation.js';
-import { leggiScadenzePersonali, scadenzeDelGiorno } from '../lib/scadenzePersonali.js';
+import { leggiScadenzePersonali, scadenzeDelGiorno, impegniBimbeDelGiorno } from '../lib/scadenzePersonali.js';
 import RicercaAgenda from '../../shared/ricerca/RicercaAgenda.jsx';
 import CreaSheet, { CreaButton } from '../../shared/crea/CreaSheet.jsx';
 import { creaFontiStudio, impegnoSpostato } from '../../shared/ricerca/fonti.js';
@@ -422,6 +422,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   const [mostraEsclusi, setMostraEsclusi] = useState(true);
   const [creaAperto, setCreaAperto] = useState(false);
   const [scadenzePersonali, setScadenzePersonali] = useState([]);
+  const [impegniBimbe, setImpegniBimbe] = useState([]); // BIMBE-SCUOLA
   const impegni = tuttiImpegni.filter(i => mostraEsclusi || agendaVisible(i, 'studio'));
   const isDentistico = !si?.vertical || si.vertical === 'dentistico';
   const labelPoltrona = isDentistico ? 'Poltrona' : 'Postazione';
@@ -594,7 +595,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   useEffect(() => {
     if (!isMobile) return undefined;
     let vivo = true;
-    const carica = () => leggiScadenzePersonali().then(r => { if (vivo) setScadenzePersonali(r.scadenze); });
+    const carica = () => leggiScadenzePersonali().then(r => { if (vivo) { setScadenzePersonali(r.scadenze); setImpegniBimbe(r.bimbe || []); } });
     carica();
     const visibile = () => { if (document.visibilityState === 'visible') carica(); };
     document.addEventListener('visibilitychange', visibile);
@@ -1037,10 +1038,12 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   // AGENDA-UNICA (PO 2026-11-08): sul telefono anche le scadenze dell'archivio personale, flottanti
   // come gli impegni del giorno; toccandole si apre Conti in Personal (stesso indirizzo).
   const apriScadenza = () => globalThis.location.assign(sectionDestination('personal', 'conti'));
+  const apriBimbe = () => globalThis.location.assign(sectionDestination('personal', 'bimbe')); // BIMBE-SCUOLA
   const ribbonDays = (view === 'giorno' ? [new Date(selDay + 'T12:00')] : weekDays).map(d => {
     const date = toISO(d);
     return { date, items: [
       ...(isMobile ? scadenzeDelGiorno(scadenzePersonali, date, apriScadenza) : []),
+      ...(isMobile ? impegniBimbeDelGiorno(impegniBimbe, date, apriBimbe) : []),
       ...impegni.filter(i => (i.tuttoIlGiorno || !i.oraInizio) && date >= i.dataInizio && date <= (i.dataFine || i.dataInizio)).map(i => ({ id: i.id, title: i.titolo, color: coloreImpegno(i, etichetteImp, C.pri), onOpen: () => apriEditImpegno(i) })),
     ] };
   });
@@ -1348,7 +1351,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
       {view === 'mese' && (() => {
         return (
           <div className={isMobile ? 'agenda-mobile-month-surface' : undefined}>
-            <MonthCalendar palette={C} date={vd} selDay={selDay} today={t} onNavigate={navMese} onSelect={ds => { setSelDay(ds); setView('giorno'); }} daySummary={ds => ({ count: appointmentsAgenda.filter(a => a.data === ds).length, marks: [...(isMobile ? scadenzePersonali.filter(sc => sc.data === ds).map(sc => ({ id: `scadenza-${sc.id}`, colore: '#b45309' })) : []), ...(impegni || []).filter(imp => ds >= imp.dataInizio && ds <= imp.dataFine).map(imp => ({ ...imp, colore: coloreImpegno(imp, etichetteImp, C.pri) }))] })} />
+            <MonthCalendar palette={C} date={vd} selDay={selDay} today={t} onNavigate={navMese} onSelect={ds => { setSelDay(ds); setView('giorno'); }} daySummary={ds => ({ count: appointmentsAgenda.filter(a => a.data === ds).length, marks: [...(isMobile ? scadenzePersonali.filter(sc => sc.data === ds).map(sc => ({ id: `scadenza-${sc.id}`, colore: '#b45309' })) : []), ...(isMobile ? impegniBimbe.filter(x => x.data === ds).map(x => ({ id: x.id, colore: x.colore })) : []), ...(impegni || []).filter(imp => ds >= imp.dataInizio && ds <= imp.dataFine).map(imp => ({ ...imp, colore: coloreImpegno(imp, etichetteImp, C.pri) }))] })} />
             {(impegni || []).filter(imp => selDay >= imp.dataInizio && selDay <= imp.dataFine).map(imp => {
               const co = coloreImpegno(imp, etichetteImp, C.pri);
               return (

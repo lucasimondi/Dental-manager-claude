@@ -8,6 +8,8 @@ import { readAgendaLocation, agendaDestination, agendaUnica } from '../../../../
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { archivioDb } from '../../lib/supabasePersonal.js';
 import { scadenzeAgenda as caricaPagamenti } from '../../lib/archivio.js';
+import { caricaCose } from '../../lib/mieCose.js';
+import { impegniPerAgenda } from '../../lib/bimbeScuola.js'; // BIMBE-SCUOLA
 import { euro } from '../../lib/coreArchivio.js';
 import { studioDb, sessioneStudio, entraStudio, appuntamentiTra, impegniTra, tipiAppuntamento, impostazioniAgenda, salvaAppuntamento, eliminaAppuntamento, salvaImpegno, eliminaImpegno } from '../../lib/studio.js';
 import { cercaDocumenti } from '../../lib/archivio.js';
@@ -44,7 +46,7 @@ function AccessoStudio({ onEntrato }) {
 
 function useDatiAgenda(da, a, versione, esegui) {
   // Disegna subito la struttura dell'agenda; appuntamenti e impostazioni autorevoli la aggiornano appena arrivano.
-  const [dati, setDati] = useState(() => ({ appuntamenti: [], impegni: [], settings: {}, scadenze: [] }));
+  const [dati, setDati] = useState(() => ({ appuntamenti: [], impegni: [], settings: {}, scadenze: [], bimbe: [] }));
   const [revisione, setRevisione] = useState(0);
   useEffect(() => {
     const refresh = () => setRevisione(x => x + 1);
@@ -78,12 +80,15 @@ function useDatiAgenda(da, a, versione, esegui) {
 
       const cache = pagamentiCache.current;
       const pagamentiPronti = cache.versione === versione && Array.isArray(cache.dati);
-      setDati({
+      setDati((prima) => ({
         appuntamenti,
         impegni,
         settings,
         scadenze: pagamentiPronti ? cache.dati.filter((s) => s.data >= da && s.data <= a) : [],
-      });
+        bimbe: (prima?.bimbe || []).filter((x) => x.data >= da && x.data <= a),
+      }));
+      // BIMBE-SCUOLA: gli impegni delle bimbe (verifiche, sport…) dalle schede di Bimbe; senza, l'agenda resta com'è.
+      caricaCose(archivioDb, 'bimbe').then((schede) => { if (vivo) setDati((c) => ({ ...c, bimbe: impegniPerAgenda(schede, da, a) })); }).catch(() => {});
       if (pagamentiPronti) return;
 
       const promise = cache.versione === versione && cache.promise
