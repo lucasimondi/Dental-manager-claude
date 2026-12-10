@@ -61,3 +61,11 @@ test('Cornice «Classico»: Documenti di prima, Identità nuova solo come pagina
   assert.match(src, /return <VistaDocumentiClassica ctx=\{ctx\} \/>;/);
   assert.match(readFileSync('personal/src/sezioni/documenti/index.jsx', 'utf8'), /identita: \{ titolo: 'Identità'/);
 });
+
+test('IDENTITA-TESSERE: tipo della tessera dal documento, stato mai solo col colore', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../personal/src/sezioni/documenti/Identita.jsx', import.meta.url), 'utf8');
+  assert.match(src, /export function tipoTessera/);
+  assert.match(src, /const Stato = \(\{ b \}\) => \(\n  <span className=\{`ppi-stato \$\{b\.stato\}`\}><svg[^>]*aria-hidden="true">\{SEGNI\[b\.stato\]\}<\/svg>\{b\.testo\}<\/span>/);
+  assert.match(src, /role: 'checkbox', 'aria-checked': on/);
+});
