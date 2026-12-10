@@ -111,7 +111,7 @@ try {
     assert.ok(scritture.some((w) => w.metodo === 'POST' && w.body.ambito === 'auto' && w.body.tipo === 'moto' && w.body.campi.some((c) => c.etichetta === 'Scadenza bollo' && c.avviso)), `${nome}: si aggiunge una moto`);
     for (const a of ['casa', 'bimbe', 'salute']) {
       await page.goto(`http://127.0.0.1:5187/tests/visual/personal-app-cose.html?ambito=${a}`);
-      await page.locator(a === 'bimbe' ? '.pb-app' : '.pp-ac-scheda h3').first().waitFor();
+      await page.locator(a === 'bimbe' ? '.bf-app' : '.pp-ac-scheda h3').first().waitFor();
       await page.screenshot({ path: `${out}/${nome}-${a}.png` });
     }
     await page.getByRole('button', { name: 'Referti ed esami' }).click();
@@ -121,7 +121,7 @@ try {
     assert.equal(await page.getByRole('button', { name: 'Documenti' }).count(), 0, `${nome}: l'app a sé non apre pagine di Personal`);
     await page.screenshot({ path: `${out}/${nome}-casa-a-se.png` });
     await page.goto('http://127.0.0.1:5187/tests/visual/personal-app-cose.html?ambito=bimbe&sola=1');
-    await page.getByRole('link', { name: 'Apri Personal' }).waitFor(); await page.locator('.pb-app').first().waitFor();
+    await page.getByRole('link', { name: 'Apri Personal' }).waitFor(); await page.locator('.bf-app').first().waitFor();
     assert.match(await page.locator('.pp-ac-sola-barra').innerText(), /Bimbe/);
     await page.screenshot({ path: `${out}/${nome}-bimbe-a-se.png` });
     assert.deepEqual(errors, [], `${nome}: nessun errore`);

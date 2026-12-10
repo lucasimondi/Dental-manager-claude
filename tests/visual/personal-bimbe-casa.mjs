@@ -53,22 +53,38 @@ try {
     await page.getByRole('heading', { name: 'Ciao Luca!' }).waitFor({ timeout: 20000 });
     const nav = page.getByRole('navigation', { name: 'Sezioni di Bimbe' });
     assert.equal(await nav.getByRole('button').count(), 5, `${nome}: cinque sezioni`);
-    assert.ok(await page.locator('.pb-scuola').getByText('Matematica · verifica').isVisible(), `${nome}: verifica segnata in Oggi a scuola`);
-    assert.equal(await page.locator('.pb-riga-giorno').count() >= 3, true, `${nome}: la giornata (verifica, nuoto, colloqui)`);
-    assert.match(await page.locator('.pb-riga-giorno', { hasText: 'Nuoto' }).innerText(), /la porta la mamma/, `${nome}: chi la porta`);
-    assert.match(await page.locator('.pb-riassunto', { hasText: 'Spese condivise' }).innerText(), /47,45/, `${nome}: saldo nel riepilogo`);
+    assert.ok(await page.locator('.bf-scuola').getByText('Matematica · verifica').isVisible(), `${nome}: verifica segnata in Oggi a scuola`);
+    assert.equal(await page.locator('.bf-riga-giorno').count() >= 3, true, `${nome}: la giornata (verifica, nuoto, colloqui)`);
+    assert.match(await page.locator('.bf-riga-giorno', { hasText: 'Nuoto' }).innerText(), /la porta la mamma/, `${nome}: chi la porta`);
+    assert.match(await page.locator('.bf-riassunto', { hasText: 'Spese condivise' }).innerText(), /47,45/, `${nome}: saldo nel riepilogo`);
     const largo = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(largo <= 0, `${nome}: niente scorrimento laterale (${largo})`);
-    const piccoli = await page.locator('.pb-app button:visible').evaluateAll((bs) => bs.filter((b) => { const r = b.getBoundingClientRect(); return r.height < 40 && !b.closest('.pp-md-striscia'); }).map((b) => b.textContent.trim()));
+    const piccoli = await page.locator('.bf-app button:visible').evaluateAll((bs) => bs.filter((b) => { const r = b.getBoundingClientRect(); return r.height < 40 && !b.closest('.pp-md-striscia'); }).map((b) => b.textContent.trim()));
     assert.deepEqual(piccoli, [], `${nome}: tocchi alti almeno 40 px`);
     await shot('1-oggi');
 
     // Agenda: nuova interrogazione alla 3ª ora di mercoledì → Inglese
     await nav.getByRole('button', { name: 'Agenda' }).click();
-    await page.locator('.pb-settimana').waitFor();
-    assert.ok(await page.locator('.pb-esiti').getByText("Com'è andata?").isVisible(), `${nome}: verifica passata da chiudere`);
+    await page.locator('.bf-settimana').waitFor();
+    assert.ok(await page.locator('.bf-esiti').getByText("Com'è andata?").isVisible(), `${nome}: verifica passata da chiudere`);
+    // Griglia con le ore: la verifica di Anna (2ª ora = 09:15) e il nuoto (16:30) lunedì, i colloqui (18:15) per tutti.
+    const blocchi = page.locator('.bf-cal-col').first().locator('.bf-blocco');
+    assert.equal(await blocchi.count(), 3, `${nome}: tre blocchi lunedì`);
+    const [b915, b1630] = await Promise.all([blocchi.filter({ hasText: '09:15' }).boundingBox(), blocchi.filter({ hasText: '16:30' }).boundingBox()]);
+    assert.ok(b1630.y - b915.y > 6 * 44 && b1630.y - b915.y < 8 * 52, `${nome}: blocchi messi all'ora giusta`);
+    assert.ok(await page.locator('.bf-cal-col').nth(5).locator('.bf-blocco', { hasText: '10:00' }).isVisible(), `${nome}: gara di sabato alle 10`);
+    assert.ok(b915.height >= 44, `${nome}: blocco alto almeno 44 px`);
     await shot('2-agenda');
-    await page.locator('.pb-settimana button').nth(2).click();
+    await blocchi.filter({ hasText: '16:30' }).click();
+    await page.locator('.bf-giorno-carta .pp-bs-dettaglio, .bf-giorno-carta [role="group"]').first().waitFor();
+    await page.getByRole('button', { name: 'Mese', exact: true }).click();
+    await page.locator('.bf-mese-griglia').waitFor();
+    assert.match(await page.locator('.bf-mese-griglia button.oggi').innerText(), /14[\s\S]*Verif\. Matematica[\s\S]*Nuoto/, `${nome}: mese con gli impegni`);
+    await shot('2b-agenda-mese');
+    await page.getByRole('button', { name: 'Giorno', exact: true }).click();
+    assert.equal(await page.locator('.bf-cal.uno .bf-blocco').count(), 3, `${nome}: vista giorno`);
+    await page.getByRole('button', { name: 'Settimana', exact: true }).click();
+    await page.locator('.bf-settimana button').nth(2).click();
     await page.getByRole('button', { name: '+ Impegno' }).click();
     const f = page.getByRole('dialog', { name: 'Nuovo impegno' });
     await f.getByRole('button', { name: /Anna/ }).click();
@@ -83,10 +99,10 @@ try {
 
     // Spese: saldo, nuova spesa, pareggia
     await nav.getByRole('button', { name: 'Spese' }).click();
-    const saldo = page.locator('.pb-saldo');
+    const saldo = page.locator('.bf-saldo');
     assert.match(await saldo.innerText(), /47,45[\s\S]*la mamma deve a Luca/, `${nome}: saldo`);
     await shot('4-spese');
-    await page.locator('.pb-fab').click();
+    await page.locator('.bf-fab').click();
     const fs = page.getByRole('dialog', { name: 'Nuova spesa' });
     await fs.getByLabel('Importo in euro').fill('30');
     await fs.getByLabel('Cosa').fill('Gita al museo');
@@ -104,8 +120,8 @@ try {
 
     // Salute: nuova visita
     await nav.getByRole('button', { name: 'Salute' }).click();
-    assert.ok(await page.locator('.pb-arrivo', { hasText: 'vaccino' }).count() >= 1, `${nome}: vaccino in arrivo`);
-    await page.locator('.pb-fab').click();
+    assert.ok(await page.locator('.bf-arrivo', { hasText: 'vaccino' }).count() >= 1, `${nome}: vaccino in arrivo`);
+    await page.locator('.bf-fab').click();
     const fv = page.getByRole('dialog', { name: 'Nuova visita' });
     await fv.getByRole('button', { name: 'Dentista', exact: true }).click();
     await fv.getByLabel('Giorno').fill('2027-01-12');
@@ -117,13 +133,13 @@ try {
 
     // Documenti: avviso, mostra numero, nuovo documento
     await nav.getByRole('button', { name: 'Documenti' }).click();
-    assert.match(await page.locator('.pb-avviso').innerText(), /Carta d'identità di Anna scade tra 3 mesi/, `${nome}: avviso carta d'identità`);
-    const carta = page.locator('.pb-doc', { hasText: "Carta d'identità" });
+    assert.match(await page.locator('.bf-avviso').innerText(), /Carta d'identità di Anna scade tra 3 mesi/, `${nome}: avviso carta d'identità`);
+    const carta = page.locator('.bf-doc', { hasText: "Carta d'identità" });
     assert.match(await carta.innerText(), /•••• 482/);
     await carta.getByRole('button', { name: 'Mostra' }).click();
     assert.match(await carta.innerText(), /CA0000482/, `${nome}: numero mostrato`);
     await shot('7-documenti');
-    await page.locator('.pb-fab').click();
+    await page.locator('.bf-fab').click();
     const fd = page.getByRole('dialog', { name: 'Nuovo documento' });
     await fd.getByRole('button', { name: /Giulia/ }).click();
     await fd.getByRole('button', { name: 'Tessera sanitaria' }).click();
@@ -146,11 +162,36 @@ try {
     assert.equal(await page.getByRole('dialog').count(), 0, `${nome}: Esc chiude`);
 
     // Schede: orario nella scheda di Anna
-    await page.locator('.pb-avatar', { hasText: 'Anna' }).click();
+    await page.locator('.bf-avatar', { hasText: 'Anna' }).click();
     const griglia = page.locator('[data-scheda="b1"] .pp-bs-orario');
     await griglia.waitFor();
     assert.equal(await griglia.locator('span[role="cell"].oggi').count(), 5, `${nome}: orario con la colonna di oggi`);
     await page.getByRole('button', { name: 'Oggi' }).first().click();
+
+    // Dentro Personal (cornice vera: testata, contenuto, barra del telefono e stili della barra applicazioni).
+    await page.goto('http://127.0.0.1:5189/tests/visual/personal-app-cose.html?ambito=bimbe&cornice=1');
+    await page.getByRole('heading', { name: 'Ciao Luca!' }).waitFor({ timeout: 20000 });
+    await page.evaluate(() => sessionStorage.clear());
+    const navP = page.getByRole('navigation', { name: 'Sezioni di Bimbe' });
+    const geo = await page.evaluate(() => {
+      const r = (s) => document.querySelector(s)?.getBoundingClientRect();
+      const n = r('.bf-tab'), app = r('.bf-app'), fab = r('.bf-fab'), barra = r('.pt-barra, .pp-barra-telefono, nav.pt');
+      return { largo: document.documentElement.scrollWidth - innerWidth, n: n && { l: n.left, r: n.right, t: n.top, b: n.bottom }, app: app.width, vw: innerWidth, fab: fab && fab.bottom, barra: barra && barra.top };
+    });
+    assert.ok(geo.largo <= 0, `${nome} in Personal: la pagina non scorre di lato (${geo.largo})`);
+    assert.ok(geo.n.l >= 0 && geo.n.r <= geo.vw, `${nome} in Personal: barra delle sezioni tutta dentro lo schermo`);
+    assert.ok(geo.app > Math.min(geo.vw - 60, 560), `${nome} in Personal: l'app usa la larghezza (${geo.app}/${geo.vw})`);
+    if (geo.barra) assert.ok(geo.fab <= geo.barra, `${nome} in Personal: il + sta sopra la barra di Personal`);
+    for (const b of await navP.getByRole('button').all()) assert.ok((await b.boundingBox()).height >= 44, `${nome} in Personal: sezioni ≥44 px`);
+    await shot('9-in-personal-oggi');
+    await navP.getByRole('button', { name: 'Agenda' }).click();
+    await page.locator('.bf-settimana').waitFor();
+    assert.ok(await navP.isVisible(), `${nome} in Personal: barra visibile in Agenda`);
+    await shot('10-in-personal-agenda');
+    await page.mouse.wheel(0, 900); await page.waitForTimeout(250);
+    const top = await navP.evaluate((n) => n.getBoundingClientRect().top);
+    const testata = await page.evaluate(() => document.querySelector('.pp-testata')?.getBoundingClientRect().bottom ?? 0);
+    assert.ok(top >= Math.min(testata, 0) - 1, `${nome} in Personal: la barra non finisce sotto la testata`);
     assert.deepEqual(errors, [], `${nome}: nessun errore`);
     assert.ok(!w.some((x) => x.metodo === 'DELETE'), `${nome}: mai cancellazioni`);
     await context.close();
@@ -165,17 +206,17 @@ try {
   await page.goto('http://127.0.0.1:5189/tests/visual/personal-app-cose.html?ambito=bimbe&sola=1&famiglia=1');
   await page.getByRole('heading', { name: 'Chi sei?' }).waitFor({ timeout: 20000 });
   await page.screenshot({ path: `${out}/famiglia-1-chi-sei.png` });
-  await page.locator('.pb-chi-scelte button', { hasText: 'Anna' }).click();
+  await page.locator('.bf-chi-scelte button', { hasText: 'Anna' }).click();
   await page.getByRole('heading', { name: 'Ciao Anna!' }).waitFor();
   const nav = page.getByRole('navigation', { name: 'Sezioni di Bimbe' });
   assert.equal(await nav.getByRole('button', { name: 'Spese' }).count(), 0, 'una bimba non vede le spese');
-  assert.equal(await page.locator('.pb-riassunto', { hasText: 'Spese condivise' }).count(), 0);
+  assert.equal(await page.locator('.bf-riassunto', { hasText: 'Spese condivise' }).count(), 0);
   await page.screenshot({ path: `${out}/famiglia-2-anna.png` });
   await page.reload(); await page.getByRole('heading', { name: 'Ciao Anna!' }).waitFor();
   await page.getByRole('button', { name: 'Non sei Anna?' }).click();
-  await page.locator('.pb-chi-scelte button', { hasText: 'Mamma' }).click();
+  await page.locator('.bf-chi-scelte button', { hasText: 'Mamma' }).click();
   await page.getByRole('heading', { name: 'Ciao Mamma!' }).waitFor();
-  assert.match(await page.locator('.pb-riassunto', { hasText: 'Spese condivise' }).innerText(), /Devi a Luca/);
+  assert.match(await page.locator('.bf-riassunto', { hasText: 'Spese condivise' }).innerText(), /Devi a Luca/);
   await page.screenshot({ path: `${out}/famiglia-3-mamma.png` });
   await context.close();
   console.log('personal-bimbe-casa: PASS');

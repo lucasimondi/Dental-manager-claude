@@ -5406,3 +5406,6 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2168/2168; build + build:personal PASS; visual personal-bimbe-casa + personal-app-cose PASS.
 - RISKS: «Chi sei?» per device, not RLS-enforced.
 - NEXT ACTION: PO "Mergia" → merge, verify Vercel deployment.
+
+## 2026-12-10 — Claude Code — BIMBE-CASA round 2
+- PO: "È da impaginare e poi non c'è agenda". Fixed `pb-` class collision with Personal's taskbar (now `bf-`), layout inside Personal and on wide screens, Agenda rebuilt as hour grid Giorno/Settimana/Mese per mockup board 7. Same branch/PR #399. Tests 2168/2168, builds PASS, visual personal-bimbe-casa (+ inside Personal), personal-app-cose, personal-cornice, personal-home-telefono PASS.
