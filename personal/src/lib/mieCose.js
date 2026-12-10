@@ -5,6 +5,8 @@
 // (si aggiungono senza cambiare il database), le date con «avviso» diventano scadenze. Qui solo dati e testo,
 // senza React: l'app e i test usano le stesse funzioni.
 const esito = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+import { campoOrarioPulito, lezioneValida, oraValida } from './bimbeScuola.js'; // BIMBE-SCUOLA
+
 const pulito = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
 export const COLORI = ['blu', 'ambra', 'verde', 'viola', 'cielo', 'rosa'];
@@ -94,7 +96,7 @@ export function indirizzoClassroom(s) {
 AMBITI.bimbe = {
   id: 'bimbe', nome: 'Bimbe', breve: 'Bimbe', colore: '#8B5CF6', cosa: 'bimba',
   sotto: 'Scuola, pediatra, vaccini, taglie, attività',
-  gruppi: [['bimba', 'Dati'], ['scuola', 'Scuola'], ['account', 'Account e password'], ['salute', 'Salute'], ['taglie', 'Taglie'], ['attivita', 'Attività e sport'], ['altro', 'Altro']],
+  gruppi: [['bimba', 'Dati'], ['scuola', 'Scuola'], ['orario', 'Orario'], ['account', 'Account e password'], ['salute', 'Salute'], ['taglie', 'Taglie'], ['attivita', 'Attività e sport'], ['altro', 'Altro']],
   tipi: [['bimba', 'Bimba'], ['altro', 'Altro']],
   base: {
     bimba: [C('bimba', 'Nome e cognome'), C('bimba', 'Data di nascita', 'd'), C('bimba', 'Codice fiscale'), C('bimba', "Carta d'identità: scadenza", 'da'), C('bimba', 'Passaporto: scadenza', 'da'),
@@ -105,7 +107,7 @@ AMBITI.bimbe = {
       C('attivita', 'Sport / corso'), C('attivita', 'Giorni e orari'), C('attivita', 'Certificato medico sportivo', 'da')],
     altro: [C('bimba', 'Descrizione')],
   },
-  registro: { titolo: 'Visite, scuola e attività', voci: ['Pediatra', 'Vaccino', 'Dentista', 'Colloquio scuola', 'Pagella', 'Gita', 'Sport', 'Festa', 'Spesa', 'Altro'], km: false, aggiungi: 'visita, colloquio o attività' },
+  registro: { titolo: 'Visite, scuola e attività', voci: ['Verifica', 'Interrogazione', 'Compito', 'Pediatra', 'Vaccino', 'Dentista', 'Colloquio scuola', 'Pagella', 'Gita', 'Sport', 'Festa', 'Spesa', 'Altro'], km: false, aggiungi: 'visita, colloquio o attività' },
   contatti: { titolo: 'Contatti', ruoli: ['Pediatra', 'Scuola', 'Maestra', 'Babysitter', 'Allenatore', 'Nonni', 'Genitori amici'] },
   nuovo: 'Nuova bimba',
 };
@@ -132,7 +134,7 @@ export const campiDi = (s, gruppo) => {
   const validi = gruppiDi(s.ambito).map(([g]) => g);
   return (s.campi || []).map((c, i) => ({ ...c, i })).filter((c) => (validi.includes(c.gruppo) ? c.gruppo : 'altro') === gruppo);
 };
-export const daCompilare = (s) => (s.campi || []).filter((c) => !pulito(c.valore)).length;
+export const daCompilare = (s) => (s.campi || []).filter((c) => c.tipo !== 'orario' && !pulito(c.valore)).length;
 
 /* ---------- date e scadenze ---------- */
 
@@ -192,7 +194,7 @@ export const euro = (n) => n.toLocaleString('it-IT', { style: 'currency', curren
 export function testoCosa(s) {
   const parti = [pulito(s.nome)];
   for (const [g, titolo] of gruppiDi(s.ambito)) {
-    const r = campiDi(s, g).filter((c) => pulito(c.valore) && c.tipo !== 'password'); // le password non escono con «Copia tutto»
+    const r = campiDi(s, g).filter((c) => pulito(c.valore) && c.tipo !== 'password' && c.tipo !== 'orario'); // BIMBE-SCUOLA: l'orario non è testo // le password non escono con «Copia tutto»
     if (r.length) parti.push('', titolo.toUpperCase(), ...r.map((c) => `${pulito(c.etichetta)}: ${c.tipo === 'data' && dataIso(c.valore) ? dataBreve(dataIso(c.valore)) : pulito(c.valore)}`));
   }
   if (s.persone?.length) parti.push('', 'CONTATTI', ...s.persone.map(testoContatto));
@@ -235,13 +237,16 @@ export function campiCosa(s, idAmbito = s.ambito) {
   }
   if ('campi' in s) {
     out.campi = (s.campi || []).map((c) => {
+      if (c.tipo === 'orario' && gruppi.includes('orario')) return campoOrarioPulito(c); // BIMBE-SCUOLA
       const tipo = TIPI_CAMPO.some(([t]) => t === c.tipo) ? c.tipo : 'testo';
       const valore = tipo === 'data' ? (dataIso(c.valore) || pulito(c.valore)) : tipo === 'password' ? String(c.valore ?? '').slice(0, 200) : pulito(c.valore); // una password resta com'è
       return { gruppo: gruppi.includes(c.gruppo) ? c.gruppo : 'altro', etichetta: pulito(c.etichetta) || 'Campo', valore, tipo, avviso: tipo === 'data' && Boolean(c.avviso) };
     });
   }
   if ('registro' in s) {
-    out.registro = (s.registro || []).map((r) => ({ data: dataIso(r.data) || '', voce: pulito(r.voce), km: pulito(r.km), importo: pulito(r.importo), note: pulito(r.note) }))
+    // BIMBE-SCUOLA: un impegno della scuola ha anche id, ora, ora di lezione, materia ed esito.
+    out.registro = (s.registro || []).map((r) => ({ id: /^[a-z0-9]{4,24}$/.test(String(r.id ?? '')) ? r.id : '', data: dataIso(r.data) || '', voce: pulito(r.voce), km: pulito(r.km), importo: pulito(r.importo), note: pulito(r.note),
+      ora: oraValida(r.ora), lezione: lezioneValida(r.lezione), materia: pulito(r.materia).slice(0, 60), esito: pulito(r.esito).slice(0, 80) }))
       .filter((r) => r.data || r.voce || r.note || r.importo)
       .map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v)));
   }
