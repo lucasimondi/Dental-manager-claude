@@ -19,7 +19,7 @@ export const COSE_VITA = [
 export const ALTRE_VITA = [
   ['rubrica', 'Rubrica', 'rubrica', { apri: 'rubrica' }, 'Chi chiamare e promemoria'],
   ['banche', 'Banche', 'banche', { apri: 'banche' }, 'Conti, IBAN, carte'],
-  ['personali', 'Identità', 'portafoglio', { vai: 'documenti', sotto: 'personali' }, "Carta d'identità, patente, codice fiscale"],
+  ['personali', 'Identità', 'portafoglio', { apri: 'identita' }, "Carta d'identità, patente, codice fiscale"],
   ['note', 'Note', 'note', { vai: 'note' }, 'Appunti veloci'],
   ['password', 'Password', 'password', { vai: 'password' }, 'Accessi protetti'],
   ['legal', 'Pratiche e Legal', 'pratiche', { vai: 'legal' }, 'Recuperi, consulenti, aggiornamenti'],

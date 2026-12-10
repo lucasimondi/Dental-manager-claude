@@ -15,7 +15,7 @@ let browser;
 try {
   for (let i = 0; i < 100; i++) { try { if ((await fetch('http://127.0.0.1:5178')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
   browser = await chromium.launch({ ...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const context = await browser.newContext({ ...devices['Pixel 7'] }); const page = await context.newPage(); const errors = []; const rpc = [];
+  const context = await browser.newContext({ ...devices['Pixel 7'] }); const page = await context.newPage(); await page.addInitScript(() => localStorage.setItem('poliedra_personal_cornice', 'classico')); /* DOCUMENTI-NUOVO: questa prova riguarda Documenti «Classico» */ const errors = []; const rpc = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/*', async (route) => {
     const u = new URL(route.request().url());

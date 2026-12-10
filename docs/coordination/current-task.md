@@ -1,3 +1,17 @@
+# Current task — DOCUMENTI-NUOVO passo 3: Documenti e Identità sul telefono (2026-12-10)
+- OWNER Claude Code; branch `claude/personal-documenti-179692904215570` from master 3c1f6ae (= PR #397 merged).
+- REQUEST PO 2026-12-10 (verbatim): "Vai con il passo 3" (proposal «Si vai», step 3 = Documenti + Identità per the mockups «Documenti», «Risultati», «Sfoglia», «Identità» in the design canvas «Personal»).
+- DONE (only with Impostazioni › Aspetto «Nuovo» on the phone; «Classico» and computer unchanged):
+  - `sezioni/documenti/DocumentiNuovo.jsx` (+ `documentiNuovo.css`): header «Documenti» + count (without clinical) + «+» (= ctx.aggiungi('documento'), same as the gem); tabs Home · Le mie cose · Tempo · Sfoglia (remembered per device). Home = the existing «Chiedi» search (its results already match the «Risultati» mockup) with placeholder «Chiedi o cerca: «bollette luce 2025»»; with an empty box: Da fare (existing), Identità strip (status badges, «Tutti · Invia»), Accesso rapido (Esplora file, Firmati, Da valutare, Foto e video), Le mie cartelle (existing), Ultimi arrivati (3, no clinical, no low-value), links Legal · Documenti vecchi · Cartelle da unire · Categorie. Sfoglia = the classic view (cartelle, categorie, pratiche, recenti, Drive).
+  - New page `identita` (`Identita.jsx`, logic `lib/identita.js`): person tabs, summary line («Passaporto di Anna scaduto · Patente di Anna scade tra 40 giorni»), rows with thumbnail, date and badge (Valido / Scade tra N g / Scaduto), select up to 10 → bar WhatsApp · Mail · Scarica (same sharing as Personali), «Aggiungi documento di …», «La mia salute ed esami». Same documents as Personali (no photos, no old ones, no clinical). Vita «Identità» and Documenti with sotto 'personali' open it.
+  - `Chiedi.jsx`: optional `home`/`segnaposto` props only; classic behaviour unchanged.
+  - Not done here (mockup «Aggiungi» 2-step form): the existing Scansiona/Archivia flow stays; candidate for a later step.
+- No DB, no writes.
+- VALIDATION: npm test 2162/2162 (new tests/personalIdentita.test.mjs); build:personal PASS; new visual `tests/visual/personal-documenti.mjs` (Pixel 7 light/dark: Home blocks, no clinical/low-value, ≥44 px, Sfoglia, tab remembered, Identità tabs/summary/badges/select 2/send bar/add per person, Classico = old Documenti, only reads) PASS; personal-chiedi and personal-tempo-cose now pinned to «Classico» PASS; personal-cornice (Vita Identità → page) and personal-home-telefono PASS.
+- NOT VERIFIED: real phones, real data, real sharing of files.
+- NEXT: step 4 Vita / Bimbe.
+- ROLLBACK: revert the PR (or Impostazioni › Aspetto › Classico).
+
 # Current task — OGGI-PERSONAL passo 2: schermata Oggi sul telefono (2026-12-10)
 - OWNER Claude Code; branch `claude/personal-oggi-179691409813953` from master 7d73456 (= PR #396 merged; new branch because the merged one could not be reset), PR #397.
 - REQUEST PO 2026-12-10 (verbatim): "Si vai" (proposal in 4 steps, one PR each; mockup «Oggi» in the design canvas «Personal») → after PR #396 merged: "Adesso ?" (= go on with step 2).

@@ -123,7 +123,7 @@ try {
     await page.locator('.ppv-tessera', { hasText: 'Bimbe' }).click();
     assert.equal(await page.evaluate(() => window.corniceTest.aperti.at(-1)), 'bimbe');
     await page.locator('.ppv-riga', { hasText: 'Identità' }).click();
-    assert.deepEqual(await page.evaluate(() => window.corniceTest.vai.at(-1)), ['documenti', 'personali']);
+    assert.equal(await page.evaluate(() => window.corniceTest.aperti.at(-1)), 'identita'); // IDENTITA-NUOVA: pagina nuova
     assert.deepEqual(errors, [], `${nome}: errori`);
     await context.close();
   }
