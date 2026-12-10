@@ -8,6 +8,8 @@ import './personale.css'; // PERSONALE-HOME: Home Personale e stile coordinato d
 import { AspettoProvider } from './Aspetto.jsx';
 import { applicaAspetto, leggiAspetto, storageAspetto } from './lib/aspetto.js';
 import App from './App.jsx';
+import './pastello.css'; // CORNICE-PERSONAL: colori Pastello (stile A), attivi con la classe pp-pastello
+import { applicaCornice, leggiCornice } from './lib/cornice.js';
 import { isPersonalConsentPath } from './lib/oauthConsent.js';
 import OAuthConsent from './OAuthConsent.jsx';
 import { eScan, identitaScan } from './lib/scan.js';
@@ -18,4 +20,5 @@ if (eScan()) identitaScan(); // SCAN-HOME: nome, icona e manifest propri per l'i
 if (appCosaDaIndirizzo()) identitaAppCosa(appCosaDaIndirizzo()); // APP-AUTO-CASA-SALUTE: idem per Auto, Casa, Salute
 if (!consenso) void registraIngresso().catch(() => { /* File picker remains available without service workers. */ });
 if (!consenso) applicaAspetto(document.documentElement, leggiAspetto(storageAspetto()));
+if (!consenso) applicaCornice(document.documentElement, leggiCornice());
 createRoot(document.getElementById('root')).render(<React.StrictMode>{consenso ? <OAuthConsent /> : <AspettoProvider><App /></AspettoProvider>}</React.StrictMode>);

@@ -1,0 +1,59 @@
+/* CORNICE-PERSONAL (PO 2026-12-10: "Si vai" sul mockup «Tutta l'app Personal — più snella», stile A Pastello).
+   Stessa famiglia di colori dello Studio: lavanda #5a43c0 come accento, fondo lilla chiarissimo, testo viola
+   scuro. Tutto sotto html.pp-pastello: con «Aspetto classico» in Impostazioni la classe non c'è e
+   Personal torna ai colori di prima. Le chiavi sono le stesse (--pp-blu resta il nome dell'accento). */
+html.pp-pastello {
+  --pp-sfondo: #f7f5fc;
+  --pp-superficie: #ffffff;
+  --pp-inchiostro: #221d33;
+  --pp-grigio: #5b5670;
+  --pp-linea: #e6e0f3;
+  --pp-blu: #5a43c0;
+  --pp-blu-chiaro: #ece6ff;
+  --pp-rosso: #b42318;
+  --pp-ambra: #9a4a08;
+  --pp-verde: #1e6e57;
+  --pp-ombra: 0 2px 6px rgba(90, 67, 192, .05), 0 8px 24px rgba(90, 67, 192, .04);
+  --pp-ombra-alta: 0 16px 48px rgba(34, 29, 51, .16);
+  --pp-raggio: 20px;
+  accent-color: #5a43c0;
+}
+@media (prefers-color-scheme: dark) {
+  html.pp-pastello {
+    --pp-sfondo: #121019; --pp-superficie: #1c1826; --pp-inchiostro: #f1eef8; --pp-grigio: #aaa4c0; --pp-linea: #2e2842;
+    --pp-blu: #b6a6ff; --pp-blu-chiaro: #2a2344; --pp-rosso: #ff8f84; --pp-ambra: #ffc46b; --pp-verde: #6fd0b0;
+    --pp-ombra: none; --pp-ombra-alta: 0 16px 40px rgba(0, 0, 0, .5);
+    accent-color: #b6a6ff;
+  }
+}
+html.pp-pastello body { background: var(--pp-sfondo); }
+html.pp-pastello .pp-ritaglio .pp-bottone { background: var(--pp-blu); }
+
+/* Home del telefono (HOME-TELEFONO): da sfondo blu notte a fondo chiaro Pastello, stesse parti e funzioni.
+   I riquadri «vetro» diventano carte bianche; le icone a colori restano. */
+html.pp-pastello:has(.ppt) body, html.pp-pastello .pp-app:has(.ppt) { background: var(--pp-sfondo); }
+html.pp-pastello .ppt::before { background: var(--pp-sfondo); }
+html.pp-pastello .ppt { --ppt-vetro: var(--pp-superficie); --ppt-bordo: var(--pp-linea); color: var(--pp-inchiostro); }
+html.pp-pastello .ppt-data { color: var(--pp-grigio); }
+html.pp-pastello .ppt-ora { color: var(--pp-grigio); font-size: 28px; }
+html.pp-pastello .ppt-cerca { background: var(--pp-superficie); color: var(--pp-inchiostro); border: 1.5px solid var(--pp-linea); box-shadow: 0 8px 24px rgba(90, 67, 192, .08); }
+html.pp-pastello .ppt-cerca input { color: var(--pp-inchiostro); }
+html.pp-pastello .ppt-cerca label svg { stroke: var(--pp-blu); }
+html.pp-pastello .ppt-cerca-aperta .ppt-cerca { box-shadow: 0 0 0 4px var(--pp-blu-chiaro); border-color: var(--pp-blu); }
+html.pp-pastello .ppt-tondo { background: linear-gradient(135deg, #6d55d6, #b0457f); }
+html.pp-pastello .ppt-tondo-chiaro { background: var(--pp-blu-chiaro); }
+html.pp-pastello .ppt-tondo-chiaro svg { stroke: var(--pp-inchiostro); }
+html.pp-pastello .ppt-vetro { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--pp-ombra); border-radius: 22px; }
+html.pp-pastello .ppt-dafare, html.pp-pastello .ppt-cons, html.pp-pastello .ppt-app { color: var(--pp-inchiostro); text-shadow: none; }
+html.pp-pastello .ppt-testi > span { color: var(--pp-grigio); }
+html.pp-pastello .ppt-testi .ppt-presto { color: var(--pp-ambra); }
+html.pp-pastello .ppt-testi .ppt-scaduta { color: var(--pp-rosso); }
+html.pp-pastello .ppt-cons + .ppt-cons { border-top-color: var(--pp-linea); }
+html.pp-pastello .ppt-pillola { background: var(--pp-blu-chiaro); color: var(--pp-blu); font-weight: 600; }
+html.pp-pastello .ppt-tessera { background: var(--pp-superficie); border: 1px solid var(--pp-linea); box-shadow: 0 2px 8px rgba(90, 67, 192, .08); }
+html.pp-pastello .ppt-impostazioni { background: var(--pp-superficie); border: 1px solid var(--pp-linea); }
+html.pp-pastello .ppt-impostazioni svg { stroke: var(--pp-inchiostro); }
+html.pp-pastello .ppt-risultati { background: var(--pp-sfondo); color: var(--pp-inchiostro); }
+html.pp-pastello .ppt-ai-chiedi strong, html.pp-pastello .ppt-ai-continua { color: var(--pp-blu); }
+html.pp-pastello .ppt-agenda { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: var(--pp-inchiostro); text-align: left; font: inherit; cursor: pointer; }
+html.pp-pastello .ppt-agenda i, html.pp-pastello .ppt-dafare i { color: var(--pp-grigio); }

@@ -8,7 +8,8 @@ import LabelSwatches from '../../../../shared/agenda/LabelSwatches.jsx';
 import { labelColor } from '../../../../shared/agenda/labelPalette.js';
 import { nuovaEtichetta } from '../../../../shared/agenda/etichette.js';
 import { sectionDestination } from '../../../../shared/agenda/navigation.js';
-import { colore, Sezione, Gruppo, Conferma, tokenSessione } from '../../ui.jsx';
+import { colore, Sezione, Gruppo, Conferma, Segmenti, tokenSessione } from '../../ui.jsx';
+import { useCornice, scriviCornice } from '../../lib/cornice.js';
 import { statoNotifiche, attivaNotifiche, disattivaNotifiche, provaNotifica } from '../../lib/notifiche.js';
 import { IconaPiu, IconaChiudi, IconaFreccia, IconaCestino, IconaEsci } from '../../Icone.jsx';
 
@@ -26,6 +27,19 @@ function ListaModificabile({ voci, onTogli, onAggiungi, segnaposto }) {
         <input value={nuovo} onChange={(e) => setNuovo(e.target.value)} placeholder={segnaposto} />
         <button type="submit" className="pp-chip-azione" disabled={!nuovo.trim()}>Aggiungi</button>
       </form>
+    </Gruppo>
+  );
+}
+
+// CORNICE-PERSONAL (PO 2026-12-10): nuovo aspetto (Pastello + barra del telefono con la gemma) o classico, su questo dispositivo.
+function AspettoCornice() {
+  const { modo } = useCornice();
+  return (
+    <Gruppo>
+      <div className="pp-voce pp-voce-testo">
+        <span>Nuovo: colori Pastello e, sul telefono, la barra Oggi · Documenti · Poliedron · Vita · Studio. Classico: tutto come prima. Vale per questo dispositivo.</span>
+      </div>
+      <div className="pp-voce"><Segmenti voci={[['nuovo', 'Nuovo'], ['classico', 'Classico']]} attiva={modo} onScegli={scriviCornice} /></div>
     </Gruppo>
   );
 }
@@ -256,6 +270,9 @@ function AreaPersonale({ ctx, email }) {
           onAggiungi={(c) => salvaImp({ ...impostazioni, categorieIncasso: [...impostazioni.categorieIncasso, c] })}
           segnaposto="Es. Vendite"
         />
+      </Sezione>
+      <Sezione titolo="Aspetto">
+        <AspettoCornice />
       </Sezione>
       <Sezione titolo="Notifiche sul telefono">
         <NotificheTelefono ctx={ctx} />

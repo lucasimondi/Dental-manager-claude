@@ -15,6 +15,7 @@ import { saluto, dataBreve } from '../../ui.jsx';
 import { PER_TE } from './index.jsx';
 import { ICONE_ALTRO } from '../../../../shared/altro/AltroPage.jsx';
 import { differito } from '../../Differito.jsx';
+import { useCornice } from '../../lib/cornice.js';
 // RICERCA-AI: la risposta di Poliedron AI sotto la barra (scaricata solo quando serve).
 const RispostaRicerca = differito(() => import('../poliedron/Poliedron.jsx'), 'RispostaRicerca');
 
@@ -104,6 +105,7 @@ export function HomeTelefono({ ctx }) {
   const sezioni = useMemo(() => (q.trim().length < 1 ? [] : PER_TE.filter(([, nome, , , sotto]) => norm(`${nome} ${sotto || ''}`).includes(norm(q.trim()))).slice(0, 5)), [q]);
   const nulla = !trovati.cerco && !sezioni.length && !trovati.contatti.length && !trovati.promemoria.length && !trovati.pratiche.length && !trovati.documenti.length;
   const lista = consigliati(cose, rub, recente);
+  const { barraNuova } = useCornice(); // CORNICE-PERSONAL: con la barra nuova l'Agenda si apre da qui (Oggi)
 
   return (
     <div className={`ppt${q ? ' ppt-cerca-aperta' : ''}`}>
@@ -145,6 +147,11 @@ export function HomeTelefono({ ctx }) {
           {nulla && q.trim().length >= 2 && <p className="ppt-nota">Niente con «{q.trim()}».</p>}
         </section>
       ) : (<>
+        {barraNuova && <button type="button" className="ppt-vetro ppt-dafare ppt-agenda" onClick={() => vai('agenda')}>
+          <span className="ppt-tessera ppt-tessera-piccola"><IconaColore id="agenda" size={30} /></span>
+          <span className="ppt-testi"><strong>Agenda</strong><span>Impegni di oggi e dei prossimi giorni</span></span>
+          <i aria-hidden="true">›</i>
+        </button>}
         <button type="button" className="ppt-vetro ppt-dafare" onClick={() => vai('dafare')}>
           <span className="ppt-tessera ppt-tessera-piccola"><IconaColore id="dafare" size={30} /></span>
           <span className="ppt-testi"><strong>{daFare ? (daFare.aperte ? quanti(daFare.aperte, 'cosa da gestire', 'cose da gestire') : 'Niente da gestire') : 'Da fare'}</strong>

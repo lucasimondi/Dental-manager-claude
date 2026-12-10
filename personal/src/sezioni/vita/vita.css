@@ -1,0 +1,23 @@
+/* CORNICE-PERSONAL — Vita (mockup «C · Vita»): tessere bianche, testo scuro, stato in colore solo se serve. */
+.ppv { display: flex; flex-direction: column; gap: 18px; padding-bottom: 24px; }
+.ppv-testa h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: var(--pp-inchiostro); }
+.ppv-testa p { margin: 4px 0 0; font-size: 14px; color: var(--pp-grigio); }
+.ppv-griglia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 720px) { .ppv-griglia { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ppv-tessera { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-height: 118px; padding: 14px; box-sizing: border-box;
+  border: 1px solid var(--pp-linea); border-radius: 22px; background: var(--pp-superficie); color: var(--pp-inchiostro); font: inherit; text-align: left; cursor: pointer;
+  transition: transform .15s ease, box-shadow .2s ease; }
+.ppv-tessera:active { transform: scale(.98); }
+.ppv-tessera:focus-visible, .ppv-riga:focus-visible { outline: 3px solid var(--pp-blu); outline-offset: 2px; }
+.ppv-icona { width: 44px; height: 44px; border-radius: 14px; background: var(--pp-blu-chiaro); display: flex; align-items: center; justify-content: center; }
+.ppv-testo { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.ppv-testo strong { font-size: 16px; font-weight: 700; }
+.ppv-testo span, .ppv-sotto { font-size: 13px; color: var(--pp-grigio); }
+.ppv-sotto.scaduta, .ppv-sotto.urgente { color: var(--pp-rosso, #b42318); font-weight: 700; }
+.ppv-sotto.vicina, .ppv-sotto.presto { color: var(--pp-ambra, #b54708); font-weight: 700; }
+.ppv-elenco { background: var(--pp-superficie); border: 1px solid var(--pp-linea); border-radius: 22px; overflow: hidden; }
+.ppv-riga { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; border-top: 1px solid var(--pp-linea);
+  background: none; color: var(--pp-inchiostro); font: inherit; text-align: left; cursor: pointer; }
+.ppv-riga:first-child { border-top: 0; }
+.ppv-riga .ppv-testo strong { font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .ppv-tessera { transition: none; } }
