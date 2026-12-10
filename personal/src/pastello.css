@@ -55,5 +55,4 @@ html.pp-pastello .ppt-impostazioni { background: var(--pp-superficie); border: 1
 html.pp-pastello .ppt-impostazioni svg { stroke: var(--pp-inchiostro); }
 html.pp-pastello .ppt-risultati { background: var(--pp-sfondo); color: var(--pp-inchiostro); }
 html.pp-pastello .ppt-ai-chiedi strong, html.pp-pastello .ppt-ai-continua { color: var(--pp-blu); }
-html.pp-pastello .ppt-agenda { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: var(--pp-inchiostro); text-align: left; font: inherit; cursor: pointer; }
-html.pp-pastello .ppt-agenda i, html.pp-pastello .ppt-dafare i { color: var(--pp-grigio); }
+html.pp-pastello .ppt-dafare i { color: var(--pp-grigio); }

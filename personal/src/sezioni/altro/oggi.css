@@ -1,0 +1,44 @@
+/* OGGI-PERSONAL (PO 2026-12-10): schermata Oggi sotto la ricerca, colori Pastello (token --pp-*). */
+.ppo { display: flex; flex-direction: column; gap: 18px; color: var(--pp-inchiostro); }
+.ppo-carta { background: var(--pp-superficie); border: 1px solid var(--pp-linea); border-radius: 22px; box-shadow: 0 6px 20px rgba(90, 67, 192, .06); }
+.ppo-adesso { padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ppo-sezione { display: flex; flex-direction: column; gap: 10px; }
+.ppo-titolo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; }
+.ppo-titolo h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--pp-inchiostro); }
+.ppo-adesso .ppo-titolo { padding: 0 2px 0 4px; }
+.ppo-link { min-height: 44px; min-width: 44px; padding: 0 10px; margin: -6px -6px -6px 0; border: 0; border-radius: 14px; background: none; color: var(--pp-blu); font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; }
+.ppo-link:focus-visible, .ppo-riga:focus-visible, .ppo-giorno:focus-visible, .ppo-app button:focus-visible, .ppo-scelte button:focus-visible { outline: 3px solid var(--pp-blu); outline-offset: 2px; }
+.ppo-altre { align-self: flex-start; margin: -4px 0 0 -6px; padding: 0 8px; font-size: 14px; }
+.ppo-nota { margin: 0; padding: 4px 4px; color: var(--pp-grigio); font-size: 14px; }
+.ppo-riga { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 16px; background: none; color: var(--pp-inchiostro); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ppo-riga:active { background: var(--pp-blu-chiaro); }
+.ppo-elenco { overflow: hidden; padding: 4px; }
+.ppo-elenco .ppo-riga + .ppo-riga { border-top: 1px solid var(--pp-linea); border-radius: 0; }
+.ppo-testi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ppo-testi strong { font-size: 16px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppo-testi > span { font-size: 14px; color: var(--pp-grigio); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppo-testi .ppo-scaduta { color: var(--pp-rosso); font-weight: 600; }
+.ppo-testi .ppo-vicina { color: var(--pp-ambra); font-weight: 600; }
+.ppo-freccia { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--pp-grigio); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ppo-barretta { flex: none; align-self: stretch; width: 4px; border-radius: 2px; background: var(--pp-blu); }
+.ppo-prossimo { padding-left: 4px; }
+.ppo-prossimo .ppo-testi strong { font-size: 17px; }
+.ppo-punto { flex: none; width: 12px; height: 12px; margin: 0 6px; border-radius: 6px; background: var(--pp-linea); border: 2px solid var(--pp-grigio); box-sizing: border-box; }
+.ppo-punto.ppo-scaduta { background: var(--pp-rosso); border-color: var(--pp-rosso); }
+.ppo-punto.ppo-vicina { background: var(--pp-ambra); border-color: var(--pp-ambra); }
+.ppo-giorni { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.ppo-giorni::-webkit-scrollbar { display: none; }
+.ppo-giorno { flex: 1 0 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: var(--pp-blu-chiaro); color: var(--pp-inchiostro); font: 14px Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.ppo-giorno.libero { background: transparent; border: 1px solid var(--pp-linea); color: var(--pp-grigio); }
+.ppo-app { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ppo-app button { min-height: 88px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 2px; border: 0; background: none; color: var(--pp-inchiostro); font: 500 13px Inter, system-ui, sans-serif; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ppo-app button > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppo-tessera { width: 58px; height: 58px; border-radius: 18px; display: flex; align-items: center; justify-content: center; background: var(--pp-superficie); border: 1px solid var(--pp-linea); box-shadow: 0 4px 14px rgba(90, 67, 192, .07); }
+.ppo-app button:active .ppo-tessera { transform: scale(.96); }
+.ppo-scelta { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.ppo-scelte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ppo-scelte button { min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1.5px solid var(--pp-linea); border-radius: 14px; background: var(--pp-superficie); color: var(--pp-inchiostro); font: 500 14px Inter, system-ui, sans-serif; text-align: left; cursor: pointer; }
+.ppo-scelte button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppo-scelte button.on { border-color: var(--pp-blu); background: var(--pp-blu-chiaro); font-weight: 650; }
+.ppo-scelte button:disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .ppo-app button:active .ppo-tessera { transform: none; } }

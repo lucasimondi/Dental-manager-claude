@@ -25,6 +25,8 @@ try {
   browser = await chromium.launch({ ...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   for (const [nome, opz] of [['phone-light', { ...devices['Pixel 7'], colorScheme: 'light' }], ['phone-dark', { ...devices['Pixel 7'], colorScheme: 'dark' }], ['desktop', { viewport: { width: 1280, height: 800 } }]]) {
     const context = await browser.newContext(opz); const page = await context.newPage(); const errors = []; const scritture = [];
+    // CORNICE-PERSONAL: questa prova riguarda la Home «Classico»; Oggi (cornice «Nuovo») è in personal-cornice.mjs.
+    await page.addInitScript(() => localStorage.setItem('poliedra_personal_cornice', 'classico'));
     page.on('pageerror', (e) => errors.push(e.message));
     await page.route('**/*', async (route) => {
       const req = route.request(), u = new URL(req.url());
@@ -53,7 +55,7 @@ try {
     await page.getByRole('searchbox', { name: 'Cerca in Personal' }).waitFor();
     await page.getByText('2 cose da gestire').waitFor();
     for (const n of ['Conti', 'Documenti', 'Scan', 'Assistente', 'Auto', 'Casa', 'Salute', 'Rubrica', 'Banche', 'I miei dati', 'Identità', 'Note', 'Pratiche']) assert.ok(await page.locator('.ppt-app', { hasText: n }).isVisible(), `${nome}: ${n}`);
-    assert.equal(await page.locator('.ppt-app svg.pp-icona-colore').count(), 14, `${nome}: icone a colori`);
+    assert.equal(await page.locator('.ppt-app svg.pp-icona-colore').count(), 15, `${nome}: icone a colori (anche Bimbe)`);
     await page.locator('.ppt-cons', { hasText: 'Auto: Revisione' }).waitFor();
     await page.locator('.ppt-cons', { hasText: 'Cambio gomme invernali' }).waitFor();
     await page.locator('.ppt-cons', { hasText: 'Ricevuta di prova' }).waitFor();
