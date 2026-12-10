@@ -9,7 +9,9 @@ import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const out = 'tests/visual/results-personal-documenti'; await mkdir(out, { recursive: true });
 const PORTA = 5199;
-const oggi = new Date(); const tra = (g) => { const d = new Date(oggi); d.setDate(d.getDate() + g); return d.toISOString().slice(0, 10); };
+// Same «today» as the app (Europe/Rome), so the test does not depend on the time of day.
+const oggi = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
+const tra = (g) => new Date(Date.parse(`${oggi}T12:00:00Z`) + g * 86400000).toISOString().slice(0, 10);
 const id = (i, titolo, persona, categoria, scadenza) => ({ id: i, titolo, persona, categoria, fascicolo: 'identita', tag: ['portafoglio'], drive_file_id: `f${i}`, drive_url: 'https://example.invalid/f', dati_estratti: scadenza ? { scadenza_documento: scadenza } : {}, creato_il: '2026-01-01T10:00:00Z' });
 const IDENT = [
   id('i1', "Carta d'identità Anna", 'Anna Prova', 'carta_identita', tra(1800)),
