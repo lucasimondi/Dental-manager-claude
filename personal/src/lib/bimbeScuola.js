@@ -5,6 +5,8 @@
 //              { giorni: 5|6, ore: [[materia lun, mar, …], …], entrata, uscita, note }
 //  * impegni:  le righe del registro della scheda, con in più { id, ora: 'HH:MM', lezione: '1'…'10', materia, esito }
 // La mamma e le bimbe li vedono e li scrivono già (RLS famiglia sulle schede 'bimbe'); l'agenda di Luca li legge.
+import { COLORI_BIMBE } from './bimbeFamiglia.js'; // BIMBE-CASA
+
 const pulito = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
 export const GIORNI_SCUOLA = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
@@ -14,7 +16,7 @@ export const TIPI_IMPEGNO = ['Verifica', 'Interrogazione', 'Compito', 'Sport', '
 export const ETICHETTA_ORARIO = 'Orario settimanale';
 // Gli stessi colori delle schede (personal.css, .pp-md-*).
 export const COLORE_HEX = { blu: '#2f6fd6', ambra: '#c27c0e', verde: '#1f8a5b', viola: '#7a4fd0', cielo: '#1d8bb0', rosa: '#c2477e' };
-export const coloreBimba = (s) => COLORE_HEX[s?.colore] || COLORE_HEX.viola;
+export const coloreBimba = (s) => COLORI_BIMBE[s?.colore]?.[1] || COLORE_HEX[s?.colore] || COLORE_HEX.viola;
 export const inizialeBimba = (s) => (pulito(s?.nome).slice(0, 1) || '?').toUpperCase();
 export const primoNome = (s) => pulito(s?.nome).split(' ')[0] || 'Bimba';
 
@@ -95,14 +97,14 @@ export function oraLezione(orario, lezione) {
 export function impegniBimbe(schede = [], da = '0000-01-01', a = '9999-12-31') {
   const out = [];
   for (const s of schede) {
-    if (s.ambito && s.ambito !== 'bimbe') continue;
+    if ((s.ambito && s.ambito !== 'bimbe') || s.tipo === 'famiglia') continue; // BIMBE-CASA: la scheda Famiglia ha spese e impegni degli adulti
     const o = leggiOrario(s);
     (s.registro || []).forEach((r, indice) => {
-      if (!ISO.test(String(r.data)) || r.data < da || r.data > a) return;
+      if (!ISO.test(String(r.data)) || r.data < da || r.data > a || r.pagato) return; // una spesa non è un impegno
       out.push({
         chiave: `${s.id}:${r.id || indice}`, bimba: s.id, nome: primoNome(s), iniziale: inizialeBimba(s), colore: coloreBimba(s), indice,
         id: r.id || '', data: r.data, voce: pulito(r.voce) || 'Impegno', materia: pulito(r.materia), note: pulito(r.note), esito: pulito(r.esito),
-        lezione: lezioneValida(r.lezione), ora: oraValida(r.ora) || (r.lezione ? oraLezione(o, r.lezione) : ''),
+        lezione: lezioneValida(r.lezione), ora: oraValida(r.ora) || (r.lezione ? oraLezione(o, r.lezione) : ''), accompagna: pulito(r.accompagna), luogo: pulito(r.luogo),
       });
     });
   }
@@ -121,7 +123,7 @@ export function impegniPerAgenda(schede = [], da, a) {
 export function aggiungiImpegno(s, imp) {
   const r = {
     id: imp.id || idImpegno(), data: imp.data, voce: pulito(imp.voce) || 'Altro', materia: pulito(imp.materia), note: pulito(imp.note),
-    lezione: lezioneValida(imp.lezione), ora: oraValida(imp.ora),
+    lezione: lezioneValida(imp.lezione), ora: oraValida(imp.ora), ...(imp.accompagna ? { accompagna: imp.accompagna } : {}), ...(imp.luogo ? { luogo: pulito(imp.luogo) } : {}),
   };
   if (!ISO.test(String(r.data))) throw new Error('Scegli il giorno');
   return [...(s.registro || []), r];

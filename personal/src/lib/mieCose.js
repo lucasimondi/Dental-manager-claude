@@ -6,6 +6,7 @@
 // senza React: l'app e i test usano le stesse funzioni.
 const esito = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
 import { campoOrarioPulito, lezioneValida, oraValida } from './bimbeScuola.js'; // BIMBE-SCUOLA
+import { adultoValido, campoSimboloPulito, chiValido, COLORI_BIMBE, quotaValida } from './bimbeFamiglia.js'; // BIMBE-CASA
 
 const pulito = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
@@ -96,8 +97,8 @@ export function indirizzoClassroom(s) {
 AMBITI.bimbe = {
   id: 'bimbe', nome: 'Bimbe', breve: 'Bimbe', colore: '#8B5CF6', cosa: 'bimba',
   sotto: 'Scuola, pediatra, vaccini, taglie, attività',
-  gruppi: [['bimba', 'Dati'], ['scuola', 'Scuola'], ['orario', 'Orario'], ['account', 'Account e password'], ['salute', 'Salute'], ['taglie', 'Taglie'], ['attivita', 'Attività e sport'], ['altro', 'Altro']],
-  tipi: [['bimba', 'Bimba'], ['altro', 'Altro']],
+  gruppi: [['bimba', 'Dati'], ['documenti', 'Documenti'], ['scuola', 'Scuola'], ['orario', 'Orario'], ['account', 'Account e password'], ['salute', 'Salute'], ['taglie', 'Taglie'], ['attivita', 'Attività e sport'], ['altro', 'Altro']],
+  tipi: [['bimba', 'Bimba'], ['altro', 'Altro'], ['famiglia', 'Famiglia']], // BIMBE-CASA: «Famiglia» = spese per tutte, pareggi, impegni degli adulti
   base: {
     bimba: [C('bimba', 'Nome e cognome'), C('bimba', 'Data di nascita', 'd'), C('bimba', 'Codice fiscale'), C('bimba', "Carta d'identità: scadenza", 'da'), C('bimba', 'Passaporto: scadenza', 'da'),
       C('scuola', 'Scuola'), C('scuola', 'Classe e sezione'), C('scuola', 'Maestre / insegnanti'), C('scuola', 'Orari'), C('scuola', 'Iscrizione prossimo anno', 'da'), C('scuola', 'Mensa e trasporto'),
@@ -106,6 +107,7 @@ AMBITI.bimbe = {
       C('taglie', 'Altezza (cm)', 'n'), C('taglie', 'Peso (kg)', 'n'), C('taglie', 'Taglia vestiti'), C('taglie', 'Numero di scarpe'),
       C('attivita', 'Sport / corso'), C('attivita', 'Giorni e orari'), C('attivita', 'Certificato medico sportivo', 'da')],
     altro: [C('bimba', 'Descrizione')],
+    famiglia: [C('altro', 'Accordi sulle spese')],
   },
   registro: { titolo: 'Visite, scuola e attività', voci: ['Verifica', 'Interrogazione', 'Compito', 'Pediatra', 'Vaccino', 'Dentista', 'Colloquio scuola', 'Pagella', 'Gita', 'Sport', 'Festa', 'Spesa', 'Altro'], km: false, aggiungi: 'visita, colloquio o attività' },
   contatti: { titolo: 'Contatti', ruoli: ['Pediatra', 'Scuola', 'Maestra', 'Babysitter', 'Allenatore', 'Nonni', 'Genitori amici'] },
@@ -132,9 +134,9 @@ export function nuovaCosa(idAmbito, tipo, nome = '', ordine = 0) {
 export const gruppiDi = (idAmbito) => ambito(idAmbito)?.gruppi || [['altro', 'Altro']];
 export const campiDi = (s, gruppo) => {
   const validi = gruppiDi(s.ambito).map(([g]) => g);
-  return (s.campi || []).map((c, i) => ({ ...c, i })).filter((c) => (validi.includes(c.gruppo) ? c.gruppo : 'altro') === gruppo);
+  return (s.campi || []).map((c, i) => ({ ...c, i })).filter((c) => c.tipo !== 'simbolo' && (validi.includes(c.gruppo) ? c.gruppo : 'altro') === gruppo); // BIMBE-CASA: il simbolo non è un campo da leggere
 };
-export const daCompilare = (s) => (s.campi || []).filter((c) => c.tipo !== 'orario' && !pulito(c.valore)).length;
+export const daCompilare = (s) => (s.campi || []).filter((c) => c.tipo !== 'orario' && c.tipo !== 'simbolo' && !pulito(c.valore)).length;
 
 /* ---------- date e scadenze ---------- */
 
@@ -228,7 +230,7 @@ export function campiCosa(s, idAmbito = s.ambito) {
   if ('descrizione' in s) out.descrizione = pulito(s.descrizione) || null;
   if ('note' in s) out.note = String(s.note ?? '').trim() || null;
   if ('tipo' in s) out.tipo = a?.tipi.some(([t]) => t === s.tipo) ? s.tipo : 'altro';
-  if ('colore' in s) out.colore = COLORI.includes(s.colore) ? s.colore : COLORI[0];
+  if ('colore' in s) out.colore = COLORI.includes(s.colore) || (idAmbito === 'bimbe' && COLORI_BIMBE[s.colore]) ? s.colore : COLORI[0]; // BIMBE-CASA: i colori delle bimbe
   if ('ordine' in s) out.ordine = Number(s.ordine) || 0;
   if ('foto' in s) {
     const f = s.foto || null;
@@ -238,6 +240,7 @@ export function campiCosa(s, idAmbito = s.ambito) {
   if ('campi' in s) {
     out.campi = (s.campi || []).map((c) => {
       if (c.tipo === 'orario' && gruppi.includes('orario')) return campoOrarioPulito(c); // BIMBE-SCUOLA
+      if (c.tipo === 'simbolo' && idAmbito === 'bimbe') return campoSimboloPulito(c); // BIMBE-CASA
       const tipo = TIPI_CAMPO.some(([t]) => t === c.tipo) ? c.tipo : 'testo';
       const valore = tipo === 'data' ? (dataIso(c.valore) || pulito(c.valore)) : tipo === 'password' ? String(c.valore ?? '').slice(0, 200) : pulito(c.valore); // una password resta com'è
       return { gruppo: gruppi.includes(c.gruppo) ? c.gruppo : 'altro', etichetta: pulito(c.etichetta) || 'Campo', valore, tipo, avviso: tipo === 'data' && Boolean(c.avviso) };
@@ -246,7 +249,9 @@ export function campiCosa(s, idAmbito = s.ambito) {
   if ('registro' in s) {
     // BIMBE-SCUOLA: un impegno della scuola ha anche id, ora, ora di lezione, materia ed esito.
     out.registro = (s.registro || []).map((r) => ({ id: /^[a-z0-9]{4,24}$/.test(String(r.id ?? '')) ? r.id : '', data: dataIso(r.data) || '', voce: pulito(r.voce), km: pulito(r.km), importo: pulito(r.importo), note: pulito(r.note),
-      ora: oraValida(r.ora), lezione: lezioneValida(r.lezione), materia: pulito(r.materia).slice(0, 60), esito: pulito(r.esito).slice(0, 80) }))
+      ora: oraValida(r.ora), lezione: lezioneValida(r.lezione), materia: pulito(r.materia).slice(0, 60), esito: pulito(r.esito).slice(0, 80),
+      // BIMBE-CASA: spese condivise (chi ha pagato, quota di Luca), chi accompagna, di chi è l'impegno, dove.
+      pagato: adultoValido(r.pagato), quota: adultoValido(r.pagato) ? quotaValida(r.quota) : '', accompagna: adultoValido(r.accompagna), chi: chiValido(r.chi), luogo: pulito(r.luogo).slice(0, 80) }))
       .filter((r) => r.data || r.voce || r.note || r.importo)
       .map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v)));
   }

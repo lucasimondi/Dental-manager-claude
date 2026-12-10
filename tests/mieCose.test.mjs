@@ -138,7 +138,7 @@ test('BIMBE: ambito con scuola, salute, taglie e attività; migrazione che allar
   const { ambito, nuovaCosa, ID_AMBITI, FASCICOLO_ALLEGATI, TIPI_ALLEGATO } = await import('../personal/src/lib/mieCose.js');
   const a = ambito('bimbe');
   assert.ok(ID_AMBITI.includes('bimbe'));
-  assert.deepEqual(a.gruppi.map(([g]) => g), ['bimba', 'scuola', 'orario', 'account', 'salute', 'taglie', 'attivita', 'altro']); // BIMBE-PASSWORD, BIMBE-SCUOLA
+  assert.deepEqual(a.gruppi.map(([g]) => g), ['bimba', 'documenti', 'scuola', 'orario', 'account', 'salute', 'taglie', 'attivita', 'altro']); // BIMBE-PASSWORD, BIMBE-SCUOLA, BIMBE-CASA
   const s = nuovaCosa('bimbe', 'bimba', 'Prova', 0);
   assert.equal(s.ambito, 'bimbe');
   const scadenze = a.base.bimba.filter((c) => c.avviso).map((c) => c.etichetta);

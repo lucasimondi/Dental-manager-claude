@@ -12,7 +12,9 @@ import { Conferma, Vuoto } from '../ui.jsx';
 import { IconaApp } from './IconeCose.jsx';
 import { Allegati } from './Allegati.jsx';
 import { AccessoFamiglia } from './AccessoFamiglia.jsx'; // BIMBE-FAMIGLIA
-import { OrarioScuola, PannelloBimbe } from './BimbeScuola.jsx'; // BIMBE-SCUOLA
+import { OrarioScuola } from './BimbeScuola.jsx'; // BIMBE-SCUOLA
+import { AppBimbe } from './AppBimbe.jsx'; // BIMBE-CASA
+import { soloBimbe } from '../lib/bimbeFamiglia.js';
 import './cose.css';
 
 const ATTESA = 700;
@@ -87,7 +89,7 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false, famiglia = fals
     setSchede((v) => v.filter((s) => s.id !== id)); ctx.mostra?.('Scheda archiviata');
   });
 
-  const visibili = useMemo(() => filtra(schede || [], cerca), [schede, cerca]);
+  const visibili = useMemo(() => filtra(idAmbito === 'bimbe' ? soloBimbe(schede || []) : (schede || []), cerca), [schede, cerca, idAmbito]); // BIMBE-CASA: la scheda Famiglia non è una bimba
   const prossime = useMemo(() => {
     const tutte = scadenzeTutte(schede || []);
     const urgenti = tutte.filter((x) => x.stato !== 'ok');
@@ -96,9 +98,14 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false, famiglia = fals
   if (!a) return <Vuoto>App sconosciuta.</Vuoto>;
   if (!schede) return <Vuoto>Carico…</Vuoto>;
   const accesa = visibili.some((s) => s.id === attiva) ? attiva : visibili[0]?.id;
+  // BIMBE-CASA: la scheda «Famiglia» (spese per tutte, pareggi, impegni degli adulti) nasce al primo uso.
+  const creaFamiglia = (registro) => ctx.esegui(async () => {
+    const nuova = await creaCosa(archivioDb, { ...nuovaCosa('bimbe', 'famiglia', 'Famiglia', schede.length), registro });
+    setSchede((v) => [...v, nuova]);
+  });
   const documenti = !aParte && ctx.apri ? () => ctx.apri(idAmbito === 'salute' ? { tipo: 'salute' } : { tipo: 'cosa', id: idAmbito }) : null;
 
-  return <div className={`pp-md pp-ac pp-ac-${idAmbito}`}>
+  const strisciaSchede = <>
     <header className="pp-ac-testa">
       <IconaApp ambito={idAmbito} size={46} />
       <div><h2>{a.nome}</h2><p>{a.sotto}</p></div>
@@ -111,8 +118,6 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false, famiglia = fals
         <span><strong>{x.voce}</strong>{schede.length > 1 && <em>{x.nome}</em>}</span><span>{testoScadenza(x)}</span>
       </button>)}
     </section>}
-
-    {idAmbito === 'bimbe' && schede.length > 0 && <PannelloBimbe schede={schede} cambia={cambia} />}
 
     <div className="pp-ac-barra">
       {schede.length > 2 && <input className="pp-md-cerca" type="search" placeholder={`Cerca: targa, polizza, ${idAmbito === 'salute' ? 'medico, allergie' : idAmbito === 'bimbe' ? 'scuola, pediatra' : idAmbito === 'casa' ? 'POD, caldaia' : 'officina'}…`} value={cerca} onChange={(e) => setCerca(e.target.value)} aria-label={`Cerca in ${a.nome}`} />}
@@ -134,7 +139,10 @@ export function AppCose({ ambito: idAmbito, ctx, aParte = false, famiglia = fals
       </div>
     </div>
     {idAmbito === 'bimbe' && !famiglia && <AccessoFamiglia ctx={ctx} />}
-  </div>;
+  </>;
+  // BIMBE-CASA: Bimbe è l'app della famiglia (Oggi, Agenda, Spese, Salute, Documenti); le schede si aprono da lì.
+  if (idAmbito === 'bimbe') return <div className="pp-md pp-ac pp-ac-bimbe"><AppBimbe schede={schede} cambia={cambia} creaFamiglia={creaFamiglia} famiglia={famiglia} aParte={aParte} stato={stato} schedeVista={strisciaSchede} vaiAScheda={vaiA} /></div>;
+  return <div className={`pp-md pp-ac pp-ac-${idAmbito}`}>{strisciaSchede}</div>;
 }
 
 function Foto({ s, cambia, mostra, modifica, a }) {
