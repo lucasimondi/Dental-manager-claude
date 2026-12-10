@@ -1,5 +1,5 @@
 # Current task — OGGI-PERSONAL passo 2: schermata Oggi sul telefono (2026-12-10)
-- OWNER Claude Code; branch `claude/personal-oggi-179691409813953` from master 7d73456 (= PR #396 merged; new branch because the merged one could not be reset).
+- OWNER Claude Code; branch `claude/personal-oggi-179691409813953` from master 7d73456 (= PR #396 merged; new branch because the merged one could not be reset), PR #397.
 - REQUEST PO 2026-12-10 (verbatim): "Si vai" (proposal in 4 steps, one PR each; mockup «Oggi» in the design canvas «Personal») → after PR #396 merged: "Adesso ?" (= go on with step 2).
 - DONE (only with Impostazioni › Aspetto «Nuovo», phone Home; «Classico» unchanged): under the unchanged search bar, `sezioni/altro/Oggi.jsx` + `oggi.css`, logic in `lib/oggi.js`:
   - «Adesso»: the next personal commitment (impegni_personali, today → 7 days; in progress counts; «18:30 – 19:30 · tra 40 min», «Domani · 08:00», «Oggi · tutto il giorno») + 3 day chips («Ven · 2 impegni», «Sab · libero»); «Agenda» link. Studio not linked → «Apri l’Agenda». Patient appointments are NOT shown here (no patient names on the Home); they stay in Agenda.
