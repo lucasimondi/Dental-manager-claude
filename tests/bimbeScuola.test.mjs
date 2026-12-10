@@ -89,10 +89,10 @@ test('agenda: pillole con iniziale e colore della bimba, nelle due agende, solo 
 
 test('app Bimbe: pannello scuola in cima, orario nella scheda; nessuna migrazione nuova', () => {
   const app = read('personal/src/cose/AppCose.jsx');
-  assert.match(app, /idAmbito === 'bimbe' && schede\.length > 0 && <PannelloBimbe/);
+  assert.match(app, /if \(idAmbito === 'bimbe'\) return <div className="pp-md pp-ac pp-ac-bimbe"><AppBimbe/); // BIMBE-CASA
   assert.match(app, /if \(g === 'orario'\) return <OrarioScuola/);
-  const ui = read('personal/src/cose/BimbeScuola.jsx');
-  assert.match(ui, /Oggi a scuola/); assert.match(ui, /Prossimi impegni/); assert.match(ui, /Com'è andata/);
+  const ui = read('personal/src/cose/BimbeScuola.jsx') + read('personal/src/cose/AppBimbe.jsx');
+  assert.match(ui, /Oggi a scuola/); assert.match(ui, /Com'è andata/);
   assert.doesNotMatch(ui, /\.delete\(|from\('/, 'si salva solo con cambia() della scheda');
   assert.ok(!readdirSync('supabase/archivio/migrations').some((f) => f > '20261206120000_bimbe_famiglia.sql'), 'nessuna migrazione');
 });

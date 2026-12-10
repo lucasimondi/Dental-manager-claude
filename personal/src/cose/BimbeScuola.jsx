@@ -1,64 +1,24 @@
-// BIMBE-SCUOLA (PO 2026-12-10, mockup «Bimbe nell'agenda»): in cima all'app Bimbe «Oggi a scuola» (le lezioni di
-// oggi dall'orario) e «Prossimi impegni» (verifiche, interrogazioni, compiti, sport…) con «+ Impegno»; nella scheda
-// di ogni bimba l'orario settimanale. Tutto si salva nella scheda della bimba (lib/bimbeScuola.js).
-import { useMemo, useState } from 'react';
+// BIMBE-SCUOLA (PO 2026-12-10, mockup «Bimbe nell'agenda»): righe e dettaglio degli impegni, nuovo impegno e orario
+// settimanale nella scheda della bimba; li usa l'app della famiglia (AppBimbe.jsx, BIMBE-CASA). Tutto si salva nella
+// scheda della bimba (lib/bimbeScuola.js).
+import { useState } from 'react';
 import {
-  aggiungiImpegno, cambiaImpegno, campiConOrario, coloreBimba, GIORNI_SCUOLA, impegniBimbe, inizialeBimba, leggiOrario, lezioniDel,
-  MAX_ORE, normalizzaOrario, orarioVuoto, primoNome, quandoImpegno, suggerimentoOrario, TIPI_IMPEGNO, titoloImpegno, togliImpegno,
+  campiConOrario, coloreBimba, GIORNI_SCUOLA, inizialeBimba, leggiOrario, lezioniDel,
+  MAX_ORE, normalizzaOrario, orarioVuoto, primoNome, quandoImpegno, suggerimentoOrario, TIPI_IMPEGNO,
 } from '../lib/bimbeScuola.js';
 import { Conferma } from '../ui.jsx';
+import { ADULTI, simboloDi } from '../lib/bimbeFamiglia.js'; // BIMBE-CASA
+import { IconaSimbolo } from './SimboliBimbe.jsx';
 
 const oggiIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const piuGiorni = (iso, n) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };
 const giornoBreve = (iso, oggi) => (iso === oggi ? 'Oggi' : iso === piuGiorni(oggi, 1) ? 'Domani'
   : new Date(`${iso}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'short' }));
-const Pallino = ({ s, piccolo }) => <span className={`pp-bs-pallino${piccolo ? ' piccolo' : ''}`} style={{ '--c': coloreBimba(s) }} aria-hidden="true">{inizialeBimba(s)}</span>;
+// BIMBE-CASA: con un simbolo scelto il pallino mostra il simbolo, altrimenti l'iniziale.
+export const Pallino = ({ s, piccolo, grande }) => <span className={`pp-bs-pallino${piccolo ? ' piccolo' : ''}${grande ? ' grande' : ''}`} style={{ '--c': coloreBimba(s) }} aria-hidden="true">
+  {simboloDi(s) ? <IconaSimbolo id={simboloDi(s)} size={grande ? 26 : piccolo ? 14 : 17} /> : inizialeBimba(s)}</span>;
 
-export function PannelloBimbe({ schede, cambia }) {
-  const oggi = oggiIso();
-  const [nuovo, setNuovo] = useState(false), [aperto, setAperto] = useState(null), [tutti, setTutti] = useState(false);
-  const prossimi = useMemo(() => impegniBimbe(schede, oggi, piuGiorni(oggi, 60)), [schede, oggi]);
-  const passati = useMemo(() => impegniBimbe(schede, piuGiorni(oggi, -21), piuGiorni(oggi, -1)).filter((x) => !x.esito && TIPI_IMPEGNO.slice(0, 3).includes(x.voce)), [schede, oggi]);
-  const bimbe = schede.filter((s) => s.tipo === 'bimba' || schede.length === 1);
-  const conLezioni = bimbe.map((s) => ({ s, lez: lezioniDel(leggiOrario(s), oggi) })).filter((x) => x.lez.length);
-  const visibili = tutti ? prossimi : prossimi.slice(0, 6);
-  const scheda = (id) => schede.find((s) => s.id === id);
-  // Il dettaglio resta aperto anche quando l'esito toglie la verifica da «Com'è andata?».
-  const xAperto = aperto && impegniBimbe(schede, piuGiorni(oggi, -21), piuGiorni(oggi, 60)).find((x) => x.chiave === aperto);
-
-  return <section className="pp-bs" aria-label="Scuola e impegni">
-    {conLezioni.length > 0 && <div className="pp-bs-oggi">
-      <h3>Oggi a scuola</h3>
-      {conLezioni.map(({ s, lez }) => <div key={s.id} className="pp-bs-oggi-riga">
-        <Pallino s={s} piccolo />
-        <div className="pp-bs-lezioni" aria-label={`Lezioni di ${primoNome(s)} oggi`}>
-          {lez.map((l) => { const imp = prossimi.find((x) => x.bimba === s.id && x.data === oggi && Number(x.lezione) === l.lezione);
-            return <span key={l.lezione} className={imp ? 'segnata' : ''} title={imp ? titoloImpegno(imp) : undefined}><em>{l.lezione}ª</em>{l.materia || '—'}{imp && <b> · {imp.voce.toLowerCase()}</b>}</span>; })}
-        </div>
-      </div>)}
-    </div>}
-
-    <div className="pp-bs-impegni">
-      <div className="pp-bs-titolo"><h3>Prossimi impegni</h3><button type="button" className="pp-bottone" onClick={() => { setNuovo(true); setAperto(null); }}>+ Impegno</button></div>
-      {nuovo && <NuovoImpegno schede={bimbe.length ? bimbe : schede} oggi={oggi} onChiudi={() => setNuovo(false)} onSalva={(ids, imp) => {
-        for (const id of ids) { const s = scheda(id); if (s) cambia(id, { registro: aggiungiImpegno(s, imp) }, true); }
-        setNuovo(false);
-      }} />}
-      {passati.length > 0 && <div className="pp-bs-esiti">
-        <p>Com'è andata?</p>
-        {passati.slice(0, 3).map((x) => <RigaImpegno key={x.chiave} x={x} oggi={oggi} aperta={aperto === x.chiave} onApri={() => setAperto(aperto === x.chiave ? null : x.chiave)} />)}
-      </div>}
-      {!prossimi.length && !nuovo && <p className="pp-md-mancano">Nessun impegno in arrivo. Aggiungi verifiche, interrogazioni, compiti, sport e colloqui: compaiono anche nell'agenda.</p>}
-      {visibili.map((x) => <RigaImpegno key={x.chiave} x={x} oggi={oggi} aperta={aperto === x.chiave} onApri={() => setAperto(aperto === x.chiave ? null : x.chiave)} />)}
-      {prossimi.length > 6 && <button type="button" className="pp-md-piu" onClick={() => setTutti(!tutti)}>{tutti ? 'Mostra meno' : `Tutti (${prossimi.length})`}</button>}
-      {xAperto && <DettaglioImpegno x={xAperto} s={scheda(xAperto.bimba)} oggi={oggi} onChiudi={() => setAperto(null)}
-        onCambia={(patch) => { const s = scheda(xAperto.bimba); cambia(s.id, { registro: cambiaImpegno(s, xAperto, patch) }, true); }}
-        onTogli={() => { const s = scheda(xAperto.bimba); cambia(s.id, { registro: togliImpegno(s, xAperto) }, true); setAperto(null); }} />}
-    </div>
-  </section>;
-}
-
-function RigaImpegno({ x, oggi, aperta, onApri }) {
+export function RigaImpegno({ x, oggi, aperta, onApri }) {
   return <button type="button" className={`pp-bs-riga${aperta ? ' aperta' : ''}`} style={{ '--c': x.colore }} aria-expanded={aperta} onClick={onApri}>
     <span className="pp-bs-pallino piccolo" aria-hidden="true">{x.iniziale}</span>
     <span className="pp-bs-riga-testo">
@@ -69,7 +29,7 @@ function RigaImpegno({ x, oggi, aperta, onApri }) {
   </button>;
 }
 
-function DettaglioImpegno({ x, s, oggi, onChiudi, onCambia, onTogli }) {
+export function DettaglioImpegno({ x, s, oggi, onChiudi, onCambia, onTogli }) {
   const [esito, setEsito] = useState(x.esito), [chiedi, setChiedi] = useState(false), [giorno, setGiorno] = useState(x.data);
   const passato = x.data <= oggi;
   return <div className="pp-bs-dettaglio" role="group" aria-label={`Impegno di ${x.nome}`}>
@@ -88,9 +48,10 @@ function DettaglioImpegno({ x, s, oggi, onChiudi, onCambia, onTogli }) {
   </div>;
 }
 
-function NuovoImpegno({ schede, oggi, onSalva, onChiudi }) {
+export function NuovoImpegno({ schede, oggi, onSalva, onChiudi, onSalvaMio, io = 'luca', giornoIniziale }) {
   const [per, setPer] = useState(schede.length === 1 ? [schede[0].id] : []), [voce, setVoce] = useState('Verifica');
-  const [materia, setMateria] = useState(''), [note, setNote] = useState(''), [data, setData] = useState(piuGiorni(oggi, 1));
+  const [materia, setMateria] = useState(''), [note, setNote] = useState(''), [data, setData] = useState(giornoIniziale || piuGiorni(oggi, 1));
+  const [mio, setMio] = useState(false), [accompagna, setAccompagna] = useState(''); // BIMBE-CASA
   const [lezione, setLezione] = useState(''), [ora, setOra] = useState(''), [errore, setErrore] = useState('');
   const scuola = TIPI_IMPEGNO.slice(0, 3).includes(voce);
   const prima = schede.find((s) => s.id === per[0]);
@@ -100,9 +61,26 @@ function NuovoImpegno({ schede, oggi, onSalva, onChiudi }) {
   const salva = () => {
     if (!per.length) { setErrore('Scegli per chi è'); return; }
     if (!data) { setErrore('Scegli il giorno'); return; }
-    onSalva(per, { voce, materia: materia || (scuola && lezione ? consiglio?.materia : '') || '', note, data, lezione: scuola ? lezione : '', ora });
+    onSalva(per, { voce, materia: materia || (scuola && lezione ? consiglio?.materia : '') || '', note, data, lezione: scuola ? lezione : '', ora, accompagna: scuola ? '' : accompagna });
   };
+  const salvaMio = () => {
+    if (!materia.trim()) { setErrore('Scrivi cosa'); return; }
+    if (!data) { setErrore('Scegli il giorno'); return; }
+    onSalvaMio({ titolo: materia, data, ora, chi: io === 'mamma' ? 'mamma' : io === 'luca' ? 'luca' : 'famiglia', note });
+  };
+  if (mio) return <div className="pp-bs-nuovo" role="group" aria-label="Nuovo impegno">
+    <Segmento mio={mio} setMio={setMio} conMio />
+    <div className="pp-ac-nuovo">
+      <input className="pp-ac-nuovo-note" value={materia} placeholder="Cosa (es. Pranzo con Chiara)" aria-label="Cosa" autoFocus onChange={(e) => setMateria(e.target.value)} />
+      <input type="date" value={data} aria-label="Giorno" onChange={(e) => setData(e.target.value)} />
+      <input type="time" value={ora} aria-label="Ora" onChange={(e) => setOra(e.target.value)} />
+      {errore && <p className="pp-messaggio pp-messaggio-errore pp-ac-nuovo-note">{errore}</p>}
+      <div className="pp-ac-nuovo-azioni"><button type="button" className="pp-bottone" onClick={salvaMio}>Salva</button><button type="button" className="pp-bottone pp-bottone-chiaro" onClick={onChiudi}>Annulla</button></div>
+    </div>
+    <p className="pp-riga-meta">Compare nell'agenda di Bimbe di tutta la famiglia.</p>
+  </div>;
   return <div className="pp-bs-nuovo" role="group" aria-label="Nuovo impegno">
+    {onSalvaMio && <Segmento mio={mio} setMio={setMio} conMio />}
     <span className="pp-bs-etichetta">Per chi</span>
     <div className="pp-ac-tipi">
       {schede.map((s) => <button key={s.id} type="button" className={per.includes(s.id) ? 'scelto' : ''} aria-pressed={per.includes(s.id)} onClick={() => tocca(s.id)}><Pallino s={s} piccolo />{primoNome(s)}</button>)}
@@ -118,6 +96,10 @@ function NuovoImpegno({ schede, oggi, onSalva, onChiudi }) {
           onClick={() => { setLezione(Number(lezione) === l.lezione ? '' : String(l.lezione)); if (!materia && l.materia) setMateria(l.materia); }}>{l.lezione}ª{l.materia && <small>{l.materia.slice(0, 6)}</small>}</button>)}
       </div>}
       {!scuola && <input type="time" value={ora} aria-label="Ora" onChange={(e) => setOra(e.target.value)} />}
+      {!scuola && <div className="pp-bs-ore pp-bs-porta" role="group" aria-label="Chi la porta">
+        <span className="pp-bs-etichetta">Chi la porta</span>
+        {ADULTI.map(([id, n]) => <button key={id} type="button" className={accompagna === id ? 'scelto' : ''} aria-pressed={accompagna === id} onClick={() => setAccompagna(accompagna === id ? '' : id)}>{n}</button>)}
+      </div>}
       {consiglio && <p className="pp-bs-consiglio">{consiglio.testo}</p>}
       <input className="pp-ac-nuovo-note" value={note} placeholder={scuola ? 'Argomento, pagine (es. frazioni, pag. 112)' : 'Dove, cosa portare'} aria-label="Note" onChange={(e) => setNote(e.target.value)} />
       {errore && <p className="pp-messaggio pp-messaggio-errore pp-ac-nuovo-note">{errore}</p>}
@@ -169,3 +151,10 @@ export function OrarioScuola({ s, cambia }) {
   </section>;
 }
 
+
+function Segmento({ mio, setMio }) {
+  return <div className="pp-bs-segmento" role="tablist" aria-label="Di chi è l'impegno">
+    <button type="button" role="tab" aria-selected={!mio} className={!mio ? 'attivo' : ''} onClick={() => setMio(false)}>Bimbe</button>
+    <button type="button" role="tab" aria-selected={mio} className={mio ? 'attivo' : ''} onClick={() => setMio(true)}>Mio</button>
+  </div>;
+}

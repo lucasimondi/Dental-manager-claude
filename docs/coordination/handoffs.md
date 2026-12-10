@@ -5396,3 +5396,13 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2162/2162; build + build:personal PASS; visual personal-bimbe-scuola + personal-app-cose PASS.
 - RISKS: register rows now carry optional keys (id, ora, lezione, materia, esito): validated in campiCosa; a family account writes them under the existing 'bimbe' RLS only.
 - NEXT ACTION: PO "Mergia" → merge, verify Vercel deployment; then boards 6–11 as separate tasks on PO request.
+
+## 2026-12-10 — Claude Code — BIMBE-CASA
+- TASK BIMBE-CASA; OWNER Claude Code; previous task BIMBE-SCUOLA (merged #398, 3e2410e); BRANCH `claude/bimbe-famiglia-casa`.
+- OBJECTIVE: PO "Usa la ui pro max e fammi il resto, anche grafica pro e molto fluido e con pochi passaggi": boards 6–11 of «Bimbe nell'agenda».
+- COMPLETED: see current-task BIMBE-CASA.
+- FILES: personal/src/cose/{AppBimbe.jsx,SimboliBimbe.jsx,bimbe.css} (new), personal/src/lib/bimbeFamiglia.js (new), personal/src/lib/{mieCose,bimbeScuola}.js, personal/src/cose/{AppCose,BimbeScuola}.jsx, tests/bimbeFamigliaCasa.test.mjs (new), tests/{bimbeScuola,mieCose}.test.mjs, tests/visual/personal-bimbe-casa.mjs (new), tests/visual/personal-app-cose.{mjs,fixture.jsx}, tests/visual/personal-bimbe-scuola.mjs (removed), coordination.
+- DATABASE: none.
+- TESTS: npm test 2168/2168; build + build:personal PASS; visual personal-bimbe-casa + personal-app-cose PASS.
+- RISKS: «Chi sei?» per device, not RLS-enforced.
+- NEXT ACTION: PO "Mergia" → merge, verify Vercel deployment.
