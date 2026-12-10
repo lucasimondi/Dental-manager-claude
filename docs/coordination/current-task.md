@@ -1,3 +1,17 @@
+# Current task — OGGI-PERSONAL passo 2: schermata Oggi sul telefono (2026-12-10)
+- OWNER Claude Code; branch `claude/personal-oggi-179691409813953` from master 7d73456 (= PR #396 merged; new branch because the merged one could not be reset).
+- REQUEST PO 2026-12-10 (verbatim): "Si vai" (proposal in 4 steps, one PR each; mockup «Oggi» in the design canvas «Personal») → after PR #396 merged: "Adesso ?" (= go on with step 2).
+- DONE (only with Impostazioni › Aspetto «Nuovo», phone Home; «Classico» unchanged): under the unchanged search bar, `sezioni/altro/Oggi.jsx` + `oggi.css`, logic in `lib/oggi.js`:
+  - «Adesso»: the next personal commitment (impegni_personali, today → 7 days; in progress counts; «18:30 – 19:30 · tra 40 min», «Domani · 08:00», «Oggi · tutto il giorno») + 3 day chips («Ven · 2 impegni», «Sab · libero»); «Agenda» link. Studio not linked → «Apri l’Agenda». Patient appointments are NOT shown here (no patient names on the Home); they stay in Agenda.
+  - «Da fare»: first 3 open items in the same order as the Da fare section (postponed excluded), with due text («Scade domani · 212,00 €», red if overdue/today, amber within 7 days) and «Tutto (N)». Tap opens Da fare; nothing is changed from Oggi.
+  - «Le tue app»: 4 apps chosen per device (localStorage `poliedra_personal_app_oggi`, default Conti, Scan, Identità, Rubrica), «Cambia» → pick up to 4 among the 15 phone apps; «Le altre app sono in Vita ›».
+  - Clock removed from the header with «Nuovo» (mockup); the step-1 «Agenda» card is replaced by the Agenda link in «Adesso»; «Aggiunte» grid and «Consigliati» are not shown with «Nuovo» (all apps in Vita/Tutte le app, deadlines in Vita).
+- No DB, no writes, no logic change elsewhere.
+- VALIDATION: npm test 2157/2157 (new tests/personalOggi.test.mjs); build:personal PASS; visual personal-cornice (extended: Adesso with synthetic commitments and fake studio session, Da fare 3 + Tutto (4), Le tue app change + persists after reload + max 4, ≥44 px, studio not linked, only reads) PASS; personal-home-telefono now pinned to «Classico» and icon count 14 → 15 (Bimbe) — it failed on master before, PASS now.
+- NOT VERIFIED: real phones, real data.
+- NEXT: step 3 Documenti + Identità; step 4 Vita/Bimbe.
+- ROLLBACK: revert the PR (or Impostazioni › Aspetto › Classico).
+
 # Current task — CORNICE-PERSONAL passo 1: barra del telefono con la gemma, sezione Vita, colori Pastello (2026-12-10)
 - OWNER Claude Code; branch `claude/wizardly-meitner-yxxl4o` from master 87222ae, PR #396.
 - REQUEST PO 2026-12-10 (verbatim, in order): "Sezione documenti di personal , devi usare ui pro e grafica e migliorare il flusso" → "Anche identità" → "Possiamo anche modificare un po' i tasti ed. I colori" → "Allora dobbiamo rivedere con grafica e ui pro max il personal , perché non c'è fluidità e facilità di uso e snellezza proponi" → "Quando clicco bimbe cosa succede ?" → "Si vai" (= implement the proposal in style A Pastello, one PR per step: 1 frame, 2 Oggi, 3 Documenti + Identità, 4 Vita). Mockups: design canvas «Personal» (Mappa, Oggi, Vita, Bimbe, Documenti, Identità, Stili A/B/C).

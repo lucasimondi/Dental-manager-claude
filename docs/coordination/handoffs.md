@@ -5382,3 +5382,7 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - DB: none. Deploy: normal Vercel build.
 - Tests: npm test 2147/2147, build:personal PASS, visual personal-cornice PASS.
 - Next: PO tries it on the phone; PR only on PO request, merge only on «Mergia»; then step 2 (Oggi).
+
+## 2026-12-10 — Claude Code — OGGI-PERSONAL passo 2 (branch claude/personal-oggi-179691409813953 from 7d73456)
+- Phone Oggi per mockup: Adesso (next personal commitment + 3 days), Da fare (first 3), Le tue app (4, chosen per device). Only with «Nuovo». Files: personal/src/lib/oggi.js, personal/src/sezioni/altro/{Oggi.jsx,oggi.css,HomeTelefono.jsx}, personal/src/pastello.css, tests/personalOggi.test.mjs, tests/visual/personal-cornice.mjs, tests/visual/personal-home-telefono.mjs, docs/coordination/*. DB none.
+- Tests 2157/2157, build PASS, visual PASS. Next: PO tries; PR on request; merge on «Mergia»; then step 3.

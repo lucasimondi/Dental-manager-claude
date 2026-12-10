@@ -16,6 +16,7 @@ import { PER_TE } from './index.jsx';
 import { ICONE_ALTRO } from '../../../../shared/altro/AltroPage.jsx';
 import { differito } from '../../Differito.jsx';
 import { useCornice } from '../../lib/cornice.js';
+import { OggiCorpo } from './Oggi.jsx'; // OGGI-PERSONAL (PO 2026-12-10): Oggi con la cornice nuova
 // RICERCA-AI: la risposta di Poliedron AI sotto la barra (scaricata solo quando serve).
 const RispostaRicerca = differito(() => import('../poliedron/Poliedron.jsx'), 'RispostaRicerca');
 
@@ -66,12 +67,12 @@ const Formato = ({ pdf }) => <span className={`ppt-formato${pdf ? ' pdf' : ''}`}
 export function HomeTelefono({ ctx }) {
   const { vai, apri, versione } = ctx;
   const esegui = (a) => { if (!a) return; if (a.documento) apri({ tipo: 'documento', id: a.documento }); else if (a.apri) apri({ tipo: a.apri }); else vai(a.vai, a.sotto || null); };
-  const [daFare, setDaFare] = useState(null), [cose, setCose] = useState(null), [rub, setRub] = useState(null), [recente, setRecente] = useState(null);
+  const [daFare, setDaFare] = useState(null), [vociDaFare, setVociDaFare] = useState(null), [cose, setCose] = useState(null), [rub, setRub] = useState(null), [recente, setRecente] = useState(null);
   const [orario, setOrario] = useState(ora);
   useEffect(() => { const t = setInterval(() => setOrario(ora()), 20000); return () => clearInterval(t); }, []);
   useEffect(() => {
     let vivo = true; const se = (f) => (v) => { if (vivo) f(v); };
-    caricaDaFare(archivioDb).then((v) => se(setDaFare)(riepilogo(v))).catch(() => se(setDaFare)(undefined));
+    caricaDaFare(archivioDb).then((v) => { se(setVociDaFare)(v); se(setDaFare)(riepilogo(v)); }).catch(() => { se(setVociDaFare)(undefined); se(setDaFare)(undefined); });
     scadenzeHome(archivioDb).then(se(setCose)).catch(() => se(setCose)(undefined));
     rubricaHome(archivioDb).then(se(setRub)).catch(() => se(setRub)(undefined));
     documentiRecenti(archivioDb, 6).then((d) => se(setRecente)(d.find(nonClinico) || null)).catch(() => se(setRecente)(null));
@@ -105,13 +106,13 @@ export function HomeTelefono({ ctx }) {
   const sezioni = useMemo(() => (q.trim().length < 1 ? [] : PER_TE.filter(([, nome, , , sotto]) => norm(`${nome} ${sotto || ''}`).includes(norm(q.trim()))).slice(0, 5)), [q]);
   const nulla = !trovati.cerco && !sezioni.length && !trovati.contatti.length && !trovati.promemoria.length && !trovati.pratiche.length && !trovati.documenti.length;
   const lista = consigliati(cose, rub, recente);
-  const { barraNuova } = useCornice(); // CORNICE-PERSONAL: con la barra nuova l'Agenda si apre da qui (Oggi)
+  const { barraNuova } = useCornice(); // CORNICE-PERSONAL: con la cornice nuova sotto la ricerca c'è Oggi
 
   return (
     <div className={`ppt${q ? ' ppt-cerca-aperta' : ''}`}>
       {!q && <header className="ppt-testa">
         <span><span className="ppt-data">{oggiLungo()}</span><h1>{saluto()}</h1></span>
-        <span className="ppt-destra"><span className="ppt-ora" aria-hidden="true">{orario}</span>
+        <span className="ppt-destra">{!barraNuova && <span className="ppt-ora" aria-hidden="true">{orario}</span>}
           <button type="button" className="ppt-tondo ppt-vetro ppt-impostazioni" aria-label="Impostazioni" onClick={() => apri({ tipo: 'impostazioni' })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONE_ALTRO.impostazioni} /></svg></button></span>
       </header>}
 
@@ -146,12 +147,7 @@ export function HomeTelefono({ ctx }) {
           {trovati.cerco && <p className="ppt-nota">Cerco…</p>}
           {nulla && q.trim().length >= 2 && <p className="ppt-nota">Niente con «{q.trim()}».</p>}
         </section>
-      ) : (<>
-        {barraNuova && <button type="button" className="ppt-vetro ppt-dafare ppt-agenda" onClick={() => vai('agenda')}>
-          <span className="ppt-tessera ppt-tessera-piccola"><IconaColore id="agenda" size={30} /></span>
-          <span className="ppt-testi"><strong>Agenda</strong><span>Impegni di oggi e dei prossimi giorni</span></span>
-          <i aria-hidden="true">›</i>
-        </button>}
+      ) : barraNuova ? <OggiCorpo ctx={ctx} voci={vociDaFare} esegui={esegui} app={AGGIUNTE_TELEFONO} /> : (<>
         <button type="button" className="ppt-vetro ppt-dafare" onClick={() => vai('dafare')}>
           <span className="ppt-tessera ppt-tessera-piccola"><IconaColore id="dafare" size={30} /></span>
           <span className="ppt-testi"><strong>{daFare ? (daFare.aperte ? quanti(daFare.aperte, 'cosa da gestire', 'cose da gestire') : 'Niente da gestire') : 'Da fare'}</strong>
