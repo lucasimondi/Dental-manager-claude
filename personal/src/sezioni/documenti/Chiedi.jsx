@@ -23,7 +23,9 @@ function suggerimenti(persone) {
   return s;
 }
 
-export function VistaChiedi({ ctx, onClassica }) {
+// DOCUMENTI-NUOVO (PO 2026-12-10, passo 3): con `home` la casella diventa quella della Home di Documenti
+// (cornice «Nuovo»): niente titolo né «Vista classica», e a casella vuota, sotto «Da fare», i blocchi della Home.
+export function VistaChiedi({ ctx, onClassica, home = null, segnaposto = 'Scrivi come parli…' }) {
   const { esegui, apri, versione, impostazioni } = ctx;
   const elencoPersone = impostazioni?.persone;
   const chiavePersone = (elencoPersone || []).join('|');
@@ -95,20 +97,22 @@ export function VistaChiedi({ ctx, onClassica }) {
 
   return (
     <div className="pp-chiedi">
-      {!attiva && <h1 className="pp-chiedi-titolo">Cosa ti serve?</h1>}
+      {!attiva && !home && <h1 className="pp-chiedi-titolo">Cosa ti serve?</h1>}
       <label className="pp-chiedi-casella">
         <IconaCerca size={22} />
-        <input type="search" value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Scrivi come parli…" enterKeyHint="search" aria-label="Chiedi all'archivio" />
+        <input type="search" value={testo} onChange={(e) => setTesto(e.target.value)} placeholder={segnaposto} enterKeyHint="search" aria-label="Chiedi all'archivio" />
         {testo && <button type="button" className="pp-chiedi-pulisci" aria-label="Cancella" onClick={() => setTesto('')}><IconaChiudi size={16} /></button>}
       </label>
 
       {!attiva && (
         <>
-          <p className="pp-chiedi-etichetta">Prova a chiedere</p>
-          <div className="pp-chiedi-suggerimenti">
-            {suggerimenti(persone).map((s) => <button key={s} type="button" className="pp-chiedi-sugg" onClick={() => setTesto(s)}>{s}</button>)}
-          </div>
-          <CartelleInCima ctx={ctx} />
+          {!home && <>
+            <p className="pp-chiedi-etichetta">Prova a chiedere</p>
+            <div className="pp-chiedi-suggerimenti">
+              {suggerimenti(persone).map((s) => <button key={s} type="button" className="pp-chiedi-sugg" onClick={() => setTesto(s)}>{s}</button>)}
+            </div>
+            <CartelleInCima ctx={ctx} />
+          </>}
           {scadenze && scadenze.length > 0 && (
             <section className="pp-chiedi-blocco" aria-label="Da fare">
               <h2 className="pp-chiedi-h2">Da fare</h2>
@@ -192,7 +196,8 @@ export function VistaChiedi({ ctx, onClassica }) {
         </>
       )}
 
-      <button type="button" className="pp-chiedi-classica" onClick={onClassica}>Vista classica: cartelle, categorie, pratiche e strumenti</button>
+      {!attiva && home}
+      {!home && <button type="button" className="pp-chiedi-classica" onClick={onClassica}>Vista classica: cartelle, categorie, pratiche e strumenti</button>}
     </div>
   );
 }

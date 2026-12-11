@@ -15,6 +15,8 @@ export const INGRESSI = {
 export const PAGINE_AGGIUNGI = {
   documento: { tipo: 'scansione' },
   scansiona: { tipo: 'scansione' },
+  // DOCUMENTI-NUOVO passo 3: con la cornice Nuovo sul telefono, «Aggiungi un documento» in due passi.
+  documentoNuovo: { tipo: 'aggiungi-documento' },
   pdf: { tipo: 'pdf' },
   spesaManuale: { tipo: 'spesaRicevuta' },
   personale: { tipo: 'carica', opzioni: { fascicolo: 'identita', portafoglio: true } },

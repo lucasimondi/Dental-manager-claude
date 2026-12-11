@@ -16,6 +16,8 @@ import { IconaCerca, IconaChiudi, IconaDocumenti, IconaFreccia, IconaStella, Ico
 import { ElencoSelezionabile } from './Selezione.jsx';
 import { BarraFiltri, filtriVuoti, conFiltri } from './Filtri.jsx';
 import { personali } from '../personali/index.jsx';
+import { useCornice } from '../../lib/cornice.js';
+import { DocumentiNuovo } from './DocumentiNuovo.jsx'; // DOCUMENTI-NUOVO (PO 2026-12-10): passo 3
 
 /* ---------- vista Documenti ---------- */
 // POL-VITA-030/032: Documenti si apre su tre porte — «Chiedi» (una casella che capisce),
@@ -26,6 +28,12 @@ const MODI = ['chiedi', 'cose', 'tempo', 'classica'];
 const leggiModoDocumenti = () => { try { const m = localStorage.getItem(MODO_DOCUMENTI_KEY); return MODI.includes(m) ? m : 'chiedi'; } catch { return 'chiedi'; } };
 
 export function VistaDocumenti({ ctx }) {
+  const { barraNuova } = useCornice();
+  if (barraNuova) return <DocumentiNuovo ctx={ctx} Classica={VistaClassica} />;
+  return <VistaDocumentiClassica ctx={ctx} />;
+}
+
+function VistaDocumentiClassica({ ctx }) {
   const [modo, setModoStato] = useState(() => (ctx.sotto ? 'classica' : leggiModoDocumenti()));
   const setModo = (m) => { setModoStato(m); try { localStorage.setItem(MODO_DOCUMENTI_KEY, m); } catch { /* facoltativo */ } };
   if (modo === 'classica') {
