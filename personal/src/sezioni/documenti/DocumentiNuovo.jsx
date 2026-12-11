@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { archivioDb } from '../../lib/supabasePersonal.js';
 import { documentiRecenti, documentiPersonali, documentiPersonaliStorici } from '../../lib/archivio.js';
 import { vociIdentita, bollino, nomeBreve } from '../../lib/identita.js';
+import { raggruppaTessere } from '../../lib/tessere.js';
 import { dataBreve, titoloDoc, colore } from '../../ui.jsx';
 import { IconaPiu, IconaFreccia } from '../../Icone.jsx';
 import { IconaColore } from '../../IconeColore.jsx';
@@ -34,15 +35,16 @@ function IdentitaInCima({ ctx }) {
   const { apri, versione, impostazioni } = ctx;
   const [docs, setDocs] = useState(null);
   useEffect(() => { let vivo = true; documentiPersonali(archivioDb).then((d) => vivo && setDocs(d)).catch(() => vivo && setDocs([])); return () => { vivo = false; }; }, [versione]);
-  const voci = useMemo(() => vociIdentita(docs, impostazioni || {}), [docs, impostazioni]);
+  // Una per persona e tipo (le copie stanno nella scheda), le urgenti prima.
+  const voci = useMemo(() => { const tutte = vociIdentita(docs, impostazioni || {}); const buone = new Set(raggruppaTessere(tutte).map((v) => v.id)); return tutte.filter((v) => buone.has(v.id)); }, [docs, impostazioni]);
   if (!docs) return null;
   return (
     <section className="ppd-sezione" aria-labelledby="ppd-identita">
-      <Titolo id="ppd-identita" azione={<button type="button" className="ppd-link" onClick={() => apri({ tipo: 'identita' })}>{voci.length ? 'Tutti · Invia' : 'Apri'}</button>}>Identità</Titolo>
+      <Titolo id="ppd-identita" azione={<button type="button" className="ppd-link" onClick={() => apri({ tipo: 'identita' })}>{voci.length ? 'Tutti' : 'Apri'}</button>}>Identità</Titolo>
       {voci.length ? (
         <div className="ppd-fila">
           {voci.slice(0, 8).map((v) => { const b = bollino(v); return (
-            <button key={v.id} type="button" className="ppd-carta ppd-tessera-id" onClick={() => apri({ tipo: 'documento', id: v.id })}>
+            <button key={v.id} type="button" className="ppd-carta ppd-tessera-id" onClick={() => apri({ tipo: 'scheda-documento', id: v.id })}>
               <span className="ppd-chi">{nomeBreve(v._persona)}</span>
               <strong>{v.nomeCategoria || titoloDoc(v)}</strong>
               <span className={`ppd-bollino ${b.stato}`}>{b.testo}</span>

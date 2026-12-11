@@ -22,6 +22,7 @@ const PaginaEsplora = differito(() => import('./Esplora.jsx'), 'PaginaEsplora');
 // IDENTITA-NUOVA (PO 2026-12-10, passo 3): Identità come nel mockup (persone, stato, invio insieme).
 const PaginaIdentita = differito(() => import('./Identita.jsx'), 'PaginaIdentita');
 const PaginaAggiungiDocumento = differito(() => import('./AggiungiDocumento.jsx'), 'PaginaAggiungiDocumento');
+const PaginaTessera = differito(() => import('./Tessera.jsx'), 'PaginaTessera');
 // DOCUMENTI-AZIONI: l'elenco con «•••», selezione, Scarica / invia e Pratica, usato anche da Legal.
 export const ElencoSelezionabile = differito(() => import('./Selezione.jsx'), 'ElencoSelezionabile');
 // PRATICHE-CARTELLE: le pratiche come cartelle (Legal) e la loro griglia (ricerca della Home).
@@ -44,6 +45,8 @@ export const documenti = {
     // PERSONAL-FINESTRE: con scegliPer Esplora sceglie documenti per un'altra finestra (es. lo Scan).
     esplora: { titolo: 'Esplora file', modulo: true, render: (p, { ctx, chiudi }) => <PaginaEsplora ctx={ctx} iniziale={p.nodo} scegliPer={p.scegliPer} perNome={p.perNome} chiudi={chiudi} /> },
     identita: { titolo: 'Identità', render: (p, { ctx }) => <PaginaIdentita ctx={ctx} persona={p.persona || null} /> },
+    // IDENTITA-TESSERE: la scheda di un documento d'identità (documento intero, dati da copiare, PIN e PUK).
+    'scheda-documento': { titolo: 'Documento', render: (p, { ctx, chiudi, sostituisci }) => <PaginaTessera key={p.id} id={p.id} ctx={ctx} chiudi={chiudi} sostituisci={sostituisci} /> },
     firmati: { titolo: 'Documenti firmati', render: (p, { ctx }) => <PaginaFirmati ctx={ctx} /> },
     cosa: { titolo: 'Le mie cose', render: (p, { ctx }) => <PaginaCosa key={p.id} id={p.id} ctx={ctx} /> },
     'cartella-mia': { titolo: 'Le mie cartelle', render: (p, { ctx }) => <PaginaCartellaMia key={p.id || 'radice'} id={p.id || null} ctx={ctx} /> },

@@ -140,67 +140,137 @@
 @media (prefers-reduced-motion: reduce) { .ppa-interruttore input, .ppa-interruttore input::after { transition: none; } }
 @media (max-width: 360px) { .ppa-sorgenti { gap: 8px; } .ppa-sorgente { min-height: 112px; } }
 
-/* IDENTITA-TESSERE — ogni documento è una tessera (proporzioni ID-1, 85,6 × 54 mm) col colore del suo tipo. */
-.ppd-identita { --t-fondo: #f1eff6; --t-inchiostro: #4a4560; --t-segno: #6b6585; }
-.ppi-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ppi-testa .ppd-link { margin-right: -10px; white-space: nowrap; }
-.ppi-rinnovare { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px 8px; border-radius: 20px; background: var(--pp-superficie); border: 1px solid var(--pp-linea); border-left: 4px solid var(--pp-rosso); }
+/* IDENTITA-TESSERE (PO 2026-12-11) — ogni tessera mostra il documento vero, intero (contain), su un
+   tappetino del colore del suo tipo con le proporzioni ID-1 (85,6 × 54 mm); sotto, nome, data e stato. */
+.ppd-identita { --t-fondo: #efedf5; --t-inchiostro: #4a4560; --t-segno: #6b6585; }
+.t-ci { --t-fondo: #ebe5ff; --t-inchiostro: #3d2f8f; --t-segno: #5a43c0; }
+.t-patente { --t-fondo: #ffe3ec; --t-inchiostro: #8a2250; --t-segno: #b0457f; }
+.t-passaporto { --t-fondo: #e2eaff; --t-inchiostro: #233f86; --t-segno: #3b5fc4; }
+.t-cf { --t-fondo: #ddf3e8; --t-inchiostro: #1c5c3f; --t-segno: #2c8a5c; }
+.t-altro { --t-fondo: #efedf5; --t-inchiostro: #4a4560; --t-segno: #6b6585; }
+.ppi-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.ppi-azioni-testa { display: flex; gap: 2px; margin-right: -10px; }
+.ppi-fine { min-height: 44px; min-width: 72px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--pp-blu); color: #fff; font: 700 15px Inter, system-ui, sans-serif; cursor: pointer; }
+.ppi-aiuto { margin: -6px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--pp-blu-chiaro); color: var(--pp-inchiostro); font-size: 14px; line-height: 1.4; }
+.ppi-rinnovare { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px 8px; border-radius: 20px; background: var(--pp-superficie); border: 1px solid var(--pp-linea); box-shadow: inset 4px 0 0 var(--pp-rosso); }
 .ppi-rinnovare h2 { margin: 0 8px 4px; font-size: 15px; font-weight: 800; color: var(--pp-inchiostro); }
 .ppi-rinnova { min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 8px; border: 0; border-radius: 14px; background: none; color: var(--pp-inchiostro); font: inherit; text-align: left; cursor: pointer; }
 .ppi-rinnova + .ppi-rinnova { border-top: 1px solid var(--pp-linea); border-radius: 0; }
 .ppi-rinnova-glifo { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--t-fondo); display: flex; align-items: center; justify-content: center; }
+.ppi-rinnovare .ppi-stato { flex: none; margin-left: auto; }
 .ppi-persona { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--pp-inchiostro); }
 .ppi-persona > span { width: 32px; height: 32px; border-radius: 16px; background: linear-gradient(135deg, #6d55d6, #b0457f); color: #fff; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
 .ppi-persona small { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--pp-grigio); }
-.ppi-portafoglio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.ppi-tessera { position: relative; aspect-ratio: 1.586; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 12px 10px; border: 0; border-radius: 16px; background: var(--t-fondo); color: var(--t-inchiostro); font: inherit; text-align: left; cursor: pointer; background-image: radial-gradient(circle at 100% 0, rgba(255, 255, 255, .45) 0 56px, transparent 57px); box-shadow: inset 0 0 0 1px rgba(40, 30, 90, .06), 0 4px 14px rgba(90, 67, 192, .08); transition: transform .15s ease, box-shadow .15s ease; }
-.ppi-tessera:active { transform: scale(.98); }
-.ppi-tessera-testa { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.ppi-portafoglio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ppi-cella { position: relative; min-width: 0; }
 .ppi-glifo { width: 26px; height: 26px; fill: none; stroke: var(--t-segno); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.ppi-nome { max-width: 100%; font-size: 15px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ppi-piede { margin-top: auto; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.ppi-data { font-size: 12.5px; font-variant-numeric: tabular-nums; opacity: .85; }
-.ppi-stato { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 5px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; background: #fff; }
+/* La tessera: tappetino col documento + fascia con nome, data e stato. */
+.ppi-tessera { width: 100%; display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: var(--pp-superficie); color: var(--pp-inchiostro); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px var(--pp-linea), 0 6px 18px rgba(90, 67, 192, .08); transition: transform .15s ease, box-shadow .15s ease; }
+.ppi-tessera:active { transform: scale(.98); }
+.ppi-foto { position: relative; aspect-ratio: 1.586; display: flex; align-items: center; justify-content: center; padding: 8px; box-sizing: border-box; background: var(--t-fondo); }
+.ppi-foto img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 2px 8px rgba(20, 10, 60, .18); background: #fff; }
+.ppi-segnaposto { width: 72%; aspect-ratio: 1.586; border-radius: 8px; background: rgba(255, 255, 255, .7); box-shadow: 0 2px 8px rgba(20, 10, 60, .1); display: flex; align-items: center; justify-content: center; }
+.ppi-segnaposto .ppi-glifo { width: 34px; height: 34px; }
+.ppi-copie { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, .92); color: var(--t-inchiostro); font-size: 11.5px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.ppi-fascia { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px 11px 11px; min-width: 0; }
+.ppi-nome { max-width: 100%; font-size: 15px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; color: var(--t-inchiostro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppi-data { font-size: 12.5px; color: var(--pp-grigio); font-variant-numeric: tabular-nums; }
+.ppi-stato { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 5px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .ppi-stato svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ppi-stato.scaduto { color: #b42318; background: #fde7e4; }
 .ppi-stato.scaduto svg { background: #b42318; stroke: #fff; border-radius: 50%; }
 .ppi-stato.in-scadenza { color: #8a4b00; background: #fff1d6; }
 .ppi-stato.valido { color: #17663f; background: #e1f5e9; }
 .ppi-stato.senza-data { color: #5b5670; background: #ecebf2; }
-.ppi-tessera.s-scaduto { box-shadow: inset 0 0 0 2px #e8a59c, 0 4px 14px rgba(180, 35, 24, .08); }
-.ppi-rinnovare .ppi-stato { flex: none; margin-left: auto; }
-/* Colori per tipo (tinta chiara + inchiostro scuro, contrasto ≥ 4.5:1). */
-.t-ci { --t-fondo: #ebe5ff; --t-inchiostro: #3d2f8f; --t-segno: #5a43c0; }
-.t-patente { --t-fondo: #ffe3ec; --t-inchiostro: #8a2250; --t-segno: #b0457f; }
-.t-passaporto { --t-fondo: #e2eaff; --t-inchiostro: #233f86; --t-segno: #3b5fc4; }
-.t-cf { --t-fondo: #ddf3e8; --t-inchiostro: #1c5c3f; --t-segno: #2c8a5c; }
-.t-altro { --t-fondo: #efedf5; --t-inchiostro: #4a4560; --t-segno: #6b6585; }
-/* Selezione: spunta sulla tessera. */
-.ppi-spunta { width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 2px solid var(--t-segno); background: rgba(255, 255, 255, .7); display: flex; align-items: center; justify-content: center; }
+.ppi-tessera.s-scaduto { box-shadow: inset 0 0 0 2px #e8a59c, 0 6px 18px rgba(180, 35, 24, .08); }
+/* Invia: spunta sulla tessera. */
+.ppi-spunta { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; box-sizing: border-box; border-radius: 14px; border: 2px solid var(--t-segno); background: rgba(255, 255, 255, .9); display: flex; align-items: center; justify-content: center; }
 .ppi-spunta svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .ppi-tessera.scelta { box-shadow: inset 0 0 0 3px var(--pp-blu), 0 6px 18px rgba(90, 67, 192, .2); }
 .ppi-tessera.scelta .ppi-spunta { background: var(--pp-blu); border-color: var(--pp-blu); }
-.ppi-tessera:disabled { opacity: .45; cursor: default; }
-.ppi-tessera:focus-visible, .ppi-rinnova:focus-visible { outline: 3px solid var(--pp-blu); outline-offset: 2px; }
-.ppi-nuova { align-items: center; justify-content: center; gap: 4px; background: transparent; color: var(--pp-blu); border: 2px dashed var(--pp-linea); box-shadow: none; font-weight: 700; }
-.ppi-tessera.ppi-nuova { background-image: none; }
+.ppi-tessera:disabled { cursor: default; }
+.ppi-tessera[role="checkbox"]:disabled { opacity: .45; }
+/* Modifica: il tasto − in alto a destra, la tessera un po' spenta. */
+.ppi-cella.in-modifica .ppi-tessera { opacity: .85; }
+.ppi-togli { position: absolute; right: -6px; top: -8px; width: 44px; height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.ppi-togli svg { width: 28px; height: 28px; border-radius: 14px; background: var(--pp-rosso); box-shadow: 0 2px 6px rgba(0, 0, 0, .25), 0 0 0 2px var(--pp-sfondo); fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+.ppi-tessera:focus-visible, .ppi-rinnova:focus-visible, .ppi-togli:focus-visible, .ppi-nuova:focus-visible { outline: 3px solid var(--pp-blu); outline-offset: 2px; }
+.ppi-nuova { min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 2px dashed var(--pp-linea); border-radius: 18px; background: transparent; color: var(--pp-blu); font: 700 15px Inter, system-ui, sans-serif; cursor: pointer; }
 .ppi-nuova svg { stroke: var(--pp-blu); }
+
+/* Scheda del documento (pagina «tessera»). */
+.ppt { gap: 18px; }
+.ppt-documento { margin: 0; border-radius: 22px; overflow: hidden; background: var(--t-fondo); box-shadow: 0 10px 28px rgba(90, 67, 192, .14); }
+.ppt-documento-testa { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px; color: var(--t-inchiostro); }
+.ppt-documento-testa > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ppt-documento-testa strong { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.ppt-documento-testa strong + span { font-size: 13px; opacity: .8; }
+.ppt-documento-corpo { padding: 0 12px; }
+.ppt-documento-corpo .pp-anteprima { margin: 0; border-radius: 12px; box-shadow: 0 4px 14px rgba(20, 10, 60, .16); background: #fff; }
+.ppt-documento-corpo .pp-anteprima-pdf canvas + canvas { border-top: 8px solid var(--t-fondo); }
+.ppt-apri { width: 100%; min-height: 48px; border: 0; background: none; color: var(--t-inchiostro); font: 700 14px Inter, system-ui, sans-serif; cursor: pointer; }
+.ppt-sezione { display: flex; flex-direction: column; gap: 8px; }
+.ppt-sezione-testa { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.ppt-sezione-testa h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 800; color: var(--pp-inchiostro); }
+.ppt-sezione-testa h2 svg { width: 20px; height: 20px; fill: none; stroke: var(--pp-blu); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ppt-elenco { padding: 4px 0; }
+.ppt-riga { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 6px 6px 14px; }
+.ppt-riga + .ppt-riga { border-top: 1px solid var(--pp-linea); }
+.ppt-riga-testi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ppt-etichetta { font-size: 12.5px; color: var(--pp-grigio); }
+.ppt-valore { font-size: 16px; font-weight: 600; color: var(--pp-inchiostro); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; font-variant-numeric: tabular-nums; }
+.ppt-valore.nascosto { letter-spacing: .15em; user-select: none; -webkit-user-select: none; }
+.ppt-copia { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--pp-blu-chiaro); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.ppt-copia svg { width: 20px; height: 20px; fill: none; stroke: var(--pp-blu); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ppt-copia:active { transform: scale(.94); }
+.ppt-blocco { display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+.ppt-blocco > p { margin: 0; color: var(--pp-grigio); font-size: 14px; line-height: 1.45; }
+.ppt-due-tasti { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ppt-dentro { padding: 8px 12px 10px; border-top: 1px solid var(--pp-linea); }
+.ppt-primario, .ppt-secondario { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 24px; font: 700 15px Inter, system-ui, sans-serif; cursor: pointer; }
+.ppt-primario { border: 0; color: #fff; background: linear-gradient(135deg, #6d55d6, #b0457f); }
+.ppt-primario:disabled { opacity: .5; cursor: default; }
+.ppt-secondario { border: 1.5px solid var(--pp-linea); background: var(--pp-superficie); color: var(--pp-blu); }
+.ppt-secondario svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.ppt-validita { display: flex; flex-direction: column; gap: 2px; padding: 14px; box-shadow: inset 4px 0 0 #2c8a5c; }
+.ppt-validita.s-scaduto { box-shadow: inset 4px 0 0 var(--pp-rosso); }
+.ppt-validita.s-in-scadenza { box-shadow: inset 4px 0 0 #c98a1a; }
+.ppt-validita.s-senza-data { box-shadow: inset 4px 0 0 var(--pp-linea); }
+.ppt-validita strong { font-size: 16px; }
+.ppt-validita span { font-size: 13.5px; color: var(--pp-grigio); }
+.ppt-vuoto, .ppt-nota, .ppt-messaggio { margin: 0; color: var(--pp-grigio); font-size: 13.5px; line-height: 1.45; }
+.ppt-vuoto { padding: 8px 14px; }
+.ppt-messaggio { color: var(--pp-inchiostro); }
+.ppt .pp-invio-documento { margin: 0; }
+.ppt-copia-riga { display: flex; align-items: center; }
+.ppt-copia-riga + .ppt-copia-riga { border-top: 1px solid var(--pp-linea); }
+.ppt-copia-apri { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 12px; border: 0; background: none; color: var(--pp-inchiostro); font: inherit; text-align: left; cursor: pointer; }
+.ppt-copia-mini { flex: none; width: 56px; aspect-ratio: 1.586; border-radius: 6px; overflow: hidden; background: var(--t-fondo, var(--pp-blu-chiaro)); display: flex; align-items: center; justify-content: center; }
+.ppt-copia-mini img { width: 100%; height: 100%; object-fit: contain; }
+.ppt-copia-apri .ppi-stato { flex: none; }
+.ppt-togli-copia { flex: none; min-width: 64px; min-height: 44px; margin-right: 6px; border: 0; border-radius: 12px; background: none; color: var(--pp-rosso); font: 700 14px Inter, system-ui, sans-serif; cursor: pointer; }
+.ppt-togli { min-height: 52px; border: 1.5px solid var(--pp-linea); border-radius: 26px; background: var(--pp-superficie); color: var(--pp-rosso); font: 700 16px Inter, system-ui, sans-serif; cursor: pointer; }
+.ppt-nota-fine { margin-top: -10px; text-align: center; padding-bottom: 8px; }
+.ppt button:focus-visible { outline: 3px solid var(--pp-blu); outline-offset: 2px; }
+
 @media (prefers-color-scheme: dark) {
-  .ppd-identita { --t-fondo: #24212f; --t-inchiostro: #e4e0f0; --t-segno: #b9b3cc; }
+  .ppd-identita, .ppt { --t-fondo: #24212f; --t-inchiostro: #e4e0f0; --t-segno: #b9b3cc; }
   .t-ci { --t-fondo: #2c2550; --t-inchiostro: #e7e1ff; --t-segno: #b6a6ff; }
   .t-patente { --t-fondo: #3d1f30; --t-inchiostro: #ffdce9; --t-segno: #f08fb8; }
   .t-passaporto { --t-fondo: #1e2a4a; --t-inchiostro: #dde6ff; --t-segno: #8fa9f5; }
   .t-cf { --t-fondo: #19352a; --t-inchiostro: #d4f4e3; --t-segno: #6fd3a0; }
   .t-altro { --t-fondo: #24212f; --t-inchiostro: #e4e0f0; --t-segno: #b9b3cc; }
-  .ppi-tessera { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
-  .ppi-tessera { background-image: radial-gradient(circle at 100% 0, rgba(255, 255, 255, .05) 0 56px, transparent 57px); }
+  .ppi-tessera { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+  .ppi-segnaposto { background: rgba(255, 255, 255, .08); }
+  .ppi-copie { background: rgba(20, 18, 30, .85); }
   .ppi-stato.scaduto { color: #ffb4a9; background: #4a1f1b; }
   .ppi-stato.scaduto svg { background: #ffb4a9; stroke: #4a1f1b; }
   .ppi-stato.in-scadenza { color: #ffd38a; background: #43300f; }
   .ppi-stato.valido { color: #8fe0b2; background: #173a28; }
   .ppi-stato.senza-data { color: #c9c4d8; background: #2f2c3b; }
   .ppi-tessera.s-scaduto { box-shadow: inset 0 0 0 2px #7a3029; }
-  .ppi-spunta { background: rgba(0, 0, 0, .25); }
+  .ppi-spunta { background: rgba(0, 0, 0, .35); }
+  .ppt-documento { box-shadow: 0 10px 28px rgba(0, 0, 0, .35); }
 }
-@media (prefers-reduced-motion: reduce) { .ppi-tessera { transition: none; } .ppi-tessera:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ppi-tessera, .ppt-copia { transition: none; } .ppi-tessera:active, .ppt-copia:active { transform: none; } }
 @media (max-width: 340px) { .ppi-portafoglio { grid-template-columns: 1fr; } }
