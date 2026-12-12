@@ -1,3 +1,13 @@
+# Current task — BACKUP-CIFRATO backup notturno cifrato del database dello studio su Google Drive (2026-12-12)
+- OWNER Claude Code; branch `claude/backup-cifrato` from master 217e930 (= PR #401 merged).
+- REQUEST PO 2026-12-12 (verbatim): "Si" (to: look at the missing database backup; DentalManager is on the Supabase Free plan, dashboard «No backups») → "Facciamo noi" (= own backup instead of Supabase Pro).
+- DONE: `.github/workflows/backup-cifrato.yml` (nightly 01:17 UTC + manual): pg_dump 17 custom of public/auth/storage, every Storage object via `scripts/backup-storage.mjs` (service role, prints only counts/sizes), one tar.gz encrypted with age to the PO's public key, rclone to Google Drive `Backup Poliedra/studio/`, upload verified, copies older than 30 days deleted. Runbook `docs/runbooks/backup-cifrato.md` (secrets, restore, monthly check). No app, DB, RLS or deploy change.
+- PO DATA DECISIONS done in production today (separate from this PR, PO answers in chat): pricelist of Studio Simondi deduplicated 246 → 59 rows (Impianto osteointegrato 500, 4 impianti only Implantologia 3200, Capsula zirconio/lega ceramica and Moncone removed, Corona metallo ceramica 480, Ortopantomografia 30); no materiali/macchinari linked; full JSON snapshot given to the PO.
+- VALIDATION: node --check; local PG16 dump → tar → age encrypt → decrypt → pg_restore (500 synthetic rows) → file content PASS; wrong key rejected. Workflow not yet run (needs the 4 secrets).
+- NOT VERIFIED: real run on GitHub (pg_dump of auth/storage via the session pooler, rclone token), real restore from Drive.
+- NEXT: PO "Mergia"; PO sets the 4 secrets; manual run; restore test of the first copy on a local database; then the same for archivio-documenti.
+- ROLLBACK: revert the PR / disable the workflow.
+
 # Current task — CONNETTORE-GRANT il connettore Claude/ChatGPT non entra: controllo del consenso nel database (2026-12-12)
 - OWNER Claude Code; branch `claude/connettore-grant-attivo` from master 3e2410e.
 - REQUEST PO 2026-12-12 (verbatim, in order): "Assolutamente si , sia personale che studio" (= use the Poliedra MCP connector from Claude) → "Si" → "Guidami il punto 1" → "Non accede".
