@@ -5414,3 +5414,10 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: syntax check; local encrypt/decrypt/restore round trip PASS.
 - RISKS: secrets must be set by the PO; private age key only with the PO (lost key = unreadable backups); public repo → job prints no data.
 - NEXT ACTION: PO "Mergia" → secrets → manual run → restore test.
+
+## 2026-12-12 — Claude Code — BACKUP-CIFRATO (correzione password)
+- BRANCH `claude/backup-password-sicura` from master 71ac82b (= PR #402 merged).
+- ISSUE: first real run: a database password containing '@' broke the connection URL and pg_dump printed part of it as host name in the (public) log. PO told to delete the run logs, reset the DB password and update BACKUP_DB_URL.
+- FIX: the workflow splits the password off at the LAST '@', masks it (::add-mask::) and passes it through PGPASSWORD; pg_dump gets a URL without password. Any character allowed.
+- TESTS: shell parsing check with a password containing @ : / # PASS.
+- NEXT ACTION: PO "Mergia" → PO re-runs the workflow.
