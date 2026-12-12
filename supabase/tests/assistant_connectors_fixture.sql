@@ -9,6 +9,7 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT (auth.j
 GRANT USAGE ON SCHEMA auth TO authenticated,supabase_auth_admin;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA auth TO authenticated,supabase_auth_admin;
 CREATE TABLE auth.users(id uuid PRIMARY KEY);
+CREATE TABLE auth.oauth_consents(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,client_id uuid,scopes text,granted_at timestamptz DEFAULT now(),revoked_at timestamptz);
 CREATE TABLE public.studios(id uuid PRIMARY KEY);
 CREATE TABLE public.studio_users(user_id uuid,studio_id uuid,stato text,clinical boolean);
 GRANT SELECT ON public.studio_users TO authenticated;

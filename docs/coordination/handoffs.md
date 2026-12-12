@@ -5396,3 +5396,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2162/2162; build + build:personal PASS; visual personal-bimbe-scuola + personal-app-cose PASS.
 - RISKS: register rows now carry optional keys (id, ora, lezione, materia, esito): validated in campiCosa; a family account writes them under the existing 'bimbe' RLS only.
 - NEXT ACTION: PO "Mergia" → merge, verify Vercel deployment; then boards 6–11 as separate tasks on PO request.
+
+## 2026-12-12 — Claude Code — CONNETTORE-GRANT
+- TASK CONNETTORE-GRANT; OWNER Claude Code; previous task BIMBE-SCUOLA (Claude Code, merged #398); BRANCH `claude/connettore-grant-attivo` from 3e2410e.
+- OBJECTIVE: make the existing Poliedra MCP connector work from Claude (and again from ChatGPT): Supabase Auth refuses /user/oauth/grants to OAuth client tokens (403), which made the live-consent check fail closed.
+- FILES: supabase/migrations/20261212140000_connector_grant_attivo.sql, server/connectorMcp.js, supabase/functions/agente-assistente/index.ts, tests/connectorMcp.test.mjs, tests/agenteImpianti.test.mjs, supabase/tests/assistant_connectors_fixture.sql, supabase/tests/connector_grant_attivo.sql, .github/workflows/assistant-connectors.yml, coordination.
+- DATABASE: one additive migration (function only), NOT yet applied. Before this PR, in production with PO approval: «Poliedra Claude» OAuth app (PO) and its poliedra_connector_clients row (claude, enabled).
+- TESTS: npm test 2163/2163; both builds PASS; local PG16 connector SQL suites PASS.
+- RISKS: the consent row is the source of truth for revocation (same information the endpoint returned); function reveals only the caller's own consent. Edge function deploy depends on the existing workflow secret.
+- NEXT ACTION: PO "Mergia" → apply migration, merge, verify Vercel + Edge deploy, reconnect Claude, synthetic read-only smoke test.
