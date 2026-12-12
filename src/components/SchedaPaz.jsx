@@ -1,6 +1,7 @@
 import Preventivi from './Preventivi.jsx';
 import React, { Suspense, lazy, useRef, useState } from 'react';
-import { Btn, Crd, Bdg, Ic, Modal } from './ui';
+import { Btn, Crd, Bdg, Ic, Modal, Fld, Inp, Sel } from './ui';
+import { METODI_PAGAMENTO, STATI_PAGAMENTO, bozzaDaPagamento, validaModificaPagamento, applicaModificaPagamento, rimuoviPagamento } from '../lib/domain/paymentEdit.js';
 import { C, fmt, fmtD, today } from '../lib/utils';
 import { documentoAperto, segnaDocumentoAperto } from '../lib/posizioneNavigazione.js';
 import { aggregateSaldi, totalePagatoPaziente } from '../lib/domain/incassiMath.js';
@@ -102,6 +103,8 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
   const toggleInfoOpen = (key) => setInfoOpen((prev) => ({ ...prev, [key]: !prev[key] }));
   // PO 2026-12-08: scelta del piano per i pagamenti non ancora collegati.
   const [collegaScelta, setCollegaScelta] = useState({});
+  // PO 2026-12-12: modifica / elimina di un pagamento registrato.
+  const [modPag, setModPag] = useState(null); // { id, bozza, errore }
 
   // Recovery boundary: legacy rows can contain null/non-array JSON fields.
   // Normalize before render so a single malformed historical row cannot take
@@ -141,6 +144,21 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
     if (!setPayments || !pianoId) return;
     setPayments((rows) => rows.map((row) => (String(row.id) === String(paymentId) ? { ...row, pianoId: Number(pianoId) } : row)));
   };
+  const apriModificaPagamento = (p) => setModPag({ id: p.id, bozza: bozzaDaPagamento(p), errore: '' });
+  const salvaModificaPagamento = () => {
+    if (!modPag || !setPayments) return;
+    const esito = validaModificaPagamento(modPag.bozza);
+    if (!esito.ok) { setModPag((m) => ({ ...m, errore: esito.errore })); return; }
+    setPayments((rows) => applicaModificaPagamento(rows, modPag.id, esito.patch));
+    setModPag(null);
+  };
+  const eliminaPagamento = (p) => {
+    if (!setPayments) return;
+    if (!window.confirm(`Eliminare il pagamento di ${fmt(p.importo)} del ${fmtD(p.data)}? Non si può annullare.`)) return;
+    setPayments((rows) => rimuoviPagamento(rows, p.id));
+    if (modPag && String(modPag.id) === String(p.id)) setModPag(null);
+  };
+  const MP = (f) => setModPag((m) => ({ ...m, bozza: { ...m.bozza, ...f }, errore: '' }));
 
   const isDentistico = !si?.vertical || si.vertical === 'dentistico';
   const isFisio = si?.vertical === 'fisioterapista' || si?.vertical === 'massofisioterapista';
@@ -291,6 +309,12 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
               <div style={{ fontSize: 11, color: C.txm, marginTop: 2 }}>{fmtD(p.data)}{p.nota ? ' · ' + p.nota : ''}</div>
               <div style={{ marginTop: 4, display: 'flex', gap: 4, flexWrap: 'wrap' }}><Bdg ch={p.metodo} co={C.pri} /><Bdg ch={p.stato} co={p.stato === 'pagato' ? C.suc : C.war} />{(p.pianoId == null || p.pianoId === '') && <Bdg ch="Non collegato a un piano" co={C.war} />}</div>
             </div>
+            {setPayments && (
+              <div className="pagamento-azioni" style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                <button type="button" aria-label={`Modifica il pagamento di ${fmt(p.importo)} del ${fmtD(p.data)}`} title="Modifica" onClick={() => apriModificaPagamento(p)} style={{ minWidth: 40, minHeight: 40, borderRadius: 10, border: `1px solid ${C.brd}`, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Ic n="edit" s={16} c={C.pri} /></button>
+                <button type="button" aria-label={`Elimina il pagamento di ${fmt(p.importo)} del ${fmtD(p.data)}`} title="Elimina" onClick={() => eliminaPagamento(p)} style={{ minWidth: 40, minHeight: 40, borderRadius: 10, border: `1px solid ${C.dan}55`, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Ic n="del" s={16} c={C.dan} /></button>
+              </div>
+            )}
           </div>
         </Crd>
       ))}
@@ -601,6 +625,38 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
         </Suspense>
       )}
 
+      {modPag && (
+        <Modal title="Modifica pagamento" onClose={() => setModPag(null)}>
+          <div className="modifica-pagamento">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <Fld label="Importo €"><Inp aria-label="Importo" type="number" inputMode="decimal" value={modPag.bozza.importo} onChange={(e) => MP({ importo: e.target.value })} /></Fld>
+              <Fld label="Data"><Inp aria-label="Data" type="date" value={modPag.bozza.data} onChange={(e) => MP({ data: e.target.value })} /></Fld>
+              <Fld label="Metodo">
+                <Sel aria-label="Metodo" value={modPag.bozza.metodo} onChange={(e) => MP({ metodo: e.target.value })}>
+                  {[...new Set([...METODI_PAGAMENTO, modPag.bozza.metodo])].map((m) => <option key={m}>{m}</option>)}
+                </Sel>
+              </Fld>
+              <Fld label="Stato">
+                <Sel aria-label="Stato" value={modPag.bozza.stato} onChange={(e) => MP({ stato: e.target.value })}>
+                  {STATI_PAGAMENTO.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </Sel>
+              </Fld>
+            </div>
+            <Fld label="Piano">
+              <Sel aria-label="Piano" value={modPag.bozza.pianoId} onChange={(e) => MP({ pianoId: e.target.value })}>
+                <option value="">Nessun piano</option>
+                {patPlans.map((pl) => <option key={pl.id} value={String(pl.id)}>{pl.titolo || 'Piano'}{pl.data ? ` · ${fmtD(pl.data)}` : ''}</option>)}
+              </Sel>
+            </Fld>
+            <Fld label="Nota"><Inp aria-label="Nota" value={modPag.bozza.nota} onChange={(e) => MP({ nota: e.target.value })} /></Fld>
+            {modPag.errore && <div role="alert" style={{ color: C.dan, fontSize: 13, fontWeight: 700, marginBottom: 8 }}>{modPag.errore}</div>}
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <Btn ch="Annulla" v="sec" onClick={() => setModPag(null)} full />
+              <Btn ch="Salva" v="pri" onClick={salvaModificaPagamento} full />
+            </div>
+          </div>
+        </Modal>
+      )}
       {preventivo === 'scegli' && (
         <Modal title="Di quale piano vuoi il preventivo?" onClose={() => setPreventivo(null)}>
           {patPlans.map((pl) => (

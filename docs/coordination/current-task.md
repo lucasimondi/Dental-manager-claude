@@ -1,3 +1,13 @@
+# Current task — PAGAMENTI-MODIFICA modifica ed elimina un pagamento dalla scheda paziente (2026-12-12)
+- OWNER Claude Code; branch `claude/gifted-ride-eywkt6` from master 3e2410e (= PR #398 merged).
+- REQUEST PO 2026-12-12 (verbatim): "Devo avere la possibiita di modificare i pagamenti perché è sbagliato ad esempio fabio cin cin , quindi deve esserci tastino per cancellare pagamenti".
+- DONE (no DB change, no migration, no RLS change): `src/lib/domain/paymentEdit.js` (draft from a payment, validation: amount > 0 with comma decimals, real YYYY-MM-DD date, stato pagato/acconto/sospeso, plan or none; apply edit / remove row). `SchedaPaz.jsx` «Pagamenti registrati»: per payment two 40 px buttons, matita «Modifica» (modal: importo, data, metodo, stato, piano, nota; error shown, nothing saved when invalid) and cestino «Elimina» (confirm «Eliminare il pagamento di … del …? Non si può annullare.»). Writes go through the existing synced setPayments (DB.update / DB.remove under RLS); «Da incassare» refreshes because App.jsx refetches saldi on payments change. Same tab in the Info section «Pagamenti».
+- SAME SESSION, PRODUCTION DATA (read/write via Supabase on PO request, outside the code): payments 70–73 added (Lauretti 100, Vaioli 350, Vela 210, Turco 300), plans 13/14 → rifiutato (Standby, Plaka/Pajo), plan 32 accepted with discount 350 and implant 26 + extraction done, plan 34 (empty, blocked Incassi with PLAN_PRICE_INVALID) deleted, plan 45 devitalizzazione 230 → 180 done 08/12, new plan 52 Turco.
+- VALIDATION: npm test 2167/2167 (new tests/paymentEdit.test.mjs); build PASS; visual new `tests/visual/pagamenti-modifica.mjs` (412×915 + 1280×800: buttons ≥40 px, invalid amount refused, edit amount/date/method/plan saved, delete cancelled keeps the row, delete confirmed removes it, no horizontal scroll) PASS; `pagamenti-collegare` PASS (CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium).
+- NOT VERIFIED: real phones, live write path (same DB.update/DB.remove already used by Collega and the Incassi delete).
+- KNOWN: Scheda Paziente 2.0 (feature flag, not default) has no edit/delete.
+- ROLLBACK: revert the PR.
+
 # Current task — BIMBE-SCUOLA orario della scuola e impegni delle bimbe, anche in agenda (2026-12-10)
 - OWNER Claude Code; branch `claude/adoring-cori-mkqkd3` from master 3c1f6ae (= PR #397 merged).
 - REQUEST PO 2026-12-10 (verbatim): "Riprendi l'app per bimbe , quella con agenda orario scuola e mettiamola su" (= build the mockup «Bimbe nell'agenda» of 2026-12-06, boards 1–5 and 1b: agenda with the girls, new commitment, commitment opened, «Oggi a scuola», weekly timetable in the card; boards 6–11 — mamma's agenda, colour/symbol per girl, shared expenses, visits, documents — NOT in this task).
