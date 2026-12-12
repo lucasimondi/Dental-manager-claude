@@ -5405,3 +5405,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2163/2163; both builds PASS; local PG16 connector SQL suites PASS.
 - RISKS: the consent row is the source of truth for revocation (same information the endpoint returned); function reveals only the caller's own consent. Edge function deploy depends on the existing workflow secret.
 - NEXT ACTION: PO "Mergia" → apply migration, merge, verify Vercel + Edge deploy, reconnect Claude, synthetic read-only smoke test.
+
+## 2026-12-12 — Claude Code — BACKUP-CIFRATO
+- TASK BACKUP-CIFRATO; OWNER Claude Code; previous task CONNETTORE-GRANT (Claude Code, merged #401); BRANCH `claude/backup-cifrato` from 217e930.
+- OBJECTIVE: off-site nightly encrypted backup of the studio database and Storage (Free plan has none).
+- FILES: .github/workflows/backup-cifrato.yml, scripts/backup-storage.mjs, docs/runbooks/backup-cifrato.md, coordination.
+- DATABASE: none by this PR. Same day, with PO answers: pricelist dedup 246 → 59 (see current-task).
+- TESTS: syntax check; local encrypt/decrypt/restore round trip PASS.
+- RISKS: secrets must be set by the PO; private age key only with the PO (lost key = unreadable backups); public repo → job prints no data.
+- NEXT ACTION: PO "Mergia" → secrets → manual run → restore test.
