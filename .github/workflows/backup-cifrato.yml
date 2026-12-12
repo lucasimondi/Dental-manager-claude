@@ -7,7 +7,8 @@ name: Backup cifrato
 # 30 days are removed. The repository is public, so this job prints only sizes
 # and counts — never names, rows or file contents.
 # Repository secrets (set by the PO in GitHub → Settings → Secrets → Actions):
-#   BACKUP_DB_URL              Postgres connection string (session pooler, with password)
+#   BACKUP_DB_URL              Postgres connection string (session pooler, with password;
+#                              any character allowed: the password is split off and masked)
 #   BACKUP_SERVICE_ROLE_KEY    Supabase service-role key (Storage download only)
 #   BACKUP_AGE_RECIPIENT       age public key (age1...), not secret
 #   BACKUP_RCLONE_CONFIG       rclone.conf content with a remote named "drive"
@@ -65,7 +66,17 @@ jobs:
         run: |
           umask 077
           mkdir -p work/db
-          /usr/lib/postgresql/17/bin/pg_dump "$BACKUP_DB_URL" --format=custom --no-owner --no-privileges \
+          # The password never goes into the connection string or the log: it is
+          # split off at the LAST '@' (passwords may contain '@', ':', '/', '#'),
+          # masked, and passed to pg_dump through PGPASSWORD.
+          rest="${BACKUP_DB_URL#postgresql://}"; rest="${rest#postgres://}"
+          creds="${rest%@*}"; server="${rest##*@}"
+          user="${creds%%:*}"; pass="${creds#*:}"
+          [ -n "$pass" ] && [ "$pass" != "$creds" ] && [ "$server" != "$rest" ] || { echo "BACKUP_DB_URL non nel formato postgresql://utente:password@server:porta/database"; exit 1; }
+          echo "::add-mask::$pass"
+          export PGPASSWORD="$pass"
+          unset BACKUP_DB_URL creds rest pass
+          /usr/lib/postgresql/17/bin/pg_dump "postgresql://${user}@${server}" --format=custom --no-owner --no-privileges \
             --schema=public --schema=auth --schema=storage --file=work/db/studio.dump
           /usr/lib/postgresql/17/bin/pg_restore --list work/db/studio.dump >/dev/null
           echo "Database: $(du -h work/db/studio.dump | cut -f1)"
