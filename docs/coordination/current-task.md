@@ -1276,3 +1276,9 @@
 - Mobile CI then caught quote PDF viewer below the appointment backdrop. PdfView now accepts parent overlay depth; appointment uses11000 and its body-portal PDF viewer uses11100. This fixes the actual inaccessible close/share controls, without test force-clicks or bypasses. Rerun pending.
 
 - PR267 first Android CI stopped before compilation because setup-android@v3 defaults to removed SDK package tools. Explicit packages:platform-tools fixes setup without weakening checks; local APK remains verified. Vercel preview succeeded, remaining PR checks pending.
+
+## DURATA-TIPO-ESTETICA (2026-12-13, PO)
+- PO: "Durata tutti di default 120 minuti" per gli appuntamenti estetica di Amira.
+- Dati: app_types id 17 «Estetica » durata=120; appointments 273,274,276-281 (settimana 14-19/12, poltrona Estetica) durata=120 (inseriti 276-281 da nota PO).
+- Codice: in Agenda, scegliendo un'etichetta con durata propria su un nuovo appuntamento, la durata si imposta da sola; il selettore mostra anche durate non standard.
+- Rollback dati: update app_types set durata=null where id=17.

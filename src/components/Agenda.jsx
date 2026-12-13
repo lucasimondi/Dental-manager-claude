@@ -1527,7 +1527,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
             <Fld label="Ora"><TimePicker value={form.ora} onChange={(v) => F({ ora: v })} label="Orario appuntamento" /></Fld>
             <Fld label="Durata">
               <Sel value={form.durata} onChange={e => F({ durata: e.target.value })}>
-                {[15,30,45,60,90,120].map(d => <option key={d} value={d}>{d} min</option>)}
+                {[...new Set([15,30,45,60,90,120,Number(form.durata)].filter(d => d > 0))].sort((a,b) => a-b).map(d => <option key={d} value={d}>{d} min</option>)}
               </Sel>
             </Fld>
             <Fld label="Stato">
@@ -1543,7 +1543,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
             <div className="appointment-type-tags" role="group" aria-label="Tipo visita e colore">
               {tipiList.map(tipo => {
                 const attiva = form.tipo === tipo.nome, c = labelColor(tipo.colore);
-                return <button type="button" key={tipo.id} className={`appointment-label${attiva ? ' attiva' : ''}`} aria-pressed={attiva} onClick={() => F({ tipo: tipo.nome, colore: tipo.colore })} style={{ '--c': c, '--c-on': labelOn(c) }}>{tipo.nome}</button>;
+                return <button type="button" key={tipo.id} className={`appointment-label${attiva ? ' attiva' : ''}`} aria-pressed={attiva} onClick={() => F({ tipo: tipo.nome, colore: tipo.colore, ...(!form._editId && Number(tipo.durata) > 0 ? { durata: Number(tipo.durata) } : {}) })} style={{ '--c': c, '--c-on': labelOn(c) }}>{tipo.nome}</button>;
               })}
             </div>
             <LabelSwatches className="appointment-label-colors" value={form.colore} onChange={c => F({ colore: c })} size={26} custom={false} />

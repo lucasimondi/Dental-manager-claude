@@ -55,3 +55,8 @@ test('finestre a comparsa sul telefono: niente icona Poliedron o dock sopra, cam
   assert.match(agenda, /title=\{editImp \? 'Modifica impegno' : 'Nuovo impegno personale'\}[^\n]*mobileVariant="sheet"\n[^\n]*\n\s+backdropClassName="agenda-appointment-form-backdrop" sheetClassName="agenda-appointment-form-sheet"/);
   assert.match(read('shared/ricerca/RicercaAgenda.jsx'), /document\.body\.classList\.add\('pol-modale-aperto'\)/);
 });
+
+test('etichetta con durata propria imposta la durata del nuovo appuntamento', () => {
+  const src = readFileSync(new URL('../src/components/Agenda.jsx', import.meta.url), 'utf8');
+  assert.match(src, /F\(\{ tipo: tipo\.nome, colore: tipo\.colore, \.\.\.\(!form\._editId && Number\(tipo\.durata\) > 0 \? \{ durata: Number\(tipo\.durata\) \} : \{\}\) \}\)/);
+});
