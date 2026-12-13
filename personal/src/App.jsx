@@ -160,7 +160,7 @@ function Archivio({ email }) {
       {/* PERSONAL-ESPLORA-WIN11 fase 3: barra stile Windows 11 (Start · Oggi · Agenda · Esplora file · Assistente ·
           Personale, a destra ora, data e notifiche). Stesse viste e stessi percorsi del dock di prima. */}
       <BarraApplicazioni vista={vista} pagine={visibili} finestre={pagine} inPrimo={inPrimo?.chiave} onFinestra={fs.azioni.icona} onChiudiFinestra={fs.azioni.chiudi} onDesktop={fs.azioni.desktop} conteggi={conteggi} email={email} vai={vai} apri={apri}
-        onEsci={() => archivioDb.auth.signOut()} />
+        onEsci={() => archivioDb.auth.signOut({ scope: 'local' })} />
       {barraNuova && <CorniceTelefono vista={vista} conteggi={conteggi} vai={vai} aggiungi={aggiungi} setChat={setChat} onTutte={() => setFoglio(true)} />}
       {!barraNuova && !sopra && !attuale.senzaPiu && <TastoAcquisisci className="pp-acquisisci" onClick={() => apri({ tipo: 'scansione', opzioni: { destinazione: true } })} />}
       {!barraNuova && !sopra && !attuale.senzaPiu && <button className="pp-fab" onClick={() => setFoglio(true)} aria-label="Aggiungi"><IconaPiu size={26} /></button>}

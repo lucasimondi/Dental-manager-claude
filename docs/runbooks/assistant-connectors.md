@@ -113,6 +113,11 @@ Poliedra makes no model call and holds no Anthropic credential.
 5. Smoke test with a synthetic request, as for ChatGPT. Rollback: `enabled=false`
    on the claude row, revoke the grant from /connector/setup, delete the OAuth app.
 
+Il logout dell'app usa scope local; per disconnettere un assistente usare
+/connector/setup (revoca grant). (LOGOUT-LOCALE, PO 2026-12-13: the supabase-js
+default scope `global` revoked every session of the user, the connector OAuth
+sessions included, so the MCP connector stopped working after each app logout.)
+
 ## User workflow
 
 Attach the photo to the linked assistant and state the patient. It searches real
