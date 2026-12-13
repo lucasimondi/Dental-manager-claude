@@ -219,3 +219,9 @@
   .agenda-day-events--week button { min-height: 18px; padding: 1px 4px; border-left-width: 2px; border-radius: 5px; font-size: 9.5px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 }
 .agenda-day-events .agenda-day-events-more { --event-color: #8E8E93; border-left: 0 !important; text-align: center !important; color: color-mix(in srgb, var(--text-primary, #0f172a) 60%, transparent) !important; background: rgba(118, 118, 128, .14) !important; }
+
+/* LINEA-ESTETICA: i blocchi del giorno si stringono per lasciare il bordo destro alla linea;
+   il contenitore lascia passare i tocchi sugli orari liberi. */
+.agenda-day-inset { pointer-events: none; }
+.agenda-day-inset > * { pointer-events: auto; }
+.agenda-linea-risorsa:focus-visible { outline: 2px solid #5a43c0; outline-offset: 1px; border-radius: 3px; }

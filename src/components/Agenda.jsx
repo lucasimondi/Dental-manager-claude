@@ -17,6 +17,8 @@ import RicercaAgenda from '../../shared/ricerca/RicercaAgenda.jsx';
 import CreaSheet, { CreaButton } from '../../shared/crea/CreaSheet.jsx';
 import { creaFontiStudio, impegnoSpostato } from '../../shared/ricerca/fonti.js';
 import { cercaPazienti as cercaPazientiLocali } from '../lib/ricercaPazienti.js';
+import LineaRisorsa from '../../shared/agenda/LineaRisorsa.jsx';
+import { regoleLinee, lineeAttive, separaLinee, posizioneLinea, spessoreLinea, COLORE_LINEA_PREDEFINITO, leggiBeautyNascosto, salvaBeautyNascosto } from '../../shared/agenda/lineeRisorse.js';
 import { DayStrip, ViewPicker, TimeGrid, MonthCalendar, EventBlock, AppointmentBlock, AppointmentGroupBlock, etichettaBreve, useSlotHeight, AgendaSwitch, AgendaSearchBar, MonthDetailCard, MonthDateLabel, MonthToolbar, CalendarEmptyState, useGridSwipe } from '../../shared/agenda/AgendaPresentation.jsx';
 import { createPortal } from 'react-dom';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
@@ -73,7 +75,7 @@ function AppointmentMenuLayer({ portal, children }) {
   return portal ? createPortal(children, document.body) : children;
 }
 
-function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setAppointments, patients, getColore, getOperatore, getPoltrona, apriNuovo, apriEdit, apriWA, apriMail, apriSposta, delApp, selDay, setSelDay, setView, today: t, features, impegni, apriEditImpegno, onSwipeDay, selModeWA, selAppIds, toggleSelApp, isMobile, oraColW, onOpenPatient, onPatientAction, renderAppointmentWorkspace, onOpenRecall, onOpenActivity, onPoliedronCommand, mobileOverlayHeight, followUpMode, onOccupiedSlot, canPrescribe = true, etichetteImp = [] }) {
+function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setAppointments, patients, getColore, getOperatore, getPoltrona, apriNuovo, apriEdit, apriWA, apriMail, apriSposta, delApp, selDay, setSelDay, setView, today: t, features, impegni, apriEditImpegno, onSwipeDay, selModeWA, selAppIds, toggleSelApp, isMobile, oraColW, onOpenPatient, onPatientAction, renderAppointmentWorkspace, onOpenRecall, onOpenActivity, onPoliedronCommand, mobileOverlayHeight, followUpMode, onOccupiedSlot, canPrescribe = true, etichetteImp = [], regoleLinea = [], lineeOn = false, lineeNascoste = false }) {
   const containerRef = useRef(null); // unico scroll container
   const resizeRef = useRef(null);
   const [now, setNow] = useState(new Date());
@@ -204,7 +206,11 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
             non l'elemento stesso. È il bug reale dietro lo scroll incoerente di prima:
             dipendeva da quanti appuntamenti/ore c'erano, non era mai stato casuale. */}
         <TimeGrid palette={C} containerRef={containerRef} isMobile={isMobile} slots={slots} slotH={slotH} effectiveSlotH={effectiveSlotH} oraColW={oraColW} days={days} today={t} showNowLine={showNowLine} nowTop={nowTop} selectionMode={selModeWA} onSlot={apriNuovo} renderDay={(ds) => {
-          const dayApps = appointments.filter(a => a.data === ds).sort((a, b) => a.ora.localeCompare(b.ora));
+          // LINEA-ESTETICA: gli appuntamenti delle regole diventano una linea sottile, fuori dalla griglia.
+          const { blocchi: dayApps, linee: tutteLinee } = separaLinee(appointments.filter(a => a.data === ds).sort((a, b) => a.ora.localeCompare(b.ora)), regoleLinea, lineeOn);
+          const dayLinee = lineeNascoste ? [] : tutteLinee;
+          const conTestoLinea = !isMobile && days.length === 1;
+          const insetLinea = dayLinee.length ? (conTestoLinea ? 170 : spessoreLinea({ isMobile, giorni: days.length }) + 4) : 0;
           const dayImpOrari = (impegni || []).filter(imp => !imp.tuttoIlGiorno && imp.oraInizio && ds >= imp.dataInizio && ds <= imp.dataFine);
           const packed = layoutAgendaDay(dayApps, dayImpOrari);
           // PO 2026-11-09 (variante B): Settimana su telefono con etichette brevi e appuntamenti
@@ -213,7 +219,15 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
           const gruppi = compatto && !selModeWA ? raggruppaSovrapposti(packed).gruppi : [];
           const inGruppo = new Set(gruppi.flatMap(g => g.items.map(x => x.a.id)));
           const etichetta = p => p ? (compatto ? etichettaBreve(p.cognome, p.nome) : `${p.nome || ''} ${p.cognome || ''}`.trim()) : '—';
-          return <>
+          const linee = dayLinee.map(a => {
+            const pos = posizioneLinea(a, { oraInizioMin: oraInizio * 60, slotMin, slotH: effectiveSlotH });
+            if (pos.top + pos.height < 0 || pos.top >= slots.length * effectiveSlotH) return null;
+            const op = getOperatore ? getOperatore(a) : null;
+            return <LineaRisorsa key={'linea-' + a.id} a={a} top={pos.top} height={pos.height} spessore={spessoreLinea({ isMobile, giorni: days.length })} colore={op?.colore || COLORE_LINEA_PREDEFINITO}
+              etichetta={[etichetta(patients.find(x => x.id === a.pazienteId)), op?.nome].filter(Boolean).join(' · ')} conTesto={conTestoLinea} larghezzaTesto={166}
+              onOpen={() => { if (followUpMode) { onOccupiedSlot?.(); return; } if (selModeWA) return; setMenuApp(a); }} />;
+          });
+          const contenuto = <>
                 {gruppi.map(g => {
                   const top = ((g.start - oraInizio * 60) / slotMin) * effectiveSlotH;
                   const height = Math.max(((g.end - g.start) / slotMin) * effectiveSlotH - 2, effectiveSlotH * 0.6);
@@ -261,6 +275,11 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
                     />
                   );
                 })}</>;
+          if (!insetLinea) return contenuto;
+          return <>
+            <div className="agenda-day-inset" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: insetLinea }}>{contenuto}</div>
+            {linee}
+          </>;
         }} />
       </div>
       {/* Menu contestuale appuntamento — si apre al tap (non al drag) su un blocco appuntamento */}
@@ -1017,6 +1036,14 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
     (filtroPoltrona === 'tutti' || String(a.poltronaId) === String(filtroPoltrona))
   )));
 
+  // LINEA-ESTETICA (PO 2026-12-13): con operatore e poltrona su «Tutti» gli appuntamenti delle regole
+  // (es. Amira sulla poltrona estetica) sono una linea sottile del colore dell'operatore.
+  const regoleLinea = regoleLinee(si?.agenda_settings);
+  const lineeOn = lineeAttive({ multiOperatore: features?.multi_operatore, filtroOperatore, filtroPoltrona, regole: regoleLinea });
+  // Tasto «Beauty» (PO 2026-12-13): nasconde le linee lilla finché non lo si riattiva a mano (scelta del dispositivo).
+  const [beautyNascosto, setBeautyNascosto] = useState(() => leggiBeautyNascosto());
+  const cambiaBeauty = () => { const v = !beautyNascosto; salvaBeautyNascosto(v); setBeautyNascosto(v); };
+  const coloreBeauty = operatori.find(o => regoleLinea.some(r => r.operatoreId === String(o.id)))?.colore || COLORE_LINEA_PREDEFINITO;
   const giorniNascosti = computeHiddenWeekdays({ configured: hiddenWeekdays, view, override: weekendOverride });
   // «Nascondi domenica»: scelta di questo dispositivo, solo quando sabato e domenica non sono già nascosti.
   const agendaHiddenWeekdays = keepOccupiedWeekends(weekStart, weekendsHidden || view === 'settimana_lavoro' ? giorniNascosti : applicaDomenica(giorniNascosti, sceltaDomenica), appointmentsAgenda, impegni);
@@ -1033,7 +1060,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   // Anche il foglio «Crea» dell'orario libero blocca la pagina e nasconde icona Poliedron e dock.
   useEffect(() => (sceltaSlot ? lockPageScroll() : undefined), [sceltaSlot]);
   const toccaSlot = (data, ora) => { if (!isMobile || followUpRequest) { apriNuovo(data, ora); return; } setSceltaSlot({ data, ora }); };
-  const gridProps = { slots, slotH, slotMin, oraInizio: timelineStart, appointments: appointmentsAgenda, setAppointments, patients, getColore, getOperatore, getPoltrona, apriNuovo: toccaSlot, apriEdit, apriWA, apriMail, apriSposta, delApp: del, selDay, setSelDay, setView, today: t, impegni, apriEditImpegno, selModeWA, selAppIds, toggleSelApp, isMobile, oraColW, onOpenPatient, onPatientAction, renderAppointmentWorkspace, onOpenRecall, onOpenActivity, onPoliedronCommand, mobileOverlayHeight, canPrescribe: !si?.vertical || VERTICALI_CON_RICETTA.has(si.vertical), etichetteImp, followUpMode: !!followUpRequest, onOccupiedSlot: () => setToast('Questo spazio è occupato. Scegli un altro orario.') };
+  const gridProps = { slots, slotH, slotMin, oraInizio: timelineStart, appointments: appointmentsAgenda, setAppointments, patients, getColore, getOperatore, getPoltrona, apriNuovo: toccaSlot, apriEdit, apriWA, apriMail, apriSposta, delApp: del, selDay, setSelDay, setView, today: t, impegni, apriEditImpegno, selModeWA, selAppIds, toggleSelApp, isMobile, oraColW, onOpenPatient, onPatientAction, renderAppointmentWorkspace, onOpenRecall, onOpenActivity, onPoliedronCommand, mobileOverlayHeight, canPrescribe: !si?.vertical || VERTICALI_CON_RICETTA.has(si.vertical), etichetteImp, regoleLinea, lineeOn, lineeNascoste: beautyNascosto, followUpMode: !!followUpRequest, onOccupiedSlot: () => setToast('Questo spazio è occupato. Scegli un altro orario.') };
 
   // AGENDA-UNICA (PO 2026-11-08): sul telefono anche le scadenze dell'archivio personale, flottanti
   // come gli impegni del giorno; toccandole si apre Conti in Personal (stesso indirizzo).
@@ -1127,7 +1154,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   );
 
   const haFiltriRisorse = features?.multi_operatore && (operatori.length > 0 || poltrone.length > 0);
-  const filtroAttivo = filtroOperatore !== 'tutti' || filtroPoltrona !== 'tutti';
+  const filtroAttivo = filtroOperatore !== 'tutti' || filtroPoltrona !== 'tutti' || (regoleLinea.length > 0 && beautyNascosto);
   const chipsRisorse = (
     <>
       {operatori.length > 0 && (
@@ -1139,6 +1166,12 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
               {o.nome}
             </button>
           ))}
+          {regoleLinea.length > 0 && (
+            <button type="button" className="agenda-tasto-beauty" aria-pressed={!beautyNascosto} title={beautyNascosto ? 'Linee beauty nascoste: tocca per mostrarle' : 'Tocca per nascondere le linee beauty'} onClick={cambiaBeauty} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 20, border: `1.5px solid ${beautyNascosto ? C.brd : coloreBeauty}`, background: beautyNascosto ? C.sur : coloreBeauty + '22', color: beautyNascosto ? C.txl : C.txt, fontWeight: 700, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap', textDecoration: beautyNascosto ? 'line-through' : 'none' }}>
+              <div style={{ width: 3, height: 12, borderRadius: 2, background: beautyNascosto ? C.brd : coloreBeauty, flexShrink: 0 }} />
+              Beauty
+            </button>
+          )}
         </div>
       )}
       {poltrone.length > 0 && (

@@ -2,6 +2,7 @@
 import GestioneUtenti from './GestioneUtenti.jsx';
 import GestioneRisorseAgenda from './GestioneRisorseAgenda.jsx';
 import { etichetteDaImpostazioni, nuovaEtichetta } from '../../shared/agenda/etichette.js';
+import { regoleLinee, COLORE_LINEA_PREDEFINITO } from '../../shared/agenda/lineeRisorse.js';
 import LabelSwatches from '../../shared/agenda/LabelSwatches.jsx';
 import { sectionDestination } from '../../shared/agenda/navigation.js';
 import FarmaciPreferitiSettings from './FarmaciPreferitiSettings.jsx';
@@ -900,6 +901,7 @@ export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setA
         <>
           <GestioneRisorseAgenda tipo="operatori" studioId={studioId} currentUserId={currentUserId} titolareNome={si.nome} features={features} isStudioAdmin={isStudioAdmin} />
           <GestioneRisorseAgenda tipo="poltrone" studioId={studioId} currentUserId={currentUserId} titolareNome={si.nome} features={features} isStudioAdmin={isStudioAdmin} vertical={si.vertical} />
+          <LineeAgenda studioId={studioId} studioInfo={studioInfo} setStudioInfo={setStudioInfo} onSaved={(lineeRisorse) => S({ agenda_settings: { ...agSet, lineeRisorse } })} setToast={setToast} labelPoltrona={(!si?.vertical || si.vertical === 'dentistico') ? 'poltrona' : 'postazione'} />
         </>
       )}
       </>
@@ -1462,6 +1464,72 @@ function EtichetteAgenda({ studioInfo, setStudioInfo, onSaved, setToast }) {
         </Fld>
         <div style={{ marginBottom: 12 }}><LabelSwatches value={colore} onChange={setColore} size={24} /></div>
         <Btn ch="+ Aggiungi etichetta" v="sec" onClick={aggiungi} dis={!nome.trim()} full />
+      </Crd>
+    </>
+  );
+}
+
+// LINEA-ESTETICA (PO 2026-12-13): quali appuntamenti, nell'agenda generale, sono solo una linea sottile
+// (es. Amira sulla poltrona estetica). Salvato subito in studio_info.agenda_settings.lineeRisorse.
+function LineeAgenda({ studioId, studioInfo, setStudioInfo, onSaved, setToast, labelPoltrona }) {
+  const regole = regoleLinee(studioInfo?.agenda_settings);
+  const [operatori, setOperatori] = useState([]);
+  const [poltrone, setPoltrone] = useState([]);
+  const [op, setOp] = useState('');
+  const [po, setPo] = useState('');
+  useEffect(() => {
+    if (!studioId) return;
+    supabase.from('operatori').select('id, nome, colore').eq('studio_id', studioId).eq('attivo', true).order('created_at').then(({ data }) => setOperatori(data || []));
+    supabase.from('poltrone').select('id, nome').eq('studio_id', studioId).eq('attivo', true).order('created_at').then(({ data }) => setPoltrone(data || []));
+  }, [studioId]);
+  const nomeOp = (id) => operatori.find((o) => String(o.id) === id);
+  const nomePo = (id) => (id === null ? `qualsiasi ${labelPoltrona}` : poltrone.find((p) => String(p.id) === id)?.nome || `${labelPoltrona} tolta`);
+  const salva = async (nuove, messaggio) => {
+    const ok = await setStudioInfo((p) => ({ ...p, agenda_settings: { ...DEF_AGENDA_SETTINGS, ...(p?.agenda_settings || {}), lineeRisorse: nuove } }));
+    if (ok === false) { setToast('Non salvato — riprova'); return; }
+    onSaved(nuove);
+    setToast(messaggio);
+  };
+  const aggiungi = () => {
+    const nuova = { operatoreId: op, poltronaId: po || null };
+    if (regole.some((r) => r.operatoreId === nuova.operatoreId && r.poltronaId === nuova.poltronaId)) { setToast('C\'è già'); return; }
+    salva([...regole, nuova], 'Linea aggiunta ✓');
+    setOp(''); setPo('');
+  };
+  return (
+    <>
+      <div style={{ marginTop: 26, marginBottom: 14 }}>
+        <div style={{ fontSize: 20, fontWeight: 800 }}>Linea sottile nell'agenda generale</div>
+        <div style={{ fontSize: 12, color: C.txl, marginTop: 2 }}>Con operatore e {labelPoltrona} su «Tutti», questi appuntamenti sono una linea del colore dell'operatore sul bordo del giorno: vedi quando la {labelPoltrona} è occupata senza appesantire l'agenda. Filtrando l'operatore tornano normali.</div>
+      </div>
+      {regole.length > 0 && (
+        <Crd style={{ marginBottom: 14, padding: 0, overflow: 'hidden' }}>
+          {regole.map((r, i) => {
+            const o = nomeOp(r.operatoreId);
+            return (
+              <div key={r.operatoreId + '-' + r.poltronaId} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 13px', borderBottom: i < regole.length - 1 ? `1px solid ${C.brd}` : 'none' }}>
+                <div aria-hidden="true" style={{ width: 4, height: 22, borderRadius: 3, background: o?.colore || COLORE_LINEA_PREDEFINITO, flexShrink: 0 }} />
+                <span style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: 13 }}>{o?.nome || 'Operatore tolto'} · {nomePo(r.poltronaId)}</span>
+                <button type="button" aria-label={`Togli la linea di ${o?.nome || 'operatore'}`} onClick={() => salva(regole.filter((_, j) => j !== i), 'Linea tolta ✓')} style={{ minWidth: 36, minHeight: 36, border: 0, borderRadius: 8, background: 'none', cursor: 'pointer' }}><Ic n="x" s={13} c={C.txm} /></button>
+              </div>
+            );
+          })}
+        </Crd>
+      )}
+      <Crd style={{ marginBottom: 14 }}>
+        <Fld label="Operatore">
+          <Sel value={op} onChange={(e) => setOp(e.target.value)}>
+            <option value="">Scegli…</option>
+            {operatori.map((o) => <option key={o.id} value={String(o.id)}>{o.nome}</option>)}
+          </Sel>
+        </Fld>
+        <Fld label={labelPoltrona.charAt(0).toUpperCase() + labelPoltrona.slice(1)}>
+          <Sel value={po} onChange={(e) => setPo(e.target.value)}>
+            <option value="">Qualsiasi</option>
+            {poltrone.map((p) => <option key={p.id} value={String(p.id)}>{p.nome}</option>)}
+          </Sel>
+        </Fld>
+        <Btn ch="+ Aggiungi linea" v="sec" onClick={aggiungi} dis={!op} full />
       </Crd>
     </>
   );

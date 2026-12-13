@@ -5424,3 +5424,14 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2166/2166; build + build:personal PASS; no JS lint configured.
 - RISKS: logout no longer signs out other devices of the same user (no «all devices» button exists; can be added later with scope 'global' on PO request).
 - NEXT ACTION: PO "Mergia" → merge, verify deploy, login/logout, SQL check that the claude OAuth session survives.
+
+## 2026-12-13 — Claude Code — LINEA-ESTETICA
+- TASK LINEA-ESTETICA; OWNER Claude Code; previous task LOGOUT-LOCALE (Claude Code, merged #404); BRANCH `claude/practical-planck-rl11cp` from 1506ddc.
+- OBJECTIVE: in the general agenda, appointments of a chosen operator on a chosen chair (Amira, poltrona estetica) become a thin line in the operator colour; mockup of a restricted access for Amira.
+- COMPLETED: see current-task LINEA-ESTETICA.
+- FILES: shared/agenda/lineeRisorse.js (new), shared/agenda/LineaRisorsa.jsx (new), shared/agenda/agenda.css, src/components/Agenda.jsx, src/components/Impostazioni.jsx, tests/agendaLineaEstetica.test.mjs (new), tests/visual/agenda-linea.mjs (new), tests/visual/agenda.fixture.jsx, coordination.
+- DATABASE: none (new key inside existing agenda_settings jsonb).
+- TESTS: npm test 2173/2173; build PASS; visual agenda-linea PASS.
+- RISKS: display-only; appointments hidden as lines only with both filters on «Tutti»; nothing changes until a rule is saved.
+- NEXT ACTION: PO adds the rule in Impostazioni and checks; "Mergia" (PR on request); PO decision on the Amira access mockup (RLS task).
+- UPDATE 2026-12-13: «Beauty» toggle in the filters (per-device, stays off until re-enabled); npm test 2174/2174, build PASS, visual agenda-linea PASS. PR opened on PO request («pubblicare»); merge only on "Mergia".
