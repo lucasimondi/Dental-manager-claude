@@ -1,3 +1,12 @@
+# Current task — CONNETTORE-PERSONAL connettore MCP di Personal per Claude e ChatGPT (2026-12-13)
+- OWNER Claude Code; branch `claude/gifted-ride-eywkt6` (also carries PAGAMENTI-MODIFICA, below; master 1506ddc7 merged in).
+- REQUEST PO 2026-12-13 (verbatim): "Adesso passiamo a creare il connettore per personal". Answers: «Leggere e aggiungere», contents «Tutto», Concordato/Pratiche «Tutto lettura e scrittura», «Claude e ChatGPT». Applied: read everything, ADD only after «Conferma», never update/delete (Concordato and Pratiche read-only in v1).
+- DONE: `api/personal-mcp.js`, `api/personal-mcp-metadata.js`, `server/personalMcp.js` (transport/auth), `server/personalTools.js` (14 tools), vercel.json metadata rewrite, archive migration `supabase/archivio/migrations/20261213120000_connettore_personal.sql` (connettore_clienti, connettore_grant_attivo, connettore_richieste with immutability trigger, owner RLS, no delete). Docs: `docs/architecture/personal-connector.md`, runbook section «Connettore Personal».
+- PRIVACY: clinico_pazienti never returned; password/PIN/cassaforte-like keys stripped at any depth; no deletions, no updates of domain rows.
+- VALIDATION: npm test 2180/2180 (new tests/personalMcp.test.mjs; archivioPersonale + bimbeScuola guards list the new migration); build + build:personal PASS.
+- NOT DONE / NOT VERIFIED: migration NOT applied (dry run in a rollback transaction did not start: the Supabase MCP asked for a confirmation that got no answer); no live OAuth/MCP call; Vercel env, OAuth apps and client rows not configured (runbook steps 1–6 after «Mergia»).
+- ROLLBACK: connettore_clienti.attivo=false; revoke consent; revert PR.
+
 # Current task — PAGAMENTI-MODIFICA modifica ed elimina un pagamento dalla scheda paziente (2026-12-12)
 - OWNER Claude Code; branch `claude/gifted-ride-eywkt6` from master 3e2410e (= PR #398 merged).
 - REQUEST PO 2026-12-12 (verbatim): "Devo avere la possibiita di modificare i pagamenti perché è sbagliato ad esempio fabio cin cin , quindi deve esserci tastino per cancellare pagamenti".

@@ -5424,3 +5424,10 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2166/2166; build + build:personal PASS; no JS lint configured.
 - RISKS: logout no longer signs out other devices of the same user (no «all devices» button exists; can be added later with scope 'global' on PO request).
 - NEXT ACTION: PO "Mergia" → merge, verify deploy, login/logout, SQL check that the claude OAuth session survives.
+
+## 2026-12-13 — Claude Code — CONNETTORE-PERSONAL (branch claude/gifted-ride-eywkt6)
+- MCP connector for Personal (archive project) for Claude and ChatGPT: 11 read tools + prepara_aggiunta / conferma_richiesta / stato_richiesta; add-only after Conferma; clinical documents and secrets never returned.
+- Files: api/personal-mcp*.js, server/personal{Mcp,Tools}.js, vercel.json, supabase/archivio/migrations/20261213120000_connettore_personal.sql, tests/personalMcp.test.mjs, docs/architecture/personal-connector.md, docs/runbooks/assistant-connectors.md.
+- Same branch also has PAGAMENTI-MODIFICA (edit/delete a payment in the patient card).
+- DB: migration written, NOT applied. Tests 2180/2180, both builds PASS.
+- Next: PO review → PR → «Mergia» → runbook «Connettore Personal» steps 1–6.

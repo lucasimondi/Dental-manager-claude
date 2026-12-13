@@ -94,5 +94,5 @@ test('app Bimbe: pannello scuola in cima, orario nella scheda; nessuna migrazion
   const ui = read('personal/src/cose/BimbeScuola.jsx');
   assert.match(ui, /Oggi a scuola/); assert.match(ui, /Prossimi impegni/); assert.match(ui, /Com'è andata/);
   assert.doesNotMatch(ui, /\.delete\(|from\('/, 'si salva solo con cambia() della scheda');
-  assert.ok(!readdirSync('supabase/archivio/migrations').some((f) => f > '20261206120000_bimbe_famiglia.sql'), 'nessuna migrazione');
+  assert.ok(!readdirSync('supabase/archivio/migrations').some((f) => f > '20261206120000_bimbe_famiglia.sql' && f !== '20261213120000_connettore_personal.sql'), 'nessuna migrazione');
 });

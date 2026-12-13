@@ -134,3 +134,26 @@ the preceding approved release. An audience hook must be restored/composed under
 Auth change control, preserving existing normal login. New tables may remain
 RLS-protected until retention/delete is approved; never drop clinical records or
 rewrite existing ledger/history. Reverting UI alone does not revoke OAuth grants.
+
+## Connettore Personal (CONNETTORE-PERSONAL, PO 2026-12-13)
+
+Separate MCP for the archive project. Architecture: `docs/architecture/personal-connector.md`.
+Release, in order, after PO «Mergia»:
+1. Apply `supabase/archivio/migrations/20261213120000_connettore_personal.sql` to the archive
+   project (`tkcwvjzjkfhcuebrjvsp`). New objects only.
+2. Vercel env (Production): `PERSONAL_MCP_URL=https://personal.poliedrasoft.it/api/personal-mcp`
+   (archive URL and publishable key default to `personal/src/lib/archivioConfig.js`). Redeploy.
+   Check `GET https://personal.poliedrasoft.it/.well-known/oauth-protected-resource/api/personal-mcp`
+   returns the resource and issuer `https://tkcwvjzjkfhcuebrjvsp.supabase.co/auth/v1`.
+3. Archive Supabase → Authentication → OAuth Apps: new public client «Personal Claude» (PKCE S256,
+   token auth none, redirect `https://claude.ai/api/mcp/auth_callback` and
+   `https://claude.com/api/mcp/auth_callback`). ChatGPT: reuse the existing «ChatGPT» client or
+   create one with the callback ChatGPT shows. Consent page: `/oauth/consent` (Personal).
+4. Register each client: `insert into public.connettore_clienti (client_id, nome, resource_uri)
+   values ('<uuid>', 'Claude', 'https://personal.poliedrasoft.it/api/personal-mcp');`
+5. Claude web: Settings → Connectors → Add custom connector → name «Poliedra Personal», URL above →
+   Advanced settings → OAuth Client ID = that UUID → Connect → Personal login/consent.
+6. Smoke test: cerca_documenti, scadenze; prepara_aggiunta of a synthetic «spesa» item → Conferma →
+   check it in Spesa e regali, then remove it from the app.
+Rollback: `attivo = false` in connettore_clienti (immediate), revoke the consent, delete the OAuth
+app; revert the PR. Leave the two new tables (they hold only proposals).
