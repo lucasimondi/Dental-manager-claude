@@ -44,9 +44,12 @@ export default function GestioneRisorseAgenda({ tipo, studioId, currentUserId, t
   const [form, setForm] = useState(formVuoto());
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { if (features?.multi_operatore) load(); else setLoading(false); }, [features?.multi_operatore, tipo]);
+  // Carica solo quando lo studio è noto: in Impostazioni studioId arriva dopo il primo render e,
+  // senza ricaricare, l'elenco restava vuoto («Nessun operatore creato») anche con operatori esistenti.
+  useEffect(() => { if (features?.multi_operatore && studioId) load(); else setLoading(!!features?.multi_operatore); }, [features?.multi_operatore, tipo, studioId]);
 
   const load = async () => {
+    if (!studioId) return;
     setLoading(true);
     const queries = [supabase.from(cfg.tabella).select('*').eq('studio_id', studioId).order('created_at')];
     if (cfg.mostraAccount) queries.push(supabase.from('studio_users').select('id, nome, email, user_id').eq('studio_id', studioId));
@@ -67,7 +70,7 @@ export default function GestioneRisorseAgenda({ tipo, studioId, currentUserId, t
   const apriModifica = (r) => { setForm({ nome: r.nome, ruolo_professionale: r.ruolo_professionale || '', colore: r.colore, user_id: r.user_id || '' }); setModal(r.id); };
 
   const salva = async () => {
-    if (!form.nome.trim()) return;
+    if (!form.nome.trim() || !studioId) return;
     setSaving(true);
     const payload = { studio_id: studioId, nome: form.nome.trim(), colore: form.colore };
     if (cfg.mostraRuolo) payload.ruolo_professionale = form.ruolo_professionale.trim() || null;

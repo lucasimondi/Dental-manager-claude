@@ -341,6 +341,26 @@ html .pol-modal-footer {
   }
 }
 
+/* TASTIERA-FINESTRE (PO 2026-12-13): lo sfondo della finestra segue già l'area visibile quando si apre
+   la tastiera (Modal.fitToVisualViewport), ma l'altezza massima era calcolata sullo schermo intero
+   (dvh): la finestra usciva dall'area visibile e il contenuto non si poteva scorrere. Ora non supera
+   mai lo sfondo e il contenuto scorre dentro. */
+@media (max-width: 719px), (pointer: coarse) and (max-width: 1024px) and (max-height: 600px) {
+  html .pol-modal-backdrop { box-sizing: border-box; }
+  html .pol-modal-backdrop > .pol-modal-sheet { min-height: 0; }
+  html .pol-modal-backdrop > .pol-modal-sheet:not(.appointment-workspace-sheet) {
+    max-height: min(calc(100dvh - max(var(--pol-space-2), env(safe-area-inset-top, 0px))), 100%) !important;
+  }
+  html .pol-modal-backdrop > .pol-modal-sheet[data-mobile-variant="standard"]:not(.appointment-workspace-sheet) {
+    max-height: min(82dvh, 680px, 100%) !important;
+  }
+  html .pol-modal-backdrop > .pol-modal-sheet[data-mobile-variant="fullscreen"]:not(.appointment-workspace-sheet) {
+    height: min(100dvh, 100%);
+    max-height: min(100dvh, 100%) !important;
+  }
+  html .pol-modal-content { flex: 1 1 auto; }
+}
+
 /* Shared PageHeader contract. */
 .pol-page-header__back,
 .pol-page-header__overflow-trigger {

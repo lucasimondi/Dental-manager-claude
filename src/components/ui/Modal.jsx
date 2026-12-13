@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import Ic from './Ic.jsx';
 import { C } from '../../lib/utils';
+import { fitToVisualViewport } from './fitToVisualViewport.js';
 
 // POL-UI-030: `backdropClassName`/`sheetClassName`/`backdropStyle` are
 // opt-in escape hatches (default to nothing, zero effect on every existing
@@ -77,19 +78,4 @@ export default function Modal({ title, icon, iconColor, onClose, children, wide,
   );
 }
 
-// Su iPhone la tastiera non accorcia 100dvh: il fondo del modulo finirebbe sotto la tastiera e
-// non si potrebbe scorrere fino in fondo. Il fondo dello sfondo segue l'area davvero visibile.
-export function fitToVisualViewport(el, g = globalThis) {
-  const vv = g.visualViewport;
-  if (!el || !vv) return () => {};
-  const base = { top: el.style.top, bottom: el.style.bottom };
-  const update = () => {
-    const hidden = Math.max(0, g.innerHeight - vv.height - vv.offsetTop);
-    el.style.bottom = hidden > 0 ? `${Math.round(hidden)}px` : base.bottom;
-    el.style.top = vv.offsetTop > 0 ? `${Math.round(vv.offsetTop)}px` : base.top;
-  };
-  update();
-  vv.addEventListener('resize', update);
-  vv.addEventListener('scroll', update);
-  return () => { vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update); };
-}
+export { fitToVisualViewport } from './fitToVisualViewport.js';
