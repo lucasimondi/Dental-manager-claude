@@ -6,7 +6,8 @@
 - DATA (PO request): studio 0…01 `dock_settings.personaleTitolare` = Luca's user id. Rollback: `update studio_info set dock_settings = dock_settings - 'personaleTitolare' where studio_id = '00000000-0000-0000-0000-000000000001'`.
 - LIMIT: UI only; Isa as admin could edit dock_settings via the API, but Personal data stays owner-only by archive RLS.
 - VALIDATION: npm test 2184/2184; build PASS. Not verified in a browser with Isa's account.
-- NEXT: PO "Mergia" → merge, deploy; check with Isa's account: no Personale anywhere, full agenda.
+- MERGED 2026-12-13: PR #407 squash 72487ca into master, Vercel production deploy success.
+- NEXT: check with Isa's account: no Personale anywhere, full agenda.
 - ROLLBACK: revert the commits + the SQL above.
 
 # Current task — TASTIERA-FINESTRE operatori/poltrone invisibili in Impostazioni; finestre e chat Poliedron coperte dalla tastiera (2026-12-13)
