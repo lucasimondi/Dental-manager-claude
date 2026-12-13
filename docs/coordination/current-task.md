@@ -3,7 +3,7 @@
 - REQUEST PO 2026-12-13: screenshot of Isa's Poliedron panel with only «Crea» → "Perché Isa vede solo questo?" → screenshot of Luca's panel (Vai a · Tutte le sezioni · Crea) "No io vedo questo e deve essere così per lei" → "Isa non vede le icone dello studio".
 - CAUSE: phone navigation is a per-device choice (localStorage `poliedra_nav_telefono`, Impostazioni › Studio › Aspetto). Luca's phone is on 'gemma' (panel lists every section); Isa's on the default 'barra' (sections in the bottom bar, panel shows only Crea).
 - DONE: `src/lib/navTelefono.js` default 'gemma' when nothing (or an unknown value) is stored; an explicit 'barra' is kept. Applies to every studio's users who never chose. tests/navTelefono.test.mjs updated.
-- NOTE: Isa's studio membership has no capabilities (Luca has clinical.general); Home widgets/actions gated on clinical content may differ — not changed, PO decision.
+- DATA (PO 2026-12-13: "Isa e amministratore e deve vedere tutto tranne il personal come me"): granted Isa `clinical.general` in studio 0…01 (granted_by Luca) → same role and capabilities as Luca (admin + clinical.general). Rollback: delete that row from studio_user_capabilities.
 - VALIDATION: npm test 2189/2189. Not verified on Isa's phone (if she had explicitly chosen 'barra' she must switch in Aspetto).
 - NEXT: PO "Mergia" → merge, deploy; Isa reopens the app.
 - ROLLBACK: revert the commit.
