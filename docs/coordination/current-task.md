@@ -1,3 +1,14 @@
+# Current task — LOGOUT-LOCALE il logout di Poliedra non chiude più i connettori Claude/ChatGPT (2026-12-13)
+- OWNER Claude Code; branch `claude/loving-bohr-ga365j` from master 71ac82b (= PR #402 merged).
+- REQUEST PO 2026-12-13 (summary of the written request): "il logout da Poliedra non deve più chiudere le sessioni OAuth dei connettori (Claude, ChatGPT)" — signOut with scope 'local' everywhere, keep 'global' only for an explicit «esci da tutti i dispositivi», test, runbook note, PR, no merge without "Mergia".
+- CAUSE: supabase-js v2 `signOut()` defaults to scope 'global' = revokes every row of the user in auth.sessions, including the OAuth client sessions (oauth_client_id not null) of the MCP connector.
+- DONE: all 7 signOut calls now pass `{ scope: 'local' }`: src/App.jsx handleLogout (studio); personal/src/lib/studio.js esciStudio (studio session inside Personal); personal/src/{App.jsx, Accesso.jsx, cose/AppSola.jsx, sezioni/impostazioni/Impostazioni.jsx} (archivio session); poliedron/archivio/index.html (archive dashboard). No signOut / admin.signOut in supabase/functions, server/, api/, shared/. No «esci da tutti i dispositivi» exists, so no 'global' is left. Runbook note in docs/runbooks/assistant-connectors.md › Claude.
+- No DB, RLS, Edge function or deploy-architecture change. Behaviour change: logging out on one device no longer logs out the user's other devices/browsers either (they expire normally).
+- VALIDATION: npm test 2166/2166 (new tests/logoutScopeLocal.test.mjs scans src, personal/src, poliedron, server, api, supabase/functions, shared: every signOut must be `{ scope: 'local' }`; tests/logoutForcesReload updated); build + build:personal PASS. No JS lint script exists in the repo (only Android gradle lint).
+- NOT VERIFIED: after deploy, login + logout in Poliedra, then the SQL check that the Claude OAuth session still exists.
+- NEXT: PO "Mergia" → merge, verify Vercel deploy, PO login/logout, read-only SQL check on auth.sessions joined to poliedra_connector_clients (provider 'claude').
+- ROLLBACK: revert the PR.
+
 # Current task — BACKUP-CIFRATO backup notturno cifrato del database dello studio su Google Drive (2026-12-12)
 - OWNER Claude Code; branch `claude/backup-cifrato` from master 217e930 (= PR #401 merged).
 - REQUEST PO 2026-12-12 (verbatim): "Si" (to: look at the missing database backup; DentalManager is on the Supabase Free plan, dashboard «No backups») → "Facciamo noi" (= own backup instead of Supabase Pro).

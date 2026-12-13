@@ -280,7 +280,7 @@ function AreaPersonale({ ctx, email }) {
       <Sezione titolo="Account">
         <Gruppo>
           <div className="pp-voce"><span>{email}</span></div>
-          <button className="pp-riga pp-rosso" onClick={() => archivioDb.auth.signOut()}><IconaEsci size={18} /><span>Esci</span></button>
+          <button className="pp-riga pp-rosso" onClick={() => archivioDb.auth.signOut({ scope: 'local' })}><IconaEsci size={18} /><span>Esci</span></button>
         </Gruppo>
       </Sezione>
     </>

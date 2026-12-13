@@ -746,7 +746,10 @@ export default function App() {
         if (key.startsWith('poliedron-chat-cache:') || key.startsWith('poliedron-team:')) window.localStorage.removeItem(key);
       }
     } catch { /* storage blocked */ }
-    await supabase.auth.signOut();
+    // Scope local (PO 2026-12-13): close only this browser session. The default
+    // (global) revoked every session of the user, OAuth connector sessions
+    // included (Claude, ChatGPT). Disconnect an assistant from /connector/setup.
+    await supabase.auth.signOut({ scope: 'local' });
     setPatients([]); setAppointments([]); setPlans([]); setPayments([]); setImpegni([]); setRichiami([]);
     setPricelist([]); setTemplates([]); setAppTypes([]); setStudioInfo(DEF_STUDIO); setImplants([]);
     setPage('home');

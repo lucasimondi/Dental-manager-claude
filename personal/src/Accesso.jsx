@@ -86,7 +86,7 @@ export function SenzaAccesso({ errore, email, onRiprova }) {
       <h1>{errore ? 'Non riesco a verificare l\'accesso' : 'Accesso non abilitato'}</h1>
       <p className="pp-accesso-sotto">{errore ? 'Controlla la connessione e riprova.' : `L'account ${email || ''} non è abilitato. Chiedi di essere aggiunto all'accesso famiglia di Bimbe.`}</p>
       {errore && <button className="pp-bottone pp-bottone-largo" onClick={onRiprova}>Riprova</button>}
-      <button className="pp-testo-link" onClick={() => archivioDb.auth.signOut()}>Esci</button>
+      <button className="pp-testo-link" onClick={() => archivioDb.auth.signOut({ scope: 'local' })}>Esci</button>
     </main>
   );
 }

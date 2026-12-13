@@ -5414,3 +5414,13 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: syntax check; local encrypt/decrypt/restore round trip PASS.
 - RISKS: secrets must be set by the PO; private age key only with the PO (lost key = unreadable backups); public repo → job prints no data.
 - NEXT ACTION: PO "Mergia" → secrets → manual run → restore test.
+
+## 2026-12-13 — Claude Code — LOGOUT-LOCALE
+- TASK LOGOUT-LOCALE; OWNER Claude Code; previous task BACKUP-CIFRATO (Claude Code, merged #402); BRANCH `claude/loving-bohr-ga365j` from 71ac82b.
+- OBJECTIVE: app logout must not revoke the OAuth sessions of the assistant connectors (Claude, ChatGPT).
+- COMPLETED: every signOut → `{ scope: 'local' }` (7 calls, studio + Personal + archive dashboard); regression test over the whole source tree; runbook note.
+- FILES: src/App.jsx, personal/src/{App.jsx,Accesso.jsx,cose/AppSola.jsx,lib/studio.js,sezioni/impostazioni/Impostazioni.jsx}, poliedron/archivio/index.html, tests/logoutScopeLocal.test.mjs (new), tests/logoutForcesReload.test.mjs, docs/runbooks/assistant-connectors.md, coordination.
+- DATABASE: none.
+- TESTS: npm test 2166/2166; build + build:personal PASS; no JS lint configured.
+- RISKS: logout no longer signs out other devices of the same user (no «all devices» button exists; can be added later with scope 'global' on PO request).
+- NEXT ACTION: PO "Mergia" → merge, verify deploy, login/logout, SQL check that the claude OAuth session survives.
