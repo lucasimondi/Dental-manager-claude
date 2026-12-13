@@ -57,7 +57,7 @@ test('«Studio» raccoglie il lavoro, «Per te» la vita personale (uguale nelle
   // HOME-STUDIO (PO 2026-11-17): «Studio» apre la Home dello Studio.
   assert.match(app, /page === 'studio' && <StudioHome/);
   // PERSONALE-SUBITO (PO 2026-11-17): «Personale» apre la Home personale di Personal, non un menu.
-  assert.match(app, /\(page === 'perte' \|\| page === 'altro'\) && <VaiAPersonale \/>/);
+  assert.match(app, /\(page === 'perte' \|\| page === 'altro'\) && \(personaleMostra \? <VaiAPersonale \/>/);
   assert.match(app, /sectionDestination\('personal', 'altro'\)/);
   assert.doesNotMatch(app, /gruppiPerTe/);
   assert.match(app, /\['studio', 'perte'\]\.includes\(readSectionLocation\(\)\)/);

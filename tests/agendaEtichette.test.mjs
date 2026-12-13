@@ -73,7 +73,7 @@ test('agenda dello studio e impostazioni usano la lista comune e la ripetizione 
   assert.doesNotMatch(agenda, /TIPO_IMPEGNO/);
   const imp = readFileSync(new URL('../src/components/Impostazioni.jsx', import.meta.url), 'utf8');
   assert.match(imp, /Etichette degli impegni/);
-  assert.match(imp, /\['agenda', 'cal', 'Agenda'\], \['studio', 'brief', 'Studio'\], \['personale', 'user', 'Personale'\]/);
+  assert.match(imp, /\['agenda', 'cal', 'Agenda'\], \['studio', 'brief', 'Studio'\], \.\.\.\(personaleOk \? \[\['personale', 'user', 'Personale'\]\] : \[\]\)/);
   assert.match(imp, /area === 'agenda' && \(/);
   assert.match(imp, /<ImpostazioniPersonali setToast=\{setToast\} \/>/);
   const persStudio = readFileSync(new URL('../src/components/ImpostazioniPersonali.jsx', import.meta.url), 'utf8');

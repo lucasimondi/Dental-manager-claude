@@ -3,8 +3,9 @@ import { supabase } from '../lib/supabase.js';
 import { C } from '../lib/utils';
 import { Crd, Fld, Inp, Sel, Modal, Toast, Btn, Ic, Bdg, EmptyState } from './ui';
 import { resolveTeamCapabilities, getCapabilityPresentation } from '../lib/roleLabels';
+import { personaleVisibile } from '../lib/accessoPersonale.js';
 
-export default function GestioneUtenti({ studioId, currentUserId, features, isStudioAdmin, vertical }) {
+export default function GestioneUtenti({ studioId, currentUserId, features, isStudioAdmin, vertical, si = null, onAccessoPersonale = null }) {
   const [utenti, setUtenti] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState('');
@@ -165,6 +166,14 @@ export default function GestioneUtenti({ studioId, currentUserId, features, isSt
                     style={{display:'flex',alignItems:'center',gap:4,border:`1px solid ${enabled?C.pri:C.brd}`,borderRadius:7,padding:'5px 8px',background:enabled?C.priL:C.sur,color:enabled?C.pri:C.txm,fontSize:10,fontWeight:700,cursor:'pointer'}}>{enabled&&<Ic n="ok" s={9} c={C.pri} />}{label}</button>;
                 })}
               </div>
+              {/* ACCESSO-PERSONALE (PO 2026-12-13): l'admin sceglie chi vede Personale; non su se stesso, per non chiudersi fuori. */}
+              {onAccessoPersonale && !isMe && (() => {
+                const vede = personaleVisibile(si, u.user_id);
+                return <label style={{display:'flex',alignItems:'center',gap:8,fontSize:11.5,color:C.txt,cursor:'pointer'}}>
+                  <input type="checkbox" checked={vede} onChange={(e)=>onAccessoPersonale(u.user_id, !e.target.checked)} style={{width:16,height:16,accentColor:C.pri}} />
+                  <span><b>Vede Personale</b><span style={{color:C.txl}}> · {vede ? 'Studio e Personale' : 'solo Studio'}</span></span>
+                </label>;
+              })()}
             </div>}
           </div>
         );
