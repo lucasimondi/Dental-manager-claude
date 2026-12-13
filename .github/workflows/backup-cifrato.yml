@@ -1,0 +1,99 @@
+name: Backup cifrato
+
+# BACKUP-CIFRATO (PO 2026-12-12): nightly off-site backup of the studio database
+# (DentalManager) and its Storage files. The archive is encrypted with age BEFORE
+# leaving the runner: only the PO's private key (kept offline, never in GitHub)
+# can open it. Destination: the PO's Google Drive via rclone; copies older than
+# 30 days are removed. The repository is public, so this job prints only sizes
+# and counts — never names, rows or file contents.
+# Repository secrets (set by the PO in GitHub → Settings → Secrets → Actions):
+#   BACKUP_DB_URL              Postgres connection string (session pooler, with password)
+#   BACKUP_SERVICE_ROLE_KEY    Supabase service-role key (Storage download only)
+#   BACKUP_AGE_RECIPIENT       age public key (age1...), not secret
+#   BACKUP_RCLONE_CONFIG       rclone.conf content with a remote named "drive"
+on:
+  schedule:
+    - cron: '17 1 * * *'   # 02:17 in Italy (winter), 03:17 in summer
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-cifrato
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: https://idklxdqebfceplrualgh.supabase.co
+      DEST: 'drive:Backup Poliedra/studio'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check secrets
+        env:
+          A: ${{ secrets.BACKUP_DB_URL }}
+          B: ${{ secrets.BACKUP_SERVICE_ROLE_KEY }}
+          C: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          D: ${{ secrets.BACKUP_RCLONE_CONFIG }}
+        run: |
+          for v in A B C D; do [ -n "${!v}" ] || { echo "Segreto mancante ($v): vedi l'intestazione del workflow"; exit 1; }; done
+
+      - name: Tools (pg_dump 17, age, rclone)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age rclone >/dev/null
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund >/dev/null
+
+      - name: Dump database
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: |
+          umask 077
+          mkdir -p work/db
+          /usr/lib/postgresql/17/bin/pg_dump "$BACKUP_DB_URL" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=auth --schema=storage --file=work/db/studio.dump
+          /usr/lib/postgresql/17/bin/pg_restore --list work/db/studio.dump >/dev/null
+          echo "Database: $(du -h work/db/studio.dump | cut -f1)"
+
+      - name: Storage files
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.BACKUP_SERVICE_ROLE_KEY }}
+        run: node scripts/backup-storage.mjs work/storage
+
+      - name: Encrypt
+        env:
+          RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+        run: |
+          umask 077
+          NAME="poliedra-studio-$(date -u +%Y-%m-%d).tar.gz.age"
+          tar -C work -czf - db storage | age -r "$RECIPIENT" -o "$NAME"
+          rm -rf work
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+          echo "Archivio cifrato: $(du -h "$NAME" | cut -f1)"
+
+      - name: Upload to Google Drive and keep 30 days
+        env:
+          RCLONE_CONFIG_CONTENT: ${{ secrets.BACKUP_RCLONE_CONFIG }}
+        run: |
+          umask 077
+          printf '%s\n' "$RCLONE_CONFIG_CONTENT" > rclone.conf
+          rclone --config rclone.conf copy "$NAME" "$DEST" --quiet
+          rclone --config rclone.conf lsf "$DEST" --include "$NAME" | grep -qx "$NAME"
+          rclone --config rclone.conf delete "$DEST" --min-age 30d --include 'poliedra-studio-*.tar.gz.age' --quiet
+          echo "Copie presenti: $(rclone --config rclone.conf lsf "$DEST" --include 'poliedra-studio-*.tar.gz.age' | wc -l)"
+          rm -f rclone.conf "$NAME"

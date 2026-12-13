@@ -5396,3 +5396,31 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2162/2162; build + build:personal PASS; visual personal-bimbe-scuola + personal-app-cose PASS.
 - RISKS: register rows now carry optional keys (id, ora, lezione, materia, esito): validated in campiCosa; a family account writes them under the existing 'bimbe' RLS only.
 - NEXT ACTION: PO "Mergia" → merge, verify Vercel deployment; then boards 6–11 as separate tasks on PO request.
+
+## 2026-12-12 — Claude Code — CONNETTORE-GRANT
+- TASK CONNETTORE-GRANT; OWNER Claude Code; previous task BIMBE-SCUOLA (Claude Code, merged #398); BRANCH `claude/connettore-grant-attivo` from 3e2410e.
+- OBJECTIVE: make the existing Poliedra MCP connector work from Claude (and again from ChatGPT): Supabase Auth refuses /user/oauth/grants to OAuth client tokens (403), which made the live-consent check fail closed.
+- FILES: supabase/migrations/20261212140000_connector_grant_attivo.sql, server/connectorMcp.js, supabase/functions/agente-assistente/index.ts, tests/connectorMcp.test.mjs, tests/agenteImpianti.test.mjs, supabase/tests/assistant_connectors_fixture.sql, supabase/tests/connector_grant_attivo.sql, .github/workflows/assistant-connectors.yml, coordination.
+- DATABASE: one additive migration (function only), NOT yet applied. Before this PR, in production with PO approval: «Poliedra Claude» OAuth app (PO) and its poliedra_connector_clients row (claude, enabled).
+- TESTS: npm test 2163/2163; both builds PASS; local PG16 connector SQL suites PASS.
+- RISKS: the consent row is the source of truth for revocation (same information the endpoint returned); function reveals only the caller's own consent. Edge function deploy depends on the existing workflow secret.
+- NEXT ACTION: PO "Mergia" → apply migration, merge, verify Vercel + Edge deploy, reconnect Claude, synthetic read-only smoke test.
+
+## 2026-12-12 — Claude Code — BACKUP-CIFRATO
+- TASK BACKUP-CIFRATO; OWNER Claude Code; previous task CONNETTORE-GRANT (Claude Code, merged #401); BRANCH `claude/backup-cifrato` from 217e930.
+- OBJECTIVE: off-site nightly encrypted backup of the studio database and Storage (Free plan has none).
+- FILES: .github/workflows/backup-cifrato.yml, scripts/backup-storage.mjs, docs/runbooks/backup-cifrato.md, coordination.
+- DATABASE: none by this PR. Same day, with PO answers: pricelist dedup 246 → 59 (see current-task).
+- TESTS: syntax check; local encrypt/decrypt/restore round trip PASS.
+- RISKS: secrets must be set by the PO; private age key only with the PO (lost key = unreadable backups); public repo → job prints no data.
+- NEXT ACTION: PO "Mergia" → secrets → manual run → restore test.
+
+## 2026-12-13 — Claude Code — LOGOUT-LOCALE
+- TASK LOGOUT-LOCALE; OWNER Claude Code; previous task BACKUP-CIFRATO (Claude Code, merged #402); BRANCH `claude/loving-bohr-ga365j` from 71ac82b.
+- OBJECTIVE: app logout must not revoke the OAuth sessions of the assistant connectors (Claude, ChatGPT).
+- COMPLETED: every signOut → `{ scope: 'local' }` (7 calls, studio + Personal + archive dashboard); regression test over the whole source tree; runbook note.
+- FILES: src/App.jsx, personal/src/{App.jsx,Accesso.jsx,cose/AppSola.jsx,lib/studio.js,sezioni/impostazioni/Impostazioni.jsx}, poliedron/archivio/index.html, tests/logoutScopeLocal.test.mjs (new), tests/logoutForcesReload.test.mjs, docs/runbooks/assistant-connectors.md, coordination.
+- DATABASE: none.
+- TESTS: npm test 2166/2166; build + build:personal PASS; no JS lint configured.
+- RISKS: logout no longer signs out other devices of the same user (no «all devices» button exists; can be added later with scope 'global' on PO request).
+- NEXT ACTION: PO "Mergia" → merge, verify deploy, login/logout, SQL check that the claude OAuth session survives.

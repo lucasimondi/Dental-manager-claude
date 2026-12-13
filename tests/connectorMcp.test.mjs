@@ -5,8 +5,8 @@ const env = { POLIEDRA_MCP_URL: 'https://clinic.example/api/mcp', SUPABASE_URL: 
 const claims = () => ({ sub:'u1', client_id:'c1', session_id:'s', role:'authenticated', iss:'https://db.example/auth/v1', aud:['authenticated','https://clinic.example/api/mcp'], app_metadata:{studio_id:'s1'}, exp:Date.now()/1000+600 });
 function setup({ patch={}, grants=[{client:{id:'c1'}}], disabled=false, upstreamError=false, currentStudio='s1' }={}) {
   const calls=[];
-  const createClient=()=>({ auth: { getClaims:async()=>({data:{claims:{...claims(),...patch}}}),getUser:async()=>({data:{user:{id:'u1',app_metadata:{studio_id:currentStudio}}}}) }, from:()=>({select(){return this},eq(){return this},single:async()=>disabled?{error:true}:{data:{resource_uri:env.POLIEDRA_MCP_URL}}}) });
-  const fetchImpl=async(url,options)=>{ calls.push({url,options}); if(url.endsWith('/oauth/grants'))return {ok:true,json:async()=>grants}; if(upstreamError)throw Error('lost');return {ok:true,json:async()=>JSON.parse(options.body).connector.operation==='tools'?{tools:[]}:{status:'pending',review_url:'https://clinic.example/connector/review?id=test'}}; };
+  const createClient=()=>({ auth: { getClaims:async()=>({data:{claims:{...claims(),...patch}}}),getUser:async()=>({data:{user:{id:'u1',app_metadata:{studio_id:currentStudio}}}}) }, rpc:async(name,args)=>{ calls.push({rpc:name,args,url:''}); return name==='poliedra_connector_grant_attivo'?{data:grants.some(g=>g.client?.id===args.p_client_id),error:null}:{error:true}; }, from:()=>({select(){return this},eq(){return this},single:async()=>disabled?{error:true}:{data:{resource_uri:env.POLIEDRA_MCP_URL}}}) });
+  const fetchImpl=async(url,options)=>{ calls.push({url,options}); if(url.endsWith('/oauth/grants'))return {ok:false,status:403,json:async()=>({})}; if(upstreamError)throw Error('lost');return {ok:true,json:async()=>JSON.parse(options.body).connector.operation==='tools'?{tools:[]}:{status:'pending',review_url:'https://clinic.example/connector/review?id=test'}}; };
   return {handler:createMcpHandler({env,createClient,fetchImpl}),calls,createClient,fetchImpl};
 }
 async function request(handler, body={jsonrpc:'2.0',id:1,method:'tools/list'},headers={authorization:'Bearer test','content-type':'application/json'},method='POST'){
@@ -51,4 +51,10 @@ test('malformed, batch, oversized, notification and unsupported requests never e
 test('Claude web origins are accepted like ChatGPT and Gemini; lookalikes are not',async()=>{
  for(const origin of ['https://claude.ai','https://claude.com','https://chatgpt.com']){const s=setup();const out=await request(s.handler,undefined,{authorization:'Bearer test','content-type':'application/json',origin});assert.notEqual(out.code,403,origin);assert.equal(out.headers['Access-Control-Allow-Origin'],origin);}
  for(const origin of ['https://claude.ai.evil.test','http://claude.ai','https://evil-claude.ai']){const s=setup();const out=await request(s.handler,undefined,{authorization:'Bearer test',origin});assert.equal(out.code,403,origin);assert.equal(s.calls.length,0);}
+});
+
+test('consent check uses the database RPC, not the Auth grants endpoint (403 for OAuth tokens)',async()=>{
+ const s=setup();await authenticateConnector('test',connectorConfig(env),s.createClient,s.fetchImpl);
+ assert.deepEqual(s.calls.find(x=>x.rpc),{rpc:'poliedra_connector_grant_attivo',args:{p_client_id:'c1'},url:''});
+ assert.equal(s.calls.some(x=>x.url.endsWith('/oauth/grants')),false);
 });

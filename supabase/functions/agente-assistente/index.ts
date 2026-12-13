@@ -1316,10 +1316,11 @@ Prossimi giorni: ${prossimiGiorni}.${noteLivello}${noteAzione}${memoriaAttiva ? 
     let { messages, confirm, connector, team, allegato: allegatoRichiesta, conversation_context: contextToken } = await req.json();
     const delegatedClaims = verifiedTokenClaims(authHeader);
     const verifyConnectorGrant = async (clientId) => {
-      const response = await fetch(`${SUPABASE_URL}/auth/v1/user/oauth/grants`, { headers: { Authorization: authHeader, apikey: SUPABASE_ANON_KEY }, signal: AbortSignal.timeout(10000) });
-      if (!response.ok) return false;
-      const grants = await response.json();
-      return Array.isArray(grants) && grants.some(g => g.client?.id === clientId);
+      // Supabase Auth refuses /user/oauth/grants to OAuth client tokens (403):
+      // check the caller's own live consent in the database instead.
+      if (!clientId) return false;
+      const { data, error } = await supabase.rpc('poliedra_connector_grant_attivo', { p_client_id: clientId });
+      return !error && data === true;
     };
     // OAuth clients use only the reviewed structured tools, never arbitrary chat
     // prompts or direct confirmation tokens. Actual writes need first-party review.

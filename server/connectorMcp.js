@@ -18,11 +18,13 @@ export async function authenticateConnector(token, config, createClient, fetchIm
   const claims = data.claims; checkClaims(claims, config);
   const [{ data: identity, error: ue }, { data: grants, error: ge }, { data: approved, error: ae }] = await Promise.all([
     client.auth.getUser(token),
-    fetchImpl(`${config.issuer}/user/oauth/grants`, { headers: { Authorization: `Bearer ${token}`, apikey: config.key }, signal: AbortSignal.timeout(10000) }).then(async r => r.ok ? { data: await r.json(), error: null } : { data: null, error: true }),
+    // Supabase Auth refuses /user/oauth/grants to OAuth client tokens (403), so the
+    // live-consent check runs in the database on the caller's own consents.
+    client.rpc('poliedra_connector_grant_attivo', { p_client_id: claims.client_id }),
     client.from('poliedra_connector_clients').select('client_id, resource_uri, enabled').eq('client_id', claims.client_id).eq('enabled', true).single(),
   ]);
-  // listGrants makes revocation effective even before the access JWT expires.
-  if (ue || ge || ae || identity?.user?.id !== claims.sub || identity.user.app_metadata?.studio_id !== claims.app_metadata.studio_id || !grants?.some(g => g.client?.id === claims.client_id) || approved?.resource_uri !== config.resource) throw new Error('Delegation revoked or unavailable');
+  // The consent check makes revocation effective even before the access JWT expires.
+  if (ue || ge || ae || identity?.user?.id !== claims.sub || identity.user.app_metadata?.studio_id !== claims.app_metadata.studio_id || grants !== true || approved?.resource_uri !== config.resource) throw new Error('Delegation revoked or unavailable');
   return { client, claims };
 }
 export function createMcpHandler({ env, createClient, fetchImpl = fetch }) {

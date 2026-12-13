@@ -71,10 +71,10 @@ test.before(async () => {
   globalThis.__pagClient = () => ({
     auth: { getUser: async () => ({ data: { user }, error: null }) },
     from: (t) => new Query(t),
-    rpc: async (name) => name === 'has_studio_capability_v1' ? { data: clinical, error: null } : { error: { message: 'unsupported RPC' } },
+    rpc: async (name, args) => name === 'has_studio_capability_v1' ? { data: clinical, error: null } : name === 'poliedra_connector_grant_attivo' ? { data: !revoked && args?.p_client_id === CONNECTOR_ID, error: null } : { error: { message: 'unsupported RPC' } },
   });
   globalThis.fetch = async (_url, options) => {
-    if (String(_url).endsWith("/user/oauth/grants")) return { ok: true, json: async () => revoked ? [] : [{ client: { id: CONNECTOR_ID } }] };
+    if (String(_url).endsWith("/user/oauth/grants")) return { ok: false, status: 403, json: async () => ({}) };
     calls.push(JSON.parse(options.body));
     const next = script.shift();
     assert.ok(next, 'unexpected provider request');

@@ -62,7 +62,8 @@ export async function entraStudio(email, password) {
 
 export const esciStudio = () => {
   try { globalThis.localStorage?.setItem(CHIAVE_SCOLLEGATO, '1'); } catch { /* facoltativo */ }
-  return studioDb.auth.signOut();
+  // Scope local: keep the other sessions of the user (assistant connectors, other devices).
+  return studioDb.auth.signOut({ scope: 'local' });
 };
 
 export async function appuntamentiTra(da, a) {

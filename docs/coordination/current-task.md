@@ -8,6 +8,38 @@
 - KNOWN: Scheda Paziente 2.0 (feature flag, not default) has no edit/delete.
 - ROLLBACK: revert the PR.
 
+# Current task — LOGOUT-LOCALE il logout di Poliedra non chiude più i connettori Claude/ChatGPT (2026-12-13)
+- OWNER Claude Code; branch `claude/loving-bohr-ga365j` from master 71ac82b (= PR #402 merged).
+- REQUEST PO 2026-12-13 (summary of the written request): "il logout da Poliedra non deve più chiudere le sessioni OAuth dei connettori (Claude, ChatGPT)" — signOut with scope 'local' everywhere, keep 'global' only for an explicit «esci da tutti i dispositivi», test, runbook note, PR, no merge without "Mergia".
+- CAUSE: supabase-js v2 `signOut()` defaults to scope 'global' = revokes every row of the user in auth.sessions, including the OAuth client sessions (oauth_client_id not null) of the MCP connector.
+- DONE: all 7 signOut calls now pass `{ scope: 'local' }`: src/App.jsx handleLogout (studio); personal/src/lib/studio.js esciStudio (studio session inside Personal); personal/src/{App.jsx, Accesso.jsx, cose/AppSola.jsx, sezioni/impostazioni/Impostazioni.jsx} (archivio session); poliedron/archivio/index.html (archive dashboard). No signOut / admin.signOut in supabase/functions, server/, api/, shared/. No «esci da tutti i dispositivi» exists, so no 'global' is left. Runbook note in docs/runbooks/assistant-connectors.md › Claude.
+- No DB, RLS, Edge function or deploy-architecture change. Behaviour change: logging out on one device no longer logs out the user's other devices/browsers either (they expire normally).
+- VALIDATION: npm test 2166/2166 (new tests/logoutScopeLocal.test.mjs scans src, personal/src, poliedron, server, api, supabase/functions, shared: every signOut must be `{ scope: 'local' }`; tests/logoutForcesReload updated); build + build:personal PASS. No JS lint script exists in the repo (only Android gradle lint).
+- NOT VERIFIED: after deploy, login + logout in Poliedra, then the SQL check that the Claude OAuth session still exists.
+- NEXT: PO "Mergia" → merge, verify Vercel deploy, PO login/logout, read-only SQL check on auth.sessions joined to poliedra_connector_clients (provider 'claude').
+- ROLLBACK: revert the PR.
+
+# Current task — BACKUP-CIFRATO backup notturno cifrato del database dello studio su Google Drive (2026-12-12)
+- OWNER Claude Code; branch `claude/backup-cifrato` from master 217e930 (= PR #401 merged).
+- REQUEST PO 2026-12-12 (verbatim): "Si" (to: look at the missing database backup; DentalManager is on the Supabase Free plan, dashboard «No backups») → "Facciamo noi" (= own backup instead of Supabase Pro).
+- DONE: `.github/workflows/backup-cifrato.yml` (nightly 01:17 UTC + manual): pg_dump 17 custom of public/auth/storage, every Storage object via `scripts/backup-storage.mjs` (service role, prints only counts/sizes), one tar.gz encrypted with age to the PO's public key, rclone to Google Drive `Backup Poliedra/studio/`, upload verified, copies older than 30 days deleted. Runbook `docs/runbooks/backup-cifrato.md` (secrets, restore, monthly check). No app, DB, RLS or deploy change.
+- PO DATA DECISIONS done in production today (separate from this PR, PO answers in chat): pricelist of Studio Simondi deduplicated 246 → 59 rows (Impianto osteointegrato 500, 4 impianti only Implantologia 3200, Capsula zirconio/lega ceramica and Moncone removed, Corona metallo ceramica 480, Ortopantomografia 30); no materiali/macchinari linked; full JSON snapshot given to the PO.
+- VALIDATION: node --check; local PG16 dump → tar → age encrypt → decrypt → pg_restore (500 synthetic rows) → file content PASS; wrong key rejected. Workflow not yet run (needs the 4 secrets).
+- NOT VERIFIED: real run on GitHub (pg_dump of auth/storage via the session pooler, rclone token), real restore from Drive.
+- NEXT: PO "Mergia"; PO sets the 4 secrets; manual run; restore test of the first copy on a local database; then the same for archivio-documenti.
+- ROLLBACK: revert the PR / disable the workflow.
+
+# Current task — CONNETTORE-GRANT il connettore Claude/ChatGPT non entra: controllo del consenso nel database (2026-12-12)
+- OWNER Claude Code; branch `claude/connettore-grant-attivo` from master 3e2410e.
+- REQUEST PO 2026-12-12 (verbatim, in order): "Assolutamente si , sia personale che studio" (= use the Poliedra MCP connector from Claude) → "Si" → "Guidami il punto 1" → "Non accede".
+- DIAGNOSIS (production Auth logs, read only): OAuth login and token exchange for the new client «Poliedra Claude» succeed (POST /oauth/token 200), but every MCP call is refused because Supabase Auth now answers `403 OAuth client access tokens are not allowed to access this endpoint` to GET /auth/v1/user/oauth/grants with a connector token. `server/connectorMcp.js` and `agente-assistente` used that endpoint for the live-revocation check, so they fail closed (Claude shows «non è riuscito a completare la connessione»). The same check also blocks ChatGPT.
+- DONE: migration `20261212140000_connector_grant_attivo.sql` = SECURITY DEFINER `public.poliedra_connector_grant_attivo(p_client_id uuid)` (search_path '', EXECUTE only to authenticated): true only if the CALLER (auth.uid()) has a non-revoked row in auth.oauth_consents for that client. `server/connectorMcp.js` and `agente-assistente/index.ts` call this RPC instead of the endpoint; all other checks unchanged (signature, issuer, audience, expiry, session, studio, registered/enabled client, first-party review). No table/RLS/policy change.
+- PRODUCTION already done before this PR (PO "Si"/guided steps): migration 20261204120000_connector_claude was found already applied; OAuth app «Poliedra Claude» (public, PKCE, two claude callbacks) created by the PO; row (claude, https://www.poliedrasoft.it/api/mcp, enabled) inserted in poliedra_connector_clients and read back.
+- VALIDATION: npm test 2163/2163 (new test: consent via RPC, no call to /oauth/grants; agenteImpianti and connector mocks now return 403 for the endpoint like production); build + build:personal PASS; PG16 local: fixture + 3 connector migrations + assistant_connectors.sql + new connector_grant_attivo.sql (own consent true, other user/revoked/null/no user false, anon cannot execute) PASS; CI workflow updated to run them.
+- NOT VERIFIED: live Claude/ChatGPT call after deploy.
+- NEXT: PO "Mergia" → apply the migration to DentalManager, merge (Vercel deploys /api/mcp; deploy-agente-assistente.yml deploys the Edge function — verify its outcome), PO reconnects Claude, read-only smoke test with a synthetic patient.
+- ROLLBACK: revert the PR; `DROP FUNCTION public.poliedra_connector_grant_attivo(uuid);` (connector returns to the failing state, app paths unaffected).
+
 # Current task — BIMBE-SCUOLA orario della scuola e impegni delle bimbe, anche in agenda (2026-12-10)
 - OWNER Claude Code; branch `claude/adoring-cori-mkqkd3` from master 3c1f6ae (= PR #397 merged).
 - REQUEST PO 2026-12-10 (verbatim): "Riprendi l'app per bimbe , quella con agenda orario scuola e mettiamola su" (= build the mockup «Bimbe nell'agenda» of 2026-12-06, boards 1–5 and 1b: agenda with the girls, new commitment, commitment opened, «Oggi a scuola», weekly timetable in the card; boards 6–11 — mamma's agenda, colour/symbol per girl, shared expenses, visits, documents — NOT in this task).

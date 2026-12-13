@@ -399,7 +399,7 @@ document.addEventListener('click', async ev => {
       case 'doc': return apriDocumento(id);
       case 'pratica': return apriPratica(id);
       case 'chiudi': return chiudiPannello();
-      case 'esci': return sb.auth.signOut();
+      case 'esci': return sb.auth.signOut({ scope: 'local' });
       case 'filtro-pratiche': st.filtroPratiche = id; return render();
       case 'altri-linea': st.offset += 100; return vistaLinea(true);
       case 'altri-fascicolo': st.offset += 100; return vistaFascicolo(true);

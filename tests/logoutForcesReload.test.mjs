@@ -16,6 +16,6 @@ test('logout forces a real page reload, so it always picks up a pending update',
   assert.notEqual(logoutIndex, -1, 'handleLogout must exist');
   const closingBraceIndex = app.indexOf('\n  };', logoutIndex);
   const body = app.slice(logoutIndex, closingBraceIndex);
-  assert.match(body, /supabase\.auth\.signOut\(\)/);
+  assert.match(body, /supabase\.auth\.signOut\(\{ scope: 'local' \}\)/);
   assert.match(body, /window\.location\.reload\(\)/);
 });
