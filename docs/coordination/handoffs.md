@@ -5435,3 +5435,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - RISKS: display-only; appointments hidden as lines only with both filters on «Tutti»; nothing changes until a rule is saved.
 - NEXT ACTION: PO adds the rule in Impostazioni and checks; "Mergia" (PR on request); PO decision on the Amira access mockup (RLS task).
 - UPDATE 2026-12-13: «Beauty» toggle in the filters (per-device, stays off until re-enabled); npm test 2174/2174, build PASS, visual agenda-linea PASS. PR opened on PO request («pubblicare»); merge only on "Mergia".
+
+## 2026-12-13 — Claude Code — TASTIERA-FINESTRE
+- TASK TASTIERA-FINESTRE; OWNER Claude Code; previous task LINEA-ESTETICA (Claude Code, merged #405, 8fea410); BRANCH `claude/tastiera-finestre-1797188793` from 8fea410.
+- OBJECTIVE: operators/chairs visible in Impostazioni; windows and Poliedron chat usable with the phone keyboard.
+- FILES: src/components/GestioneRisorseAgenda.jsx, src/components/ui/Modal.jsx, src/components/ui/fitToVisualViewport.js (new), src/styles/designTokens.css, src/App.jsx, tests/tastieraFinestre.test.mjs (new), tests/agendaSettimanaEtichette.test.mjs, tests/visual/tastiera.{html,fixture.jsx,mjs} (new), coordination.
+- DATABASE: none. Read-only production check earlier (PO "controlla"): lineeRisorse not yet saved then; Amira colour #D1453B; chair «Estetica».
+- TESTS: npm test 2178/2178; build PASS; visual tastiera PASS (fails on master), agenda-linea PASS.
+- RISKS: CSS cap applies to every shared Modal on phone; workspace sheet excluded.
+- NEXT ACTION: PO "Mergia" → merge + deploy check; PO real-phone check.

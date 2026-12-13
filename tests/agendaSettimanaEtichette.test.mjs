@@ -20,7 +20,8 @@ test('la barra mobile (ricerca, mese, menu vista) sta sopra gli impegni flottant
 test('lo sfondo del modulo segue l\'area visibile quando compare la tastiera', async () => {
   const src = read('src/components/ui/Modal.jsx');
   assert.match(src, /useEffect\(\(\) => fitToVisualViewport\(backdropRef\.current\), \[\]\)/);
-  const fn = src.slice(src.indexOf('export function fitToVisualViewport')).replace('export function', 'function');
+  const helper = read('src/components/ui/fitToVisualViewport.js');
+  const fn = helper.slice(helper.indexOf('export function fitToVisualViewport')).replace('export function', 'function');
   const fit = new Function(`${fn}; return fitToVisualViewport;`)();
   const handlers = {};
   const vv = { height: 500, offsetTop: 0, addEventListener: (e, h) => { handlers[e] = h; }, removeEventListener: (e) => { delete handlers[e]; } };

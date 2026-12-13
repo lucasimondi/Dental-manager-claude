@@ -138,7 +138,9 @@ export default function App() {
   }, [page]);
   // The keyboard-aware viewport is for the chat only: every other page of the
   // Poliedron app (agenda, pazienti…) is laid out exactly like the studio app.
-  const phoneViewportStyle = usePhoneViewport(phoneApp && page === 'chat');
+  // TASTIERA-FINESTRE (PO 2026-12-13): anche dentro Poliedra sul telefono la chat di Poliedron segue
+  // l'area visibile, così la tastiera non copre più il campo per scrivere.
+  const phoneViewportStyle = usePhoneViewport((phoneApp || isMobile) && page === 'chat');
   const [patients, setPatients] = useState([]);
   const [appointments, setAppointments] = useState([]);
   const [plans, setPlans] = useState([]);
