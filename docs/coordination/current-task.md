@@ -1,3 +1,12 @@
+# Current task — LA-MIA-VISTA ogni account guarda l'agenda a modo suo (linea sottile, Beauty, viste rapide, filtri all'apertura) (2026-12-13)
+- OWNER Claude Code; branch `claude/tender-ritchie-dz5mo5` (master 72487ca + this work).
+- REQUEST PO 2026-12-13 (verbatim): "dobbiamo mettere regole filtro personalizzate, perché Isa deve vedere bene agende Amira mie studio, però io voglio invece vedere a mio modo quindi come facciamo?" → mockup «Agenda – La mia vista (Luca e Isa)» (design canvas) → "Anche lei deve avere il beauty tasto" → "Si, costruiscila".
+- DONE: `supabase/migrations/20261213210000_agenda_vista_utente.sql` — NEW table `public.agenda_viste_utente` (user_id pk default auth.uid(), vista jsonb ≤8 KB), RLS own row only, grant select/insert/update to authenticated; no existing table or policy changes. Not user_metadata: updateUser() fires USER_UPDATED and App reloads all data on any session change. `src/lib/vistaAgenda.js` (lineaSottile, beautyNascosto — falls back to the old per-device localStorage choice —, operatoriRapidi, apertura 'ultimi'|'tutti', ultimiFiltri). Agenda: reads the view, opens with last filters (or Tutti), saves filters 800 ms after the last tap; lines only if the account chose lineaSottile; Beauty chip for everyone with beauty rules: off removes beauty appointments from the general view (lines or blocks); operator chips limited to the chosen quick views. Impostazioni › Agenda › multi-agenda: studio rules renamed «Appuntamenti beauty» (shared), new «La mia vista» section (per account). If the table is missing the agenda works with defaults (no lines, Beauty from the device).
+- DB APPLIED 2026-12-13 (PO approved the exact call): migration agenda_vista_utente in production; check: RLS on, 1 policy, anon has no select; simulated Isa session sees 0 rows (Luca's row invisible to her). Seed: Luca `{"lineaSottile": true}` (keeps the lilac line).
+- VALIDATION: npm test 2189/2189 (new tests/vistaAgenda.test.mjs); build PASS; tests/visual/agenda-linea.mjs PASS (Luca: lines + Beauty saved on the account and kept after reload; account without choice: normal blocks, Beauty hides them, Amira on another chair stays).
+- NEXT: PR → PO "Mergia" → Isa checks Amira as blocks, Luca keeps lines.
+- ROLLBACK: revert the commit; `drop table if exists public.agenda_viste_utente;` (PO confirmation).
+
 # Current task — ACCESSO-PERSONALE Personal solo per il titolare (Isa admin vede tutta l'agenda); etichette Neive e Cavallermaggiore (2026-12-13)
 - OWNER Claude Code; branch `claude/tender-ritchie-dz5mo5`.
 - REQUEST PO 2026-12-13 (verbatim, final): "Isa come admin vede agenda completa ma non vede personal app, io si". Earlier in the same thread: "creare una etichetta Cavallermaggiore e Una neive negli impegni … sono delle collaborazioni". The intermediate «Occupato» masking (IMPEGNI-ALTRUI) was dropped by the PO and removed.
@@ -6,7 +15,8 @@
 - DATA (PO request): studio 0…01 `dock_settings.personaleTitolare` = Luca's user id. Rollback: `update studio_info set dock_settings = dock_settings - 'personaleTitolare' where studio_id = '00000000-0000-0000-0000-000000000001'`.
 - LIMIT: UI only; Isa as admin could edit dock_settings via the API, but Personal data stays owner-only by archive RLS.
 - VALIDATION: npm test 2184/2184; build PASS. Not verified in a browser with Isa's account.
-- NEXT: PO "Mergia" → merge, deploy; check with Isa's account: no Personale anywhere, full agenda.
+- MERGED 2026-12-13: PR #407 squash 72487ca into master, Vercel production deploy success.
+- NEXT: check with Isa's account: no Personale anywhere, full agenda.
 - ROLLBACK: revert the commits + the SQL above.
 
 # Current task — TASTIERA-FINESTRE operatori/poltrone invisibili in Impostazioni; finestre e chat Poliedron coperte dalla tastiera (2026-12-13)

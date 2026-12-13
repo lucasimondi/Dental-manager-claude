@@ -18,7 +18,8 @@ import CreaSheet, { CreaButton } from '../../shared/crea/CreaSheet.jsx';
 import { creaFontiStudio, impegnoSpostato } from '../../shared/ricerca/fonti.js';
 import { cercaPazienti as cercaPazientiLocali } from '../lib/ricercaPazienti.js';
 import LineaRisorsa from '../../shared/agenda/LineaRisorsa.jsx';
-import { regoleLinee, lineeAttive, separaLinee, posizioneLinea, spessoreLinea, COLORE_LINEA_PREDEFINITO, leggiBeautyNascosto, salvaBeautyNascosto } from '../../shared/agenda/lineeRisorse.js';
+import { regoleLinee, lineeAttive, separaLinee, posizioneLinea, spessoreLinea, COLORE_LINEA_PREDEFINITO, eLinea } from '../../shared/agenda/lineeRisorse.js';
+import { normalizzaVista, leggiVista, salvaVista, filtriIniziali, operatoriVisibili, EVENTO_VISTA } from '../lib/vistaAgenda.js';
 import { DayStrip, ViewPicker, TimeGrid, MonthCalendar, EventBlock, AppointmentBlock, AppointmentGroupBlock, etichettaBreve, useSlotHeight, AgendaSwitch, AgendaSearchBar, MonthDetailCard, MonthDateLabel, MonthToolbar, CalendarEmptyState, useGridSwipe } from '../../shared/agenda/AgendaPresentation.jsx';
 import { createPortal } from 'react-dom';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
@@ -502,6 +503,33 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   const [filtroOperatore, setFiltroOperatore] = useState('tutti');
   const [poltrone, setPoltrone] = useState([]);
   const [filtroPoltrona, setFiltroPoltrona] = useState('tutti');
+  // LA-MIA-VISTA (PO 2026-12-13): linea sottile, tasto Beauty, viste rapide e filtri all'apertura sono
+  // scelte di ogni account (public.agenda_viste_utente), uguali su telefono e computer.
+  const [vista, setVista] = useState(() => normalizzaVista(null));
+  const vistaCaricata = useRef(false);
+  useEffect(() => {
+    let vivo = true;
+    leggiVista(supabase).then((v) => {
+      if (!vivo) return;
+      setVista(v);
+      const f = filtriIniziali(v);
+      setFiltroOperatore(f.operatore); setFiltroPoltrona(f.poltrona);
+      vistaCaricata.current = true;
+    });
+    const aggiorna = (e) => { if (e?.detail) setVista(e.detail); };
+    globalThis.addEventListener?.(EVENTO_VISTA, aggiorna);
+    return () => { vivo = false; globalThis.removeEventListener?.(EVENTO_VISTA, aggiorna); };
+  }, []);
+  const vistaRef = useRef(vista);
+  vistaRef.current = vista;
+  // Ultimi filtri usati: salvati poco dopo l'ultimo tocco, solo dopo aver letto la vista salvata.
+  useEffect(() => {
+    if (!vistaCaricata.current) return undefined;
+    const v = vistaRef.current;
+    if (v.ultimiFiltri.operatore === filtroOperatore && v.ultimiFiltri.poltrona === filtroPoltrona) return undefined;
+    const t = setTimeout(() => { salvaVista(supabase, { ...vistaRef.current, ultimiFiltri: { operatore: filtroOperatore, poltrona: filtroPoltrona } }); }, 800);
+    return () => clearTimeout(t);
+  }, [filtroOperatore, filtroPoltrona]);
   useEffect(() => {
     if (!features?.multi_operatore || !si?.studio_id) return;
     supabase.from('operatori').select('*').eq('studio_id', si.studio_id).eq('attivo', true).order('created_at')
@@ -1032,18 +1060,19 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   const getPoltrona = (a) => (a.poltronaId != null ? poltroneById[String(a.poltronaId)] : null);
   // POL-AI-010: gli appuntamenti annullati non occupano più l'agenda (restano
   // nello storico del paziente; se non rifissati finiscono nei Richiami).
+  // LINEA-ESTETICA (PO 2026-12-13): le regole dello studio dicono quali sono gli appuntamenti beauty
+  // (es. Amira sulla poltrona estetica). LA-MIA-VISTA: se diventano linea sottile e se il tasto «Beauty»
+  // li nasconde lo sceglie ogni account per sé.
+  const regoleLinea = regoleLinee(si?.agenda_settings);
+  const generale = filtroOperatore === 'tutti' && filtroPoltrona === 'tutti';
+  const beautyNascosto = vista.beautyNascosto;
+  const beautyFuori = !!features?.multi_operatore && generale && beautyNascosto && regoleLinea.length > 0;
+  const cambiaBeauty = () => { const v = { ...vista, beautyNascosto: !beautyNascosto }; setVista(v); salvaVista(supabase, v); };
   const appointmentsAgenda = appointments.filter(a => a.stato !== 'annullato' && (mostraEsclusi || agendaVisible(a, 'studio')) && (!features?.multi_operatore || (
     (filtroOperatore === 'tutti' || String(a.operatoreId) === String(filtroOperatore)) &&
     (filtroPoltrona === 'tutti' || String(a.poltronaId) === String(filtroPoltrona))
-  )));
-
-  // LINEA-ESTETICA (PO 2026-12-13): con operatore e poltrona su «Tutti» gli appuntamenti delle regole
-  // (es. Amira sulla poltrona estetica) sono una linea sottile del colore dell'operatore.
-  const regoleLinea = regoleLinee(si?.agenda_settings);
-  const lineeOn = lineeAttive({ multiOperatore: features?.multi_operatore, filtroOperatore, filtroPoltrona, regole: regoleLinea });
-  // Tasto «Beauty» (PO 2026-12-13): nasconde le linee lilla finché non lo si riattiva a mano (scelta del dispositivo).
-  const [beautyNascosto, setBeautyNascosto] = useState(() => leggiBeautyNascosto());
-  const cambiaBeauty = () => { const v = !beautyNascosto; salvaBeautyNascosto(v); setBeautyNascosto(v); };
+  )) && !(beautyFuori && eLinea(a, regoleLinea)));
+  const lineeOn = vista.lineaSottile && lineeAttive({ multiOperatore: features?.multi_operatore, filtroOperatore, filtroPoltrona, regole: regoleLinea });
   const coloreBeauty = operatori.find(o => regoleLinea.some(r => r.operatoreId === String(o.id)))?.colore || COLORE_LINEA_PREDEFINITO;
   const giorniNascosti = computeHiddenWeekdays({ configured: hiddenWeekdays, view, override: weekendOverride });
   // «Nascondi domenica»: scelta di questo dispositivo, solo quando sabato e domenica non sono già nascosti.
@@ -1161,14 +1190,14 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
       {operatori.length > 0 && (
         <div style={{ display: 'flex', gap: 6, marginBottom: 8, overflowX: isMobile ? 'visible' : 'auto', flexWrap: isMobile ? 'wrap' : 'nowrap', paddingBottom: isMobile ? 0 : 2 }}>
           <button onClick={() => setFiltroOperatore('tutti')} style={{ flexShrink: 0, padding: '6px 12px', borderRadius: 20, border: `1.5px solid ${filtroOperatore === 'tutti' ? C.pri : C.brd}`, background: filtroOperatore === 'tutti' ? C.priL : C.sur, color: filtroOperatore === 'tutti' ? C.pri : C.txm, fontWeight: 700, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}>Tutti</button>
-          {operatori.map(o => (
+          {operatoriVisibili(operatori, vista, filtroOperatore).map(o => (
             <button key={o.id} onClick={() => setFiltroOperatore(String(o.id))} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 20, border: `1.5px solid ${filtroOperatore === String(o.id) ? o.colore : C.brd}`, background: filtroOperatore === String(o.id) ? o.colore + '18' : C.sur, color: filtroOperatore === String(o.id) ? o.colore : C.txm, fontWeight: 700, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}>
               <div style={{ width: 8, height: 8, borderRadius: '50%', background: o.colore, flexShrink: 0 }} />
               {o.nome}
             </button>
           ))}
           {regoleLinea.length > 0 && (
-            <button type="button" className="agenda-tasto-beauty" aria-pressed={!beautyNascosto} title={beautyNascosto ? 'Linee beauty nascoste: tocca per mostrarle' : 'Tocca per nascondere le linee beauty'} onClick={cambiaBeauty} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 20, border: `1.5px solid ${beautyNascosto ? C.brd : coloreBeauty}`, background: beautyNascosto ? C.sur : coloreBeauty + '22', color: beautyNascosto ? C.txl : C.txt, fontWeight: 700, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap', textDecoration: beautyNascosto ? 'line-through' : 'none' }}>
+            <button type="button" className="agenda-tasto-beauty" aria-pressed={!beautyNascosto} title={beautyNascosto ? 'Appuntamenti beauty nascosti: tocca per mostrarli' : 'Tocca per nascondere gli appuntamenti beauty'} onClick={cambiaBeauty} style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 20, border: `1.5px solid ${beautyNascosto ? C.brd : coloreBeauty}`, background: beautyNascosto ? C.sur : coloreBeauty + '22', color: beautyNascosto ? C.txl : C.txt, fontWeight: 700, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap', textDecoration: beautyNascosto ? 'line-through' : 'none' }}>
               <div style={{ width: 3, height: 12, borderRadius: 2, background: beautyNascosto ? C.brd : coloreBeauty, flexShrink: 0 }} />
               Beauty
             </button>
