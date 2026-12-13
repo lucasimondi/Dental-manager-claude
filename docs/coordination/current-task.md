@@ -1,3 +1,14 @@
+# Current task — ACCESSO-PERSONALE Personal solo per il titolare (Isa admin vede tutta l'agenda); etichette Neive e Cavallermaggiore (2026-12-13)
+- OWNER Claude Code; branch `claude/tender-ritchie-dz5mo5`.
+- REQUEST PO 2026-12-13 (verbatim, final): "Isa come admin vede agenda completa ma non vede personal app, io si". Earlier in the same thread: "creare una etichetta Cavallermaggiore e Una neive negli impegni … sono delle collaborazioni". The intermediate «Occupato» masking (IMPEGNI-ALTRUI) was dropped by the PO and removed.
+- FACTS (read-only SQL): Isa is `admin`/`attivo` in studio 0…01; in archivio-documenti she has no account and archive RLS = e_proprietario() (Luca) → Personal data never readable by her.
+- DONE (no migration, no RLS change): `src/lib/accessoPersonale.js` — `studio_info.dock_settings.personaleTitolare = user_id`; only that account sees Personale in the Studio (dock incl. Agenda and gemma sections, «Vai a Personal», Personal scadenze/bimbe in Agenda, Crea › Personale items, Impostazioni › Personale, Acquisisci → Personale); ?sezione=perte goes back to Agenda. No titolare = unchanged (other studios). Agenda/impegni unchanged: everyone sees the full agenda. `shared/agenda/etichette.js`: labels Cavallermaggiore and Neive always present (like Compleanni), Studio and Personal.
+- DATA (PO request): studio 0…01 `dock_settings.personaleTitolare` = Luca's user id. Rollback: `update studio_info set dock_settings = dock_settings - 'personaleTitolare' where studio_id = '00000000-0000-0000-0000-000000000001'`.
+- LIMIT: UI only; Isa as admin could edit dock_settings via the API, but Personal data stays owner-only by archive RLS.
+- VALIDATION: npm test 2184/2184; build PASS. Not verified in a browser with Isa's account.
+- NEXT: PO "Mergia" → merge, deploy; check with Isa's account: no Personale anywhere, full agenda.
+- ROLLBACK: revert the commits + the SQL above.
+
 # Current task — TASTIERA-FINESTRE operatori/poltrone invisibili in Impostazioni; finestre e chat Poliedron coperte dalla tastiera (2026-12-13)
 - OWNER Claude Code; branch `claude/tastiera-finestre-1797188793` from master 8fea410 (= PR #405 LINEA-ESTETICA merged, Vercel production deploy success; new branch because the merged one could not be reset).
 - REQUEST PO 2026-12-13 (verbatim, with phone screenshot of Impostazioni › Multi-agenda): "Nelle impostazioni non si vedono operatori e poltrone creati malgrado esistano, correggi, inoltre devo controllare con ui pro e grafica quando si aprono finestre o ad esempio poliedron perché non scrollano e alcune non sono impaginate, è la tastiera le copre".

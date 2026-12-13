@@ -77,6 +77,7 @@ import RouteErrorBoundary from './components/RouteErrorBoundary.jsx';
 import RicettaConRicerca from './components/RicettaConRicerca.jsx';
 import { lazyWithRetry } from './lib/lazyWithRetry.js';
 import { resolveFarmaciPreferiti } from './lib/farmaciPreferiti.js';
+import { personaleVisibile } from './lib/accessoPersonale.js';
 const Dashboard = lazyWithRetry(() => import('./components/Dashboard.jsx'), 'Dashboard');
 const NotePage = lazyWithRetry(() => import('../shared/note/NotePage.jsx'), 'NotePage');
 const PasswordPage = lazyWithRetry(() => import('../shared/password/PasswordPage.jsx'), 'PasswordPage');
@@ -441,6 +442,12 @@ export default function App() {
     setPage(pendingPage);
     setPendingPage(null);
   }, [dataLoading, pendingPage]);
+  // ACCESSO-PERSONALE: solo il titolare di Personale (dock_settings.personaleTitolare) lo vede; gli altri non vi arrivano
+  // nemmeno da un link ?sezione=perte: torna all'agenda.
+  const personaleMostra = !dataLoading && personaleVisibile(studioInfo, session?.user?.id);
+  useEffect(() => {
+    if (!dataLoading && !personaleMostra && (page === 'perte' || page === 'altro')) setPage('agenda');
+  }, [dataLoading, personaleMostra, page]);
 
   // Aggiornamento automatico: appointments/patients/payments possono essere scritti
   // anche fuori dal flusso normale dell'app (es. dall'assistente AI, o da un altro
@@ -1022,7 +1029,7 @@ export default function App() {
             )}
             {(page === 'paga' || page === 'incassi') && <FinancialWorkspace studioId={session?.user?.app_metadata?.studio_id} patients={patients} plans={plans} payments={payments} pricelist={pricelist} setPlans={setPlansSync} setPayments={setPaymentsSync} onOpenPaz={goSchedaPaz} autoOpenNew={autoOpenNew === 'paga'} autoOpenNewPrefill={autoOpenNew === 'paga' ? autoOpenNewPrefill : null} onAutoOpenNewHandled={() => { setAutoOpenNew(null); setAutoOpenNewPrefill(null); }} />}
             {page === 'listino' && <Listino pricelist={pricelist} setPricelist={setPricelistSync} si={studioInfo} />}
-            {page === 'agenda' && <Agenda plans={plans} pricelist={pricelist} onSaveBookingTreatment={async args=>{const {persistBookingTreatment}=await import('./lib/appointmentEntry.js');return persistBookingTreatment({db:DB,...args,onApplied:row=>setPlans(current=>current.some(p=>String(p.id)===String(row.id))?current.map(p=>String(p.id)===String(row.id)?row:p):[...current,row])});}} followUpRequest={patientAgendaRequest} onBookFollowUp={bookPatientFromAgenda} onCancelFollowUp={restorePatientFromAgenda} onPatientAction={openAppointmentPatientAction} renderAppointmentWorkspace={(patient, appointment, onClose, onBusyChange) => <Suspense fallback={<p role="status">Caricamento appuntamento…</p>}><AppointmentWorkspace key={appointment.id} patient={patient} appointment={appointment} plans={plans} payments={payments} onSave={async (draft) => { const { persistAppointmentEntry } = await import('./lib/appointmentEntry.js'); return persistAppointmentEntry({ db: DB, patient, appointment, draft, onApplied: (kind, row) => { const setter = kind === 'plan' ? setPlans : setPayments; setter(current => current.some(item => String(item.id) === String(row.id)) ? current.map(item => String(item.id) === String(row.id) ? row : item) : [...current, row]); } }); }} pricelist={pricelist} templates={templates} si={studioInfo} features={features} onClose={onClose} onBusyChange={onBusyChange} /></Suspense>} patients={patients} setPatients={setPatientsSync} appointments={appointments} setAppointments={setAppointmentsSync} appTypes={appTypes} initPazienteId={agendaInitPaz} onClearInitPaz={() => setAgendaInitPaz(null)} templates={templates} userName={userName} features={features} impegni={impegni} setImpegni={setImpegniSync} si={studioInfo} setStudioInfo={setStudioInfoSync} onOpenPatient={(patient) => goSchedaPaz(patient, 'info')} onOpenRecall={openQuickHubRecall} onOpenActivity={openQuickHubActivity} onPoliedronCommand={openQuickHubPoliedron} onOpenSearch={() => setPoliedronSearchRequest({ id: requestId() })} ricerca={ricercaAgenda} />}
+            {page === 'agenda' && <Agenda plans={plans} pricelist={pricelist} onSaveBookingTreatment={async args=>{const {persistBookingTreatment}=await import('./lib/appointmentEntry.js');return persistBookingTreatment({db:DB,...args,onApplied:row=>setPlans(current=>current.some(p=>String(p.id)===String(row.id))?current.map(p=>String(p.id)===String(row.id)?row:p):[...current,row])});}} followUpRequest={patientAgendaRequest} onBookFollowUp={bookPatientFromAgenda} onCancelFollowUp={restorePatientFromAgenda} onPatientAction={openAppointmentPatientAction} renderAppointmentWorkspace={(patient, appointment, onClose, onBusyChange) => <Suspense fallback={<p role="status">Caricamento appuntamento…</p>}><AppointmentWorkspace key={appointment.id} patient={patient} appointment={appointment} plans={plans} payments={payments} onSave={async (draft) => { const { persistAppointmentEntry } = await import('./lib/appointmentEntry.js'); return persistAppointmentEntry({ db: DB, patient, appointment, draft, onApplied: (kind, row) => { const setter = kind === 'plan' ? setPlans : setPayments; setter(current => current.some(item => String(item.id) === String(row.id)) ? current.map(item => String(item.id) === String(row.id) ? row : item) : [...current, row]); } }); }} pricelist={pricelist} templates={templates} si={studioInfo} features={features} onClose={onClose} onBusyChange={onBusyChange} /></Suspense>} patients={patients} setPatients={setPatientsSync} appointments={appointments} setAppointments={setAppointmentsSync} appTypes={appTypes} initPazienteId={agendaInitPaz} onClearInitPaz={() => setAgendaInitPaz(null)} templates={templates} userName={userName} features={features} impegni={impegni} setImpegni={setImpegniSync} si={studioInfo} setStudioInfo={setStudioInfoSync} onOpenPatient={(patient) => goSchedaPaz(patient, 'info')} onOpenRecall={openQuickHubRecall} onOpenActivity={openQuickHubActivity} onPoliedronCommand={openQuickHubPoliedron} onOpenSearch={() => setPoliedronSearchRequest({ id: requestId() })} ricerca={ricercaAgenda} personale={personaleMostra} />}
             {page === 'richiami' && <Richiami patients={patients} plans={plans} payments={payments} appointments={appointments} richiami={richiami} setRichiami={setRichiamiSync} templates={templates} features={features} onOpenPaz={goSchedaPaz} si={studioInfo} autoOpenNew={autoOpenNew === 'richiami'} onAutoOpenNewHandled={() => setAutoOpenNew(null)} initialPatientRequest={quickHubRecallRequest} onInitialPatientRequestHandled={(id) => setQuickHubRecallRequest((current) => current?.id === id ? null : current)} />}
             {page === 'attivita' && <Attivita patients={patients} onOpenPaz={goSchedaPaz} richiami={richiami} setRichiami={setRichiamiSync} plans={plans} payments={payments} appointments={appointments} templates={templates} features={features} si={studioInfo} />}
             {page === 'spese' && <Spese studioId={session?.user?.app_metadata?.studio_id} patients={patients} autoOpenNew={autoOpenNew === 'spese'} onAutoOpenNewHandled={() => setAutoOpenNew(null)} />}
@@ -1030,7 +1037,7 @@ export default function App() {
             {page === 'poliedron' && <PoliedronHub patients={patients} plans={plans} appointments={appointments} payments={payments} implants={implants} studioId={session?.user?.app_metadata?.studio_id} isStudioAdmin={isStudioAdmin} features={features} studioMembership={studioMembership} si={studioInfo} onOpenPaz={goSchedaPaz} onNavigate={setPage} />}
             {page === 'archivio' && <ArchivioDocs studioId={session?.user?.app_metadata?.studio_id} patients={patients} onApriDocFiscale={(p) => goSchedaPaz(p, 'doc')} onApriDocMedico={(p) => goSchedaPaz(p, 'doc')} onApriDocConsenso={(p) => goSchedaPaz(p, 'doc')} initialFiltroTipo={archivioFiltroTipoHint} />}
             {page === 'note' && <NotePage key={noteScrivi} scriviSubito={noteScrivi > 0} db={supabase} studioId={session?.user?.app_metadata?.studio_id} />}
-            {acquisisciAperto && <Suspense fallback={null}><AcquisisciDocumento conDestinazione db={supabase} studioId={session?.user?.app_metadata?.studio_id} patients={patients} onClose={() => setAcquisisciAperto(false)} /></Suspense>}
+            {acquisisciAperto && <Suspense fallback={null}><AcquisisciDocumento conDestinazione={personaleMostra} db={supabase} studioId={session?.user?.app_metadata?.studio_id} patients={patients} onClose={() => setAcquisisciAperto(false)} /></Suspense>}
             {!acquisisciAperto && page !== 'chat' && page !== 'studio' && <TastoAcquisisci className="studio-acquisisci" onClick={() => setAcquisisciAperto(true)} />}
             {/* HOME-STUDIO (PO 2026-11-17, mockup approvato): «Studio» apre la Home dello Studio, gemella di Personale. */}
             {page === 'studio' && <StudioHome
@@ -1049,7 +1056,7 @@ export default function App() {
             />}
             {/* PERSONALE-SUBITO (PO 2026-11-17): «Personale» apre subito la Home personale (Da fare, Conti,
                 Documenti, Scan, Il tuo spazio, Recenti), non più il menu a riquadri. */}
-            {(page === 'perte' || page === 'altro') && <VaiAPersonale />}
+            {(page === 'perte' || page === 'altro') && (personaleMostra ? <VaiAPersonale /> : <p role="status" style={{ padding: 24, textAlign: 'center' }}>{dataLoading ? 'Carico…' : 'Personale è disponibile solo per il suo titolare.'}</p>)}
             {page === 'password' && <PasswordPage key={passwordNuova} nuovaSubito={passwordNuova > 0} db={supabase} studioId={session?.user?.app_metadata?.studio_id} cercaIniziale={passwordQuery} />}
             {page === 'wa' && <WhatsApp patients={patients} appointments={appointments} templates={templates} setTemplates={setTemplatesSync} />}
             {page === 'agenteai' && <AgenteAISetup features={features} />}
@@ -1074,6 +1081,7 @@ export default function App() {
 
       <Poliedron
         phoneApp={phoneApp}
+        personale={personaleMostra}
         onDataChanged={async (changed, records) => {
           // POL-AI-010: show the rows Poliedron just wrote immediately (returned by
           // the server), then reload only the tables its action touched.

@@ -52,9 +52,10 @@ export const AGENDA_DOCK_ITEMS = Object.freeze([
   { id: '__poliedron__', label: 'Poliedron', icon: null },
   { id: 'studio', label: 'Studio', icon: 'brief' },
 ]);
-export const mobileDockItems = ({ archivio = true, page = null } = {}) => (page === 'agenda' ? AGENDA_DOCK_ITEMS : MOBILE_DOCK_ITEMS.map((item) => (
+// ACCESSO-PERSONALE: personale=false toglie il tasto Personale (utente che vede solo lo Studio).
+export const mobileDockItems = ({ archivio = true, page = null, personale = true } = {}) => (page === 'agenda' ? AGENDA_DOCK_ITEMS : MOBILE_DOCK_ITEMS.map((item) => (
   item.id === 'archivio' && !archivio ? { id: 'paz', label: 'Pazienti', icon: 'pz' } : item
-)));
+))).filter((item) => personale || item.id !== 'perte');
 // Disegni a colori dei due tasti dell'Agenda (stessi di Personal, PR #358): costanti del codice, mai testo dell'utente.
 const DISEGNO_AGENDA = {
   // Proposta C (PO 2026-11-27 "Fammi la C"): Personale come casa, Studio come dente pieno, su riquadro bianco.
@@ -62,7 +63,7 @@ const DISEGNO_AGENDA = {
   studio: '<path d="M15 5c-6 0-9 4.7-9 11 0 8 3.8 11 5.2 19S13.4 46 17 46s3.6-11 7-11 3.4 11 7 11 4.4-3 5.8-11S42 24 42 16c0-6.3-3-11-9-11-4.4 0-6 2.5-9 2.5S19.4 5 15 5z" fill="#2ec4cf" stroke="#038387" stroke-width="2"/><path d="M14 11c-3 .5-4.4 2.8-4.4 6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>',
 };
 
-export default function PoliedronMobileDock({ page, setPage, open, onToggle, panelId, positionLocked, archivio = true, modo = 'barra' }) {
+export default function PoliedronMobileDock({ page, setPage, open, onToggle, panelId, positionLocked, archivio = true, personale = true, modo = 'barra' }) {
   /* NAV-TELEFONO 'gemma': nessuna barra, resta solo la gemma; le sezioni sono nel pannello di Poliedron.
      'barra': barra a tutta larghezza, tranne sull'Agenda che resta com'è (PO: "per adesso lasciamo stare agenda"). */
   const gemma = ReactDOM.createPortal(
@@ -76,7 +77,7 @@ export default function PoliedronMobileDock({ page, setPage, open, onToggle, pan
       aria-label="Navigazione principale"
       aria-hidden={open ? 'true' : undefined}
     >
-      {mobileDockItems({ archivio, page }).map((item) => {
+      {mobileDockItems({ archivio, page, personale }).map((item) => {
         if (item.id === '__poliedron__') {
           return (
             <div key={item.id} className="poliedron-mobile-dock__hero-slot" data-slot="poliedron">

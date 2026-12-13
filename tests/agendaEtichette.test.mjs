@@ -11,7 +11,7 @@ import { rigaImpegno, generaDateRipetizione } from '../personal/src/lib/agenda.j
 test('Compleanni c\'è sempre, anche in una lista salvata senza', () => {
   assert.ok(ETICHETTE_BASE.some((e) => e.id === 'compleanni'));
   const salvate = normalizzaEtichette([{ id: 'palestra', nome: 'Palestra', colore: '#123456' }]);
-  assert.deepEqual(salvate.map((e) => e.id), ['palestra', 'compleanni']);
+  assert.deepEqual(salvate.map((e) => e.id), ['palestra', 'compleanni', 'cavallermaggiore', 'neive']); // IMPEGNI-ALTRUI: collaborazioni sempre presenti
   assert.deepEqual(etichetteDaImpostazioni({}).map((e) => e.id), ETICHETTE_BASE.map((e) => e.id));
 });
 
@@ -73,7 +73,7 @@ test('agenda dello studio e impostazioni usano la lista comune e la ripetizione 
   assert.doesNotMatch(agenda, /TIPO_IMPEGNO/);
   const imp = readFileSync(new URL('../src/components/Impostazioni.jsx', import.meta.url), 'utf8');
   assert.match(imp, /Etichette degli impegni/);
-  assert.match(imp, /\['agenda', 'cal', 'Agenda'\], \['studio', 'brief', 'Studio'\], \['personale', 'user', 'Personale'\]/);
+  assert.match(imp, /\['agenda', 'cal', 'Agenda'\], \['studio', 'brief', 'Studio'\], \.\.\.\(personaleOk \? \[\['personale', 'user', 'Personale'\]\] : \[\]\)/);
   assert.match(imp, /area === 'agenda' && \(/);
   assert.match(imp, /<ImpostazioniPersonali setToast=\{setToast\} \/>/);
   const persStudio = readFileSync(new URL('../src/components/ImpostazioniPersonali.jsx', import.meta.url), 'utf8');

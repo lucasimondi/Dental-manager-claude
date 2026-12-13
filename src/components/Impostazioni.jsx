@@ -1,5 +1,6 @@
 ﻿import ProfiloUtente from './ProfiloUtente.jsx';
 import GestioneUtenti from './GestioneUtenti.jsx';
+import { personaleVisibile } from '../lib/accessoPersonale.js';
 import GestioneRisorseAgenda from './GestioneRisorseAgenda.jsx';
 import { etichetteDaImpostazioni, nuovaEtichetta } from '../../shared/agenda/etichette.js';
 import { regoleLinee, COLORE_LINEA_PREDEFINITO } from '../../shared/agenda/lineeRisorse.js';
@@ -67,6 +68,8 @@ function estraiColoriDaLogo(base64) {
 
 
 export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setAppTypes, currentUserId, onNomeChange, features, theme, toggleTheme, isStudioAdmin, isSuperAdmin, onLogout, onCheckUpdate, onOpenHomeCustomizer, studioMembership }) {
+  // ACCESSO-PERSONALE: chi non è il titolare di Personale non vede l'area «Personale» delle impostazioni.
+  const personaleOk = personaleVisibile(studioInfo, currentUserId);
   const [si, setSi] = useState({ ...DEF_STUDIO, ...(studioInfo || {}) });
   const [toast, setToast] = useState('');
   const firmaInputRef = useRef(null);
@@ -426,8 +429,8 @@ export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setA
       {/* Navigazione a sezioni: prima era tutto in un unico scroll lunghissimo,
           scomodo su mobile — ora ogni area si apre da sola, il resto resta
           fuori dal DOM (nessun costo di render nascosto). */}
-      <div className="impostazioni-aree" role="tablist" aria-label="Impostazioni" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 16 }}>
-        {[['agenda', 'cal', 'Agenda'], ['studio', 'brief', 'Studio'], ['personale', 'user', 'Personale']].map(([id, ic, lbl]) => (
+      <div className="impostazioni-aree" role="tablist" aria-label="Impostazioni" style={{ display: 'grid', gridTemplateColumns: `repeat(${personaleOk ? 3 : 2}, minmax(0, 1fr))`, gap: 8, marginBottom: 16 }}>
+        {[['agenda', 'cal', 'Agenda'], ['studio', 'brief', 'Studio'], ...(personaleOk ? [['personale', 'user', 'Personale']] : [])].map(([id, ic, lbl]) => (
           <button key={id} type="button" role="tab" aria-selected={area === id} onClick={() => setArea(id)}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46, borderRadius: 12, fontWeight: 800, fontSize: 13.5, cursor: 'pointer', border: `1.5px solid ${area === id ? C.pri : C.brd}`, background: area === id ? C.pri : C.sur, color: area === id ? '#fff' : C.txt }}>
             <Ic n={ic} s={15} c={area === id ? '#fff' : C.txm} />{lbl}
@@ -1267,7 +1270,7 @@ export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setA
       </>
       )}
 
-      {area === 'personale' && (
+      {area === 'personale' && personaleOk && (
         <React.Suspense fallback={<Crd><div style={{ fontSize: 12.5, color: C.txm }}>Carico…</div></Crd>}>
           <ImpostazioniPersonali setToast={setToast} />
         </React.Suspense>

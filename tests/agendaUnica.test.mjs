@@ -41,7 +41,7 @@ test('lettura delle scadenze: archivio separato, nessun nuovo accesso, nessun to
   assert.match(read('personal/src/lib/archivioConfig.js'), /ARCHIVIO_STORAGE_KEY = 'poliedron-personal-auth'/);
   const agenda = read('src/components/Agenda.jsx');
   assert.match(agenda, /\.\.\.\(isMobile \? scadenzeDelGiorno\(scadenzePersonali, date, apriScadenza\) : \[\]\)/);
-  assert.match(agenda, /if \(!isMobile\) return undefined;\n\s+let vivo = true;\n\s+const carica = \(\) => leggiScadenzePersonali\(\)/);
+  assert.match(agenda, /if \(!isMobile \|\| !personale\) \{ setScadenzePersonali\(\[\]\); setImpegniBimbe\(\[\]\); return undefined; \}\n\s+let vivo = true;\n\s+const carica = \(\) => leggiScadenzePersonali\(\)/);
 });
 
 test('finestre a comparsa sul telefono: niente icona Poliedron o dock sopra, campi mai più larghi della finestra', () => {

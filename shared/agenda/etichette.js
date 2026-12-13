@@ -9,6 +9,15 @@
 
 export const ETICHETTA_COMPLEANNI = Object.freeze({ id: 'compleanni', nome: 'Compleanni', colore: '#e11d48' });
 
+// IMPEGNI-ALTRUI (PO 2026-12-13): «creare una etichetta Cavallermaggiore e una Neive negli impegni cosicché
+// admin studio possa vedere quelle lì con scritto Neive e Cavallermaggiore che sono delle collaborazioni».
+// Ci sono sempre (come Compleanni): gli altri utenti dello studio vedono il loro nome, non il dettaglio.
+export const ETICHETTE_COLLABORAZIONE = Object.freeze([
+  Object.freeze({ id: 'cavallermaggiore', nome: 'Cavallermaggiore', colore: '#0f766e' }),
+  Object.freeze({ id: 'neive', nome: 'Neive', colore: '#7c3aed' }),
+]);
+export const eCollaborazione = (etichetta) => !!etichetta && ETICHETTE_COLLABORAZIONE.some((c) => c.id === etichetta.id);
+
 export const ETICHETTE_BASE = Object.freeze([
   Object.freeze({ id: 'personale', nome: 'Personale', colore: '#64748b' }),
   Object.freeze({ id: 'famiglia', nome: 'Famiglia', colore: '#db2777' }),
@@ -18,6 +27,7 @@ export const ETICHETTE_BASE = Object.freeze([
   Object.freeze({ id: 'sport', nome: 'Sport', colore: '#059669' }),
   Object.freeze({ id: 'viaggio', nome: 'Viaggio', colore: '#0284c7' }),
   Object.freeze({ id: 'altro', nome: 'Altro', colore: '#6b7280' }),
+  ...ETICHETTE_COLLABORAZIONE,
 ]);
 
 // Il campo impegni_personali.tipo è vincolato nel database: l'etichetta scelta va in `etichetta`,
@@ -45,6 +55,7 @@ export function normalizzaEtichette(lista, { aggiuntive = [] } = {}) {
     out.push({ id, nome: testo(e.nome), colore: coloreValido(e.colore, ETICHETTE_BASE.find((b) => b.id === id)?.colore) });
   }
   if (!out.some((e) => e.id === ETICHETTA_COMPLEANNI.id)) out.push({ ...ETICHETTA_COMPLEANNI });
+  for (const c of ETICHETTE_COLLABORAZIONE) if (!out.some((e) => e.id === c.id)) out.push({ ...c });
   return out;
 }
 

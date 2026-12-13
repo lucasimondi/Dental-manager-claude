@@ -436,7 +436,7 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
    Va incollato sulla stessa riga dell'etichetta mese: non aggiunge nessuna riga
    in più, a differenza della vecchia barra a tre tab che occupava spazio prezioso
    sullo schermo del telefono. */
-export default function Agenda({ patients, setPatients, appointments, setAppointments, appTypes, initPazienteId, onClearInitPaz, templates, features, impegni: tuttiImpegni = [], setImpegni, si, setStudioInfo, onOpenPatient, onPatientAction, renderAppointmentWorkspace, onOpenRecall, onOpenActivity, onPoliedronCommand, followUpRequest, onBookFollowUp, onCancelFollowUp, plans = [], pricelist = [], onSaveBookingTreatment, onOpenSearch, ricerca = null }) {
+export default function Agenda({ patients, setPatients, appointments, setAppointments, appTypes, initPazienteId, onClearInitPaz, templates, features, impegni: tuttiImpegni = [], setImpegni, si, setStudioInfo, onOpenPatient, onPatientAction, renderAppointmentWorkspace, onOpenRecall, onOpenActivity, onPoliedronCommand, followUpRequest, onBookFollowUp, onCancelFollowUp, plans = [], pricelist = [], onSaveBookingTreatment, onOpenSearch, ricerca = null, personale = true }) {
   // PO 2026-11-08: un'agenda sola, di partenza "Tutto" (Studio e Personal insieme).
   const [mostraEsclusi, setMostraEsclusi] = useState(true);
   const [creaAperto, setCreaAperto] = useState(false);
@@ -612,14 +612,15 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   const isMobile = useIsMobile();
   // AGENDA-UNICA: scadenze personali (archivio) lette solo sul telefono; si aggiornano tornando nell'app.
   useEffect(() => {
-    if (!isMobile) return undefined;
+    // ACCESSO-PERSONALE: chi vede solo lo Studio non legge scadenze e impegni delle bimbe di Personal.
+    if (!isMobile || !personale) { setScadenzePersonali([]); setImpegniBimbe([]); return undefined; }
     let vivo = true;
     const carica = () => leggiScadenzePersonali().then(r => { if (vivo) { setScadenzePersonali(r.scadenze); setImpegniBimbe(r.bimbe || []); } });
     carica();
     const visibile = () => { if (document.visibilityState === 'visible') carica(); };
     document.addEventListener('visibilitychange', visibile);
     return () => { vivo = false; document.removeEventListener('visibilitychange', visibile); };
-  }, [isMobile]);
+  }, [isMobile, personale]);
   const overlayRef = useRef(null);
   const [sceltaSlot, setSceltaSlot] = useState(null);
   const [mobileOverlayHeight, setMobileOverlayHeight] = useState(0);
@@ -1117,13 +1118,13 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
       ricerca?.nuovo && { id: 'spesa', nome: 'Spesa', colore: '#A8323E', fai: () => ricerca.nuovo('spese') },
       ricerca?.acquisisci && { id: 'documento', nome: 'Documento', colore: '#5D6979', fai: ricerca.acquisisci },
     ].filter(Boolean) },
-    { nome: 'Personale', voci: [
+    { nome: personale ? 'Personale' : 'Altro', voci: [
       // DOCK-PER-TE passo 3: Documento, Spesa e Foto personali si aprono in Personal sulle loro scelte.
-      ...[['documento', 'Documento', '#5D6979'], ['spesa', 'Spesa', '#A8323E'], ['foto', 'Foto', '#C23D78']].map(([id, nome, colore]) => ({ id: `perte-${id}`, icona: id, nome, colore, fai: () => globalThis.location.assign(aggiungiPerTe(id)) })),
+      ...(personale ? [['documento', 'Documento', '#5D6979'], ['spesa', 'Spesa', '#A8323E'], ['foto', 'Foto', '#C23D78']] : []).map(([id, nome, colore]) => ({ id: `perte-${id}`, icona: id, nome, colore, fai: () => globalThis.location.assign(aggiungiPerTe(id)) })),
       ricerca?.scriviNota && { id: 'nota', nome: 'Nota', colore: '#C98A10', fai: ricerca.scriviNota },
       ricerca?.nuovaPassword && { id: 'password', nome: 'Password', colore: '#4E52C4', fai: ricerca.nuovaPassword },
     ].filter(Boolean) },
-  ];
+  ].filter((g) => g.voci.length);
   const mobileSearchBar = isMobile && ricerca ? (
     <RicercaAgenda fonte={fonteRicerca} placeholder="Cerca o chiedi: «sposta Rossi a giovedì»" extra={<CreaButton onClick={() => setCreaAperto(true)} />} />
   ) : isMobile && onOpenSearch ? (
@@ -1301,7 +1302,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
     >
       {/* HOME-AGENDA-CENTRIC: su telefono niente "Vai a Personal": la ricerca sta in cima
           e Personal si apre dall'icona accanto alla ricerca. */}
-      {!mobileSearchBar && <AgendaSwitch target="personal" day={selDay} month={toISO(vd)} view={view} />}
+      {!mobileSearchBar && personale && <AgendaSwitch target="personal" day={selDay} month={toISO(vd)} view={view} />}
       {toast && <Toast msg={toast} onDone={() => setToast('')} />}
 
       {/* Barra invio WhatsApp di massa in corso — resta finché non sono partite tutte

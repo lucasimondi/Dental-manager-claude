@@ -86,7 +86,7 @@ const summarizeStructuredResult = (result) => {
 export default function Poliedron({
   phoneApp = false,
   isMobile, page, setPage, patients, plans, payments, pricelist, appointments, richiami, impegni, goSchedaPaz, onCreatePatient, farmaciPreferiti, studioInfo,
-  features, isStudioAdmin, vertical, studioId, userId, currentPatient, positionLocked = false,
+  features, isStudioAdmin, vertical, studioId, userId, currentPatient, positionLocked = false, personale = true,
   quickActionCtx, supabaseClient, onArchivioFilterHint, openPrescription, openNew, openNewPlan, openNewPayment, openBooking,
   externalCommandRequest, onExternalCommandHandled, chatHost, onDataChanged,
   searchRequest, onSearchRequestHandled,
@@ -1038,12 +1038,12 @@ export default function Poliedron({
   const archivioAttivo = Boolean(features?.archivio_documenti);
   const sezioniGemma = useMemo(() => {
     if (modoTelefono !== 'gemma') return null;
-    const principali = mobileDockItems({ archivio: archivioAttivo }).filter((item) => item.id !== '__poliedron__')
+    const principali = mobileDockItems({ archivio: archivioAttivo, personale }).filter((item) => item.id !== '__poliedron__')
       .map((item) => ({ id: item.id, label: item.label, icon: item.icon }));
     const gia = new Set(principali.map((item) => item.id));
     const altre = navigationIndex.filter((item) => !gia.has(item.id)).map((item) => ({ id: item.id, label: item.label, icon: item.icon }));
     return { principali, altre };
-  }, [modoTelefono, archivioAttivo, navigationIndex]);
+  }, [modoTelefono, archivioAttivo, personale, navigationIndex]);
   const apriSezione = useCallback((id) => {
     if (id === 'archivio') onArchivioFilterHint?.('tutti');
     setPage(id);
@@ -1057,7 +1057,7 @@ export default function Poliedron({
           discreet edge-anchored dock. Both call the exact same onToggle,
           opening the exact same panel/state below. */}
       {!(page === 'chat' && (phoneApp || isMobile)) && (isMobile
-        ? <PoliedronMobileDock page={page} setPage={setPage} open={open} onToggle={onToggle} panelId={panelId} positionLocked={positionLocked} archivio={archivioAttivo} modo={modoTelefono || 'barra'} />
+        ? <PoliedronMobileDock page={page} setPage={setPage} open={open} onToggle={onToggle} panelId={panelId} positionLocked={positionLocked} archivio={archivioAttivo} personale={personale} modo={modoTelefono || 'barra'} />
         : <PoliedronEdgeDock open={open} onToggle={onToggle} panelId={panelId} positionLocked={positionLocked} />)}
       {/* POL-CHAT-001 merge — FASE 3: PR #51's bell was a placeholder that
           reopened the quick panel and carried a badge with no producer; PR
