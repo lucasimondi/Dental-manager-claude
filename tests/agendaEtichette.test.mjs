@@ -11,7 +11,7 @@ import { rigaImpegno, generaDateRipetizione } from '../personal/src/lib/agenda.j
 test('Compleanni c\'è sempre, anche in una lista salvata senza', () => {
   assert.ok(ETICHETTE_BASE.some((e) => e.id === 'compleanni'));
   const salvate = normalizzaEtichette([{ id: 'palestra', nome: 'Palestra', colore: '#123456' }]);
-  assert.deepEqual(salvate.map((e) => e.id), ['palestra', 'compleanni']);
+  assert.deepEqual(salvate.map((e) => e.id), ['palestra', 'compleanni', 'cavallermaggiore', 'neive']); // IMPEGNI-ALTRUI: collaborazioni sempre presenti
   assert.deepEqual(etichetteDaImpostazioni({}).map((e) => e.id), ETICHETTE_BASE.map((e) => e.id));
 });
 

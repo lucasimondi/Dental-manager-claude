@@ -125,8 +125,8 @@ test('POL-VITA-013: eventi nascosti restano in Personal e spariscono solo nello 
   assert.equal(rigaImpegno({ titolo: 'x', data_inizio: '2026-10-20' }).visibile_studio, true);
   assert.equal(rigaImpegno({ titolo: 'x', data_inizio: '2026-10-20', visibile_studio: false }).visibile_studio, false);
   const app = fs.readFileSync('src/App.jsx', 'utf8');
-  assert.match(app, /const impegniStudio = useMemo\(\(\) => impegni\.filter\(\(i\) => i\.visibileStudio !== false\), \[impegni\]\);/);
-  assert.match(app, /impegni=\{impegni\} setImpegni=\{setImpegniSync\}/, 'Agenda receives all canonical records so excluded events can be restored');
+  assert.match(app, /const impegniStudio = useMemo\(\(\) => impegniAgenda\.filter\(\(i\) => i\.visibileStudio !== false\), \[impegniAgenda\]\);/);
+  assert.match(app, /impegni=\{impegniAgenda\} setImpegni=\{setImpegniSync\}/, 'Agenda receives all canonical records so excluded events can be restored');
   assert.match(fs.readFileSync('src/lib/supabase.js', 'utf8'), /visibileStudio: 'visibile_studio'/);
   const sql = fs.readFileSync('supabase/migrations/20261017120000_pol_vita_013_impegni_visibili_studio.sql', 'utf8');
   assert.match(sql, /add column if not exists visibile_studio boolean not null default true/);

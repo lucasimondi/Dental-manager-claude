@@ -1,6 +1,6 @@
 ﻿import ProfiloUtente from './ProfiloUtente.jsx';
 import GestioneUtenti from './GestioneUtenti.jsx';
-import { personaleVisibile, conPersonaleNascosto } from '../lib/accessoPersonale.js';
+import { personaleVisibile } from '../lib/accessoPersonale.js';
 import GestioneRisorseAgenda from './GestioneRisorseAgenda.jsx';
 import { etichetteDaImpostazioni, nuovaEtichetta } from '../../shared/agenda/etichette.js';
 import { regoleLinee, COLORE_LINEA_PREDEFINITO } from '../../shared/agenda/lineeRisorse.js';
@@ -68,7 +68,7 @@ function estraiColoriDaLogo(base64) {
 
 
 export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setAppTypes, currentUserId, onNomeChange, features, theme, toggleTheme, isStudioAdmin, isSuperAdmin, onLogout, onCheckUpdate, onOpenHomeCustomizer, studioMembership }) {
-  // ACCESSO-PERSONALE: chi non ha Personale non vede l'area «Personale» delle impostazioni.
+  // ACCESSO-PERSONALE: chi non è il titolare di Personale non vede l'area «Personale» delle impostazioni.
   const personaleOk = personaleVisibile(studioInfo, currentUserId);
   const [si, setSi] = useState({ ...DEF_STUDIO, ...(studioInfo || {}) });
   const [toast, setToast] = useState('');
@@ -92,15 +92,6 @@ export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setA
   const save = async () => {
     const ok = await setStudioInfo(si);
     setToast(ok === false ? ERRORE_SALVATAGGIO : 'Salvato ✓');
-  };
-  // ACCESSO-PERSONALE: come i farmaci, si salva subito solo dock_settings.
-  const salvaAccessoPersonale = async (userId, nascosto) => {
-    const precedente = si.dock_settings;
-    S({ dock_settings: conPersonaleNascosto(si, userId, nascosto) });
-    const ok = await setStudioInfo((prev) => ({ ...prev, dock_settings: conPersonaleNascosto(prev, userId, nascosto) }));
-    if (ok === false) { S({ dock_settings: precedente }); setToast(ERRORE_SALVATAGGIO); return false; }
-    setToast(nascosto ? 'Personale nascosto per questo utente ✓' : 'Personale di nuovo visibile ✓');
-    return true;
   };
   // POL-UI-044: le scorciatoie farmaci si salvano subito, solo quel campo —
   // non trascinano con sé altre modifiche non ancora salvate della pagina.
@@ -1288,7 +1279,7 @@ export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setA
       {area === 'studio' && sezione === 'team' && (
       <>
       <ProfiloUtente onNomeChange={onNomeChange} vertical={si.vertical} />
-      <GestioneUtenti studioId={studioInfo?.studio_id} currentUserId={currentUserId} features={features} isStudioAdmin={isStudioAdmin} vertical={studioInfo?.vertical} si={si} onAccessoPersonale={salvaAccessoPersonale} />
+      <GestioneUtenti studioId={studioInfo?.studio_id} currentUserId={currentUserId} features={features} isStudioAdmin={isStudioAdmin} vertical={studioInfo?.vertical} />
       <GestioneRisorseAgenda tipo="operatori" studioId={studioInfo?.studio_id || '00000000-0000-0000-0000-000000000001'} currentUserId={currentUserId} titolareNome={si.nome} features={features} isStudioAdmin={isStudioAdmin} />
       {/* POL-UI-005: Esci moved here from the (now-removed) mobile top header —
           reuses the same handleLogout passed down from App.jsx, no new auth

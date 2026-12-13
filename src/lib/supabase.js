@@ -29,7 +29,9 @@ const TABLE_MAP = {
 // POL-UI-026: `createdAt` è generato dal DB (default now(), mai scritto
 // dall'app) — esposto in lettura da fromDb sotto, ma non deve mai tornare
 // indietro in una insert/update.
-const UI_ONLY_FIELDS = new Set(['_presetScadenza', '_editId', 'createdAt']);
+// IMPEGNI-ALTRUI: autoreId (chi ha creato l'impegno) e _altrui (impegno di un altro utente, mostrato
+// ridotto) servono solo all'interfaccia: mai scritti nel database.
+const UI_ONLY_FIELDS = new Set(['_presetScadenza', '_editId', 'createdAt', 'autoreId', '_altrui']);
 
 /* ── CONVERSIONE CAMPI: app (camelCase) <-> db (snake_case) ── */
 const FIELD_MAP = {
@@ -115,6 +117,7 @@ const fromDb = (table, row) => {
     // which is why "nuovi pazienti" fell back to guessing from `id`
     // (a sequential bigint PK, not a timestamp) and always read zero. Now
     // mapped like any other column (see FIELD_MAP.patients.createdAt).
+    if (k === 'user_id' && table === 'impegni_personali') { out.autoreId = row[k]; return; } // IMPEGNI-ALTRUI
     if (k === 'id' || k === 'user_id') return;
     const appKey = rev[k] || k;
     out[appKey] = row[k];
