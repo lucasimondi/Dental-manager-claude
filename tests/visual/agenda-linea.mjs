@@ -1,5 +1,7 @@
 // LINEA-ESTETICA (PO 2026-12-13): nell'agenda generale gli appuntamenti di Amira sulla poltrona
 // estetica sono una linea sottile del suo colore; filtrando tornano blocchi.
+// LA-MIA-VISTA (PO 2026-12-13): linea sottile e tasto Beauty sono scelte dell'account (agenda_viste_utente):
+// Luca (lineaSottile) vede le linee; un account senza la scelta (Isa) vede blocchi normali e ha anche lui Beauty.
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -16,9 +18,14 @@ try {
     const page = await context.newPage(), errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.clock.install({ time: new Date('2026-10-16T06:40:00Z') });
+    let vistaSalvata = { lineaSottile: true };
     await page.route('**/*', r => {
       const u = new URL(r.request().url());
       if (u.hostname === '127.0.0.1') return r.continue();
+      if (u.pathname.endsWith('/agenda_viste_utente')) {
+        if (r.request().method() === 'POST') { vistaSalvata = JSON.parse(r.request().postData() || '{}').vista; return r.fulfill({ status: 201, json: [], headers: { 'access-control-allow-origin': '*' } }); }
+        return r.fulfill({ json: vistaSalvata ? [{ vista: vistaSalvata }] : [], headers: { 'access-control-allow-origin': '*' } });
+      }
       const json = u.pathname.endsWith('/operatori') ? operatori : u.pathname.endsWith('/poltrone') ? poltrone : [];
       return r.fulfill({ json, headers: { 'access-control-allow-origin': '*' } });
     });
@@ -57,6 +64,23 @@ try {
       await page.locator('.agenda-tasto-beauty').click();
       await linea.waitFor();
       assert.equal(await page.locator('.agenda-linea-risorsa').count(), 2, 'Beauty on again');
+      assert.equal(vistaSalvata.beautyNascosto, false, 'Beauty saved on the account');
+      // Account senza linea sottile (Isa): gli appuntamenti beauty sono blocchi normali, e c'è il tasto Beauty.
+      vistaSalvata = null;
+      await page.reload();
+      await page.locator('div[data-appointment-id="30"]').first().waitFor({ timeout: 10000 });
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator('.agenda-linea-risorsa').count(), 0, 'no lines without the personal choice');
+      assert.ok(await page.locator('div[data-appointment-id="31"]').count() >= 1, 'beauty appointments are normal blocks');
+      await page.screenshot({ path: `${out}/${nome}-isa.png` });
+      await page.locator('.agenda-tasto-beauty').click();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator('div[data-appointment-id="30"], div[data-appointment-id="31"]').count(), 0, 'Beauty off hides the blocks too');
+      assert.equal(await page.locator('div[data-appointment-id="32"]').count(), 1, 'Amira on another chair stays');
+      await page.locator('.agenda-tasto-beauty').click();
+      vistaSalvata = { lineaSottile: true };
+      await page.reload();
+      await linea.waitFor();
     }
     await linea.click();
     await page.waitForTimeout(300);

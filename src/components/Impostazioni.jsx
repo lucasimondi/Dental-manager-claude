@@ -4,6 +4,7 @@ import { personaleVisibile } from '../lib/accessoPersonale.js';
 import GestioneRisorseAgenda from './GestioneRisorseAgenda.jsx';
 import { etichetteDaImpostazioni, nuovaEtichetta } from '../../shared/agenda/etichette.js';
 import { regoleLinee, COLORE_LINEA_PREDEFINITO } from '../../shared/agenda/lineeRisorse.js';
+import { leggiVista, salvaVista } from '../lib/vistaAgenda.js';
 import LabelSwatches from '../../shared/agenda/LabelSwatches.jsx';
 import { sectionDestination } from '../../shared/agenda/navigation.js';
 import FarmaciPreferitiSettings from './FarmaciPreferitiSettings.jsx';
@@ -905,6 +906,7 @@ export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setA
           <GestioneRisorseAgenda tipo="operatori" studioId={studioId} currentUserId={currentUserId} titolareNome={si.nome} features={features} isStudioAdmin={isStudioAdmin} />
           <GestioneRisorseAgenda tipo="poltrone" studioId={studioId} currentUserId={currentUserId} titolareNome={si.nome} features={features} isStudioAdmin={isStudioAdmin} vertical={si.vertical} />
           <LineeAgenda studioId={studioId} studioInfo={studioInfo} setStudioInfo={setStudioInfo} onSaved={(lineeRisorse) => S({ agenda_settings: { ...agSet, lineeRisorse } })} setToast={setToast} labelPoltrona={(!si?.vertical || si.vertical === 'dentistico') ? 'poltrona' : 'postazione'} />
+          <MiaVistaAgenda studioId={studioId} studioInfo={studioInfo} setToast={setToast} labelPoltrona={(!si?.vertical || si.vertical === 'dentistico') ? 'poltrona' : 'postazione'} />
         </>
       )}
       </>
@@ -1502,8 +1504,8 @@ function LineeAgenda({ studioId, studioInfo, setStudioInfo, onSaved, setToast, l
   return (
     <>
       <div style={{ marginTop: 26, marginBottom: 14 }}>
-        <div style={{ fontSize: 20, fontWeight: 800 }}>Linea sottile nell'agenda generale</div>
-        <div style={{ fontSize: 12, color: C.txl, marginTop: 2 }}>Con operatore e {labelPoltrona} su «Tutti», questi appuntamenti sono una linea del colore dell'operatore sul bordo del giorno: vedi quando la {labelPoltrona} è occupata senza appesantire l'agenda. Filtrando l'operatore tornano normali.</div>
+        <div style={{ fontSize: 20, fontWeight: 800 }}>Appuntamenti beauty</div>
+        <div style={{ fontSize: 12, color: C.txl, marginTop: 2 }}>Per tutto lo studio: quali appuntamenti sono «beauty» (operatore e {labelPoltrona}). Ognuno sceglie poi in «La mia vista» se vederli come linea sottile; il tasto «Beauty» nei filtri li mostra o li nasconde.</div>
       </div>
       {regole.length > 0 && (
         <Crd style={{ marginBottom: 14, padding: 0, overflow: 'hidden' }}>
@@ -1533,6 +1535,82 @@ function LineeAgenda({ studioId, studioInfo, setStudioInfo, onSaved, setToast, l
           </Sel>
         </Fld>
         <Btn ch="+ Aggiungi linea" v="sec" onClick={aggiungi} dis={!op} full />
+      </Crd>
+    </>
+  );
+}
+
+// LA-MIA-VISTA (PO 2026-12-13): come ognuno guarda l'agenda, solo per il proprio account (telefono e
+// computer). Si salva subito in public.agenda_viste_utente.
+function MiaVistaAgenda({ studioId, studioInfo, setToast, labelPoltrona }) {
+  const regole = regoleLinee(studioInfo?.agenda_settings);
+  const [operatori, setOperatori] = useState([]);
+  const [poltrone, setPoltrone] = useState([]);
+  const [vista, setVista] = useState(null);
+  useEffect(() => { leggiVista(supabase).then(setVista); }, []);
+  useEffect(() => {
+    if (!studioId) return;
+    supabase.from('operatori').select('id, nome, colore').eq('studio_id', studioId).eq('attivo', true).order('created_at').then(({ data }) => setOperatori(data || []));
+    supabase.from('poltrone').select('id, nome').eq('studio_id', studioId).eq('attivo', true).order('created_at').then(({ data }) => setPoltrone(data || []));
+  }, [studioId]);
+  if (!vista) return null;
+  const salva = async (patch, messaggio) => {
+    const v = { ...vista, ...patch };
+    setVista(v);
+    const ok = await salvaVista(supabase, v);
+    setToast(ok ? messaggio : 'Non salvato — riprova');
+  };
+  const nomeRegola = (r) => `${operatori.find((o) => String(o.id) === r.operatoreId)?.nome || 'Operatore tolto'} · ${r.poltronaId === null ? `qualsiasi ${labelPoltrona}` : poltrone.find((p) => String(p.id) === r.poltronaId)?.nome || `${labelPoltrona} tolta`}`;
+  const rapido = (id) => !Array.isArray(vista.operatoriRapidi) || vista.operatoriRapidi.includes(String(id));
+  const cambiaRapido = (id) => {
+    const attuali = operatori.map((o) => String(o.id)).filter(rapido);
+    const nuovi = attuali.includes(String(id)) ? attuali.filter((x) => x !== String(id)) : [...attuali, String(id)];
+    salva({ operatoriRapidi: nuovi.length === operatori.length ? null : nuovi }, 'Viste rapide salvate ✓');
+  };
+  const riga = { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 13.5, cursor: 'pointer' };
+  const casella = { width: 20, height: 20, accentColor: C.pri, flexShrink: 0 };
+  return (
+    <>
+      <div style={{ marginTop: 26, marginBottom: 14 }}>
+        <div style={{ fontSize: 20, fontWeight: 800 }}>La mia vista</div>
+        <div style={{ fontSize: 12, color: C.txl, marginTop: 2 }}>Vale solo per il tuo account, su telefono e computer. Gli altri hanno la loro: appuntamenti, impegni, orari ed etichette restano condivisi.</div>
+      </div>
+      <Crd style={{ marginBottom: 14 }}>
+        <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 4 }}>Appuntamenti beauty</div>
+        <label style={riga}>
+          <input type="checkbox" checked={vista.lineaSottile} disabled={!regole.length} onChange={(e) => salva({ lineaSottile: e.target.checked }, e.target.checked ? 'Linea sottile attiva ✓' : 'Ora li vedi come blocchi normali ✓')} style={casella} />
+          <span>Mostrali come linea sottile nell'agenda generale{regole.length ? <span style={{ color: C.txl }}> ({regole.map(nomeRegola).join(', ')})</span> : <span style={{ color: C.txl }}> (nessuno impostato: vedi «Appuntamenti beauty» qui sopra)</span>}</span>
+        </label>
+        <label style={riga}>
+          <input type="checkbox" checked={vista.beautyNascosto} disabled={!regole.length} onChange={(e) => salva({ beautyNascosto: e.target.checked }, e.target.checked ? 'Beauty nascosti ✓' : 'Beauty visibili ✓')} style={casella} />
+          <span>Nascondili dall'agenda generale (come il tasto «Beauty»)</span>
+        </label>
+      </Crd>
+      {operatori.length > 0 && (
+        <Crd style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 4 }}>Viste rapide in cima all'agenda</div>
+          <div style={{ fontSize: 12, color: C.txl, marginBottom: 4 }}>«Tutti» c'è sempre. Scegli quali agende vuoi a un tocco.</div>
+          {operatori.map((o) => (
+            <label key={o.id} style={riga}>
+              <input type="checkbox" checked={rapido(o.id)} onChange={() => cambiaRapido(o.id)} style={casella} />
+              <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: o.colore || C.pri, flexShrink: 0 }} />
+              <span>{o.nome}</span>
+            </label>
+          ))}
+        </Crd>
+      )}
+      <Crd style={{ marginBottom: 14 }}>
+        <div role="radiogroup" aria-label="All'apertura dell'agenda">
+          <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 4 }}>All'apertura</div>
+          <label style={riga}>
+            <input type="radio" name="vista-apertura" checked={vista.apertura === 'ultimi'} onChange={() => salva({ apertura: 'ultimi' }, 'Riapre con i tuoi ultimi filtri ✓')} style={casella} />
+            <span>Riapri con gli ultimi filtri che ho usato</span>
+          </label>
+          <label style={riga}>
+            <input type="radio" name="vista-apertura" checked={vista.apertura === 'tutti'} onChange={() => salva({ apertura: 'tutti' }, 'Parte sempre da tutto lo studio ✓')} style={casella} />
+            <span>Parti sempre da tutto lo studio</span>
+          </label>
+        </div>
       </Crd>
     </>
   );

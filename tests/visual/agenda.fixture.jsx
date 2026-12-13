@@ -14,6 +14,8 @@ const { PaginaAppuntamento } = await import('../../personal/src/sezioni/agenda/A
 const { Pagina } = await import('../../personal/src/Pagina.jsx');
 const { studioDb, impegniTra } = await import('../../personal/src/lib/studio.js');
 studioDb.auth.getSession = async () => ({ data: { session: { user: { id: 'fixture-user', app_metadata: { studio_id: 'fixture-studio' } } } } });
+// LA-MIA-VISTA: con ?linea=1 lo Studio ha un account, così la vista dell'agenda si salva (richiesta intercettata dal runner).
+if (q.has('linea')) { const { supabase } = await import('../../src/lib/supabase.js'); supabase.auth.getSession = studioDb.auth.getSession; }
 const { ETICHETTE_PREDEFINITE } = await import('../../personal/src/lib/agenda.js');
 const baselinePath = '/src/components/__AgendaBaseline.jsx';
 const Baseline = mode === 'baseline' ? (await import(/* @vite-ignore */ baselinePath)).default : null;
