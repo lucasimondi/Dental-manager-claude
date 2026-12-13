@@ -3,17 +3,19 @@
    Due modi di navigare sul telefono, scelti in Impostazioni › Aspetto e salvati su questo dispositivo:
    - 'barra' (B): barra fissa in fondo con Agenda · Documenti/Pazienti · gemma · Studio · Personale.
    - 'gemma' (D): niente barra, solo la gemma in basso a destra; toccandola il pannello di Poliedron
-     mostra anche tutte le sezioni. */
+     mostra anche tutte le sezioni.
+   NAV-GEMMA-DEFAULT (PO 2026-12-13, screenshot del pannello con «Vai a» e «Tutte le sezioni»: "io vedo questo e
+   deve essere così per lei"): chi non ha mai scelto parte da 'gemma'. Chi ha scelto 'barra' la tiene. */
 import { useEffect, useState } from 'react';
 
 export const NAV_TELEFONO_KEY = 'poliedra_nav_telefono';
 export const NAV_TELEFONO_EVENTO = 'poliedra-nav-telefono';
 export const NAV_TELEFONO_MODI = Object.freeze(['barra', 'gemma']);
 
-export const normalizzaNavTelefono = (valore) => (valore === 'gemma' ? 'gemma' : 'barra');
+export const normalizzaNavTelefono = (valore) => (valore === 'barra' ? 'barra' : 'gemma');
 
 export function leggiNavTelefono() {
-  try { return normalizzaNavTelefono(window.localStorage.getItem(NAV_TELEFONO_KEY)); } catch { return 'barra'; }
+  try { return normalizzaNavTelefono(window.localStorage.getItem(NAV_TELEFONO_KEY)); } catch { return 'gemma'; }
 }
 
 export function scriviNavTelefono(valore) {
@@ -24,7 +26,7 @@ export function scriviNavTelefono(valore) {
 }
 
 export function useNavTelefono() {
-  const [modo, setModo] = useState(() => (typeof window === 'undefined' ? 'barra' : leggiNavTelefono()));
+  const [modo, setModo] = useState(() => (typeof window === 'undefined' ? 'gemma' : leggiNavTelefono()));
   useEffect(() => {
     const aggiorna = () => setModo(leggiNavTelefono());
     window.addEventListener(NAV_TELEFONO_EVENTO, aggiorna);

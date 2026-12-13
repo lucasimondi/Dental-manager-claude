@@ -6,11 +6,11 @@ import { getPoliedronMobileDockLayout } from '../src/lib/poliedron/poliedronMobi
 
 const leggi = (p) => readFile(new URL(`../${p}`, import.meta.url), 'utf8');
 
-test('NAV-TELEFONO: solo «barra» e «gemma», default barra', () => {
+test('NAV-TELEFONO: solo «barra» e «gemma», default gemma (NAV-GEMMA-DEFAULT); chi ha scelto barra la tiene', () => {
   assert.equal(normalizzaNavTelefono('gemma'), 'gemma');
   assert.equal(normalizzaNavTelefono('barra'), 'barra');
-  assert.equal(normalizzaNavTelefono(null), 'barra');
-  assert.equal(normalizzaNavTelefono('altro'), 'barra');
+  assert.equal(normalizzaNavTelefono(null), 'gemma');
+  assert.equal(normalizzaNavTelefono('altro'), 'gemma');
 });
 
 test('NAV-TELEFONO: in «gemma» la gemma riposa in basso a destra e non protegge il fondo', () => {
