@@ -931,8 +931,6 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   };
 
   const apriEditImpegno = (imp) => {
-    // IMPEGNI-ALTRUI: l'impegno di un altro utente si vede ma non si apre né si modifica.
-    if (imp?._altrui) { setToast(imp.titolo === 'Occupato' ? 'Orario occupato da un impegno di un collega.' : `${imp.titolo}: impegno di un collega, solo da vedere.`); return; }
     if (followUpRequest) { setToast('Questo spazio è occupato da un impegno.'); return; }
     setEditImp(imp);
     setNuovaEt(null);
@@ -1096,13 +1094,11 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
     },
     nuovoImpegno: ({ data, ora, titolo } = {}) => { apriNuovoImpegno(data || selDay, ora || undefined); if (titolo) setImpForm(f => ({ ...f, titolo })); },
     sposta: async (e, verso) => {
-      if (e.dato?._altrui) { setToast('Impegno di un collega: non si può spostare.'); return; }
       if (e.tipo === 'appuntamento') setAppointments(p => p.map(a => a.id === e.id ? { ...a, data: verso.data, ora: verso.ora || a.ora } : a));
       else setImpegni(p => p.map(i => i.id === e.id ? impegnoSpostato(i, verso) : i));
       setSelDay(verso.data);
     },
     cancella: async e => {
-      if (e.dato?._altrui) { setToast('Impegno di un collega: non si può cancellare.'); return; }
       if (e.tipo === 'appuntamento') setAppointments(p => p.filter(a => a.id !== e.id));
       else setImpegni(p => p.filter(i => i.id !== e.id));
     },
