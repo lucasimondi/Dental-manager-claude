@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { regoleLinee, eLinea, lineeAttive, separaLinee, orarioLinea, posizioneLinea, spessoreLinea } from '../shared/agenda/lineeRisorse.js';
+import { regoleLinee, eLinea, lineeAttive, separaLinee, orarioLinea, posizioneLinea, spessoreLinea, leggiBeautyNascosto, salvaBeautyNascosto } from '../shared/agenda/lineeRisorse.js';
 
 const settings = { lineeRisorse: [{ operatoreId: 7, poltronaId: 3 }, { operatoreId: '9', poltronaId: null }, { poltronaId: 1 }, null] };
 
@@ -63,4 +63,18 @@ test('agenda e impostazioni usano le regole', () => {
   assert.match(agenda, /<LineaRisorsa /);
   const imp = readFileSync(new URL('../src/components/Impostazioni.jsx', import.meta.url), 'utf8');
   assert.match(imp, /lineeRisorse: nuove/);
+});
+
+test('tasto Beauty: nascosto resta finché non si riattiva', () => {
+  const mem = new Map();
+  const storage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) };
+  assert.equal(leggiBeautyNascosto(storage), false);
+  salvaBeautyNascosto(true, storage);
+  assert.equal(leggiBeautyNascosto(storage), true);
+  salvaBeautyNascosto(false, storage);
+  assert.equal(leggiBeautyNascosto(storage), false);
+  assert.equal(leggiBeautyNascosto({ getItem: () => { throw new Error('bloccato'); } }), false);
+  const agenda = readFileSync(new URL('../src/components/Agenda.jsx', import.meta.url), 'utf8');
+  assert.match(agenda, /className="agenda-tasto-beauty" aria-pressed=\{!beautyNascosto\}/);
+  assert.match(agenda, /const dayLinee = lineeNascoste \? \[\] : tutteLinee;/);
 });

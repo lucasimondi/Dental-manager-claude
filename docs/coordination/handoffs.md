@@ -5434,3 +5434,4 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2173/2173; build PASS; visual agenda-linea PASS.
 - RISKS: display-only; appointments hidden as lines only with both filters on «Tutti»; nothing changes until a rule is saved.
 - NEXT ACTION: PO adds the rule in Impostazioni and checks; "Mergia" (PR on request); PO decision on the Amira access mockup (RLS task).
+- UPDATE 2026-12-13: «Beauty» toggle in the filters (per-device, stays off until re-enabled); npm test 2174/2174, build PASS, visual agenda-linea PASS. PR opened on PO request («pubblicare»); merge only on "Mergia".

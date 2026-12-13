@@ -41,6 +41,23 @@ try {
     const lineaLeft = await linea.locator('span[aria-hidden="true"]').evaluate(el => el.getBoundingClientRect().left);
     assert.ok(bloccoMax <= lineaLeft + 0.5, `${nome}: blocks end before the line`);
     await page.screenshot({ path: `${out}/${nome}.png` });
+    if (nome === 'computer-settimana') {
+      // Tasto «Beauty»: nasconde le linee, resta nascosto dopo il ricaricamento, si riattiva a mano.
+      const beauty = page.locator('.agenda-tasto-beauty');
+      assert.equal(await beauty.getAttribute('aria-pressed'), 'true');
+      await beauty.click();
+      assert.equal(await page.locator('.agenda-linea-risorsa').count(), 0, 'Beauty off: no lines');
+      assert.equal(await page.locator('div[data-appointment-id="30"]').count(), 0, 'Beauty off: no blocks either');
+      await page.screenshot({ path: `${out}/${nome}-beauty-spento.png` });
+      await page.reload();
+      await page.locator('.agenda-tasto-beauty').waitFor();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator('.agenda-tasto-beauty').getAttribute('aria-pressed'), 'false', 'stays off after reload');
+      assert.equal(await page.locator('.agenda-linea-risorsa').count(), 0);
+      await page.locator('.agenda-tasto-beauty').click();
+      await linea.waitFor();
+      assert.equal(await page.locator('.agenda-linea-risorsa').count(), 2, 'Beauty on again');
+    }
     await linea.click();
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${out}/${nome}-tocco.png` });

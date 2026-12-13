@@ -54,3 +54,13 @@ export function spessoreLinea({ isMobile, giorni }) {
 }
 
 export const COLORE_LINEA_PREDEFINITO = '#A98BF0';
+
+// Tasto «Beauty» nei filtri: nasconde le linee e resta così (su questo dispositivo) finché non lo si
+// riattiva a mano.
+const CHIAVE_BEAUTY = 'poliedra_agenda_beauty_nascosto';
+export function leggiBeautyNascosto(storage = globalThis.localStorage) {
+  try { return storage?.getItem(CHIAVE_BEAUTY) === '1'; } catch { return false; }
+}
+export function salvaBeautyNascosto(nascosto, storage = globalThis.localStorage) {
+  try { if (nascosto) storage?.setItem(CHIAVE_BEAUTY, '1'); else storage?.removeItem(CHIAVE_BEAUTY); } catch { /* privato: resta per la sessione */ }
+}
