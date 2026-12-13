@@ -1,3 +1,13 @@
+# Current task — NAV-GEMMA-DEFAULT sul telefono si parte da «Solo Poliedron» (pannello con Vai a + Tutte le sezioni) (2026-12-13)
+- OWNER Claude Code; branch `claude/tender-ritchie-dz5mo5` from master 1c9a24d (= PR #408 merged).
+- REQUEST PO 2026-12-13: screenshot of Isa's Poliedron panel with only «Crea» → "Perché Isa vede solo questo?" → screenshot of Luca's panel (Vai a · Tutte le sezioni · Crea) "No io vedo questo e deve essere così per lei" → "Isa non vede le icone dello studio".
+- CAUSE: phone navigation is a per-device choice (localStorage `poliedra_nav_telefono`, Impostazioni › Studio › Aspetto). Luca's phone is on 'gemma' (panel lists every section); Isa's on the default 'barra' (sections in the bottom bar, panel shows only Crea).
+- DONE: `src/lib/navTelefono.js` default 'gemma' when nothing (or an unknown value) is stored; an explicit 'barra' is kept. Applies to every studio's users who never chose. tests/navTelefono.test.mjs updated.
+- NOTE: Isa's studio membership has no capabilities (Luca has clinical.general); Home widgets/actions gated on clinical content may differ — not changed, PO decision.
+- VALIDATION: npm test 2189/2189. Not verified on Isa's phone (if she had explicitly chosen 'barra' she must switch in Aspetto).
+- NEXT: PO "Mergia" → merge, deploy; Isa reopens the app.
+- ROLLBACK: revert the commit.
+
 # Current task — LA-MIA-VISTA ogni account guarda l'agenda a modo suo (linea sottile, Beauty, viste rapide, filtri all'apertura) (2026-12-13)
 - OWNER Claude Code; branch `claude/tender-ritchie-dz5mo5` (master 72487ca + this work).
 - REQUEST PO 2026-12-13 (verbatim): "dobbiamo mettere regole filtro personalizzate, perché Isa deve vedere bene agende Amira mie studio, però io voglio invece vedere a mio modo quindi come facciamo?" → mockup «Agenda – La mia vista (Luca e Isa)» (design canvas) → "Anche lei deve avere il beauty tasto" → "Si, costruiscila".
