@@ -23,6 +23,7 @@ const TABLE_MAP = {
   dm_im: 'implants',
   dm_ip: 'impegni_personali',
   dm_ri: 'richiami',
+  dm_li: 'listini',
 };
 
 /* ── CAMPI UI TEMPORANEI DA NON SALVARE SU DB ── */
@@ -36,6 +37,7 @@ const FIELD_MAP = {
   patients: {
     dataNascita: 'data_nascita',
     luogoNascita: 'luogo_nascita',
+    listinoId: 'listino_id',
     anamnesiCompilataIl: 'anamnesi_compilata_il',
     anamnesiNota: 'anamnesi_nota',
     anamnesiAllarme: 'anamnesi_allarme',
@@ -84,6 +86,9 @@ const FIELD_MAP = {
     dataScadenza: 'data_scadenza',
     chiaveBot: 'chiave_bot',
   },
+  listini: {
+    vociExtra: 'voci_extra',
+  },
   pricelist: {
     richiamoMesi: 'richiamo_mesi',
     durataMinuti: 'durata_minuti',
@@ -124,7 +129,7 @@ const fromDb = (table, row) => {
 
 /* ── DB: interfaccia unificata di accesso dati ── */
 // Tabelle che hanno studio_id
-const STUDIO_TABLES = new Set(['patients','plans','payments','appointments','implants','pricelist','templates','app_types','impegni_personali','richiami']);
+const STUDIO_TABLES = new Set(['patients','plans','payments','appointments','implants','pricelist','templates','app_types','impegni_personali','richiami','listini']);
 
 // Recupera studio_id dalla sessione corrente
 const getStudioId = async () => {

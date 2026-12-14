@@ -198,3 +198,5 @@
  .patient-entry-panel .odo-compact-quadrant button:focus-visible { outline-color:#6d55d8; }
  .patient-entry-panel .odo-compact-clear { min-height:44px; }
 }
+/* LISTINI-CONVENZIONI: listino del paziente sotto il nome. */
+.patient-entry-listino { display:inline-block; margin-top:5px; padding:2px 8px; border-radius:999px; background:#ece8fb; color:#4b3aa8; font-size:11px; font-weight:750; }

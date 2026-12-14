@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Btn, Fld, Inp, Txt, Modal } from './ui';
+import { Btn, Fld, Inp, Txt, Modal, Sel } from './ui';
+import { useListini } from '../lib/listini.js';
 import { C } from '../lib/utils';
 
 const emptyPatient = { nome: '', cognome: '', dataNascita: '', telefono: '', email: '', cf: '', indirizzo: '', cap: '', comune: '', provincia: '', opposizione_sts: false, note: '' };
@@ -16,6 +17,7 @@ const emptyPatient = { nome: '', cognome: '', dataNascita: '', telefono: '', ema
 export default function PazienteFormModal({ patient, si, onSave, onClose }) {
   const [form, setForm] = useState(() => (patient ? { ...patient } : { ...emptyPatient }));
   const F = (f) => setForm((p) => ({ ...p, ...f }));
+  const listini = useListini();
   const save = () => {
     if (!form.nome || !form.cognome) return;
     onSave(form);
@@ -37,6 +39,15 @@ export default function PazienteFormModal({ patient, si, onSave, onClose }) {
         <Fld label="Comune"><Inp value={form.comune || ''} onChange={(e) => F({ comune: e.target.value })} /></Fld>
         <Fld label="Provincia"><Inp value={form.provincia || ''} onChange={(e) => F({ provincia: e.target.value.toUpperCase().slice(0, 2) })} placeholder="es. MI" /></Fld>
       </div>
+      {/* LISTINI-CONVENZIONI: listino del paziente; i prezzi proposti nei piani vengono da qui. */}
+      {(listini.length > 0 || form.listinoId) && (
+        <Fld label="Listino">
+          <Sel aria-label="Listino del paziente" value={form.listinoId == null ? '' : String(form.listinoId)} onChange={(e) => F({ listinoId: e.target.value ? Number(e.target.value) : null })}>
+            <option value="">Listino base dello studio</option>
+            {listini.map((l) => <option key={l.id} value={String(l.id)}>{l.nome}</option>)}
+          </Sel>
+        </Fld>
+      )}
       {(!si?.regime_fiscale || si.regime_fiscale === 'sanitario_esente_art10') && (
         <div onClick={() => F({ opposizione_sts: !form.opposizione_sts })} style={{ display: 'flex', alignItems: 'center', gap: 10, background: form.opposizione_sts ? C.warL : C.bg, borderRadius: 10, padding: 10, marginTop: 8, marginBottom: 8, cursor: 'pointer' }}>
           <input type="checkbox" checked={!!form.opposizione_sts} onChange={() => {}} style={{ width: 16, height: 16 }} />
