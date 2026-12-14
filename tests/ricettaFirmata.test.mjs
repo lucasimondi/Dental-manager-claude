@@ -5,7 +5,7 @@ import { connectorTools } from '../supabase/functions/agente-assistente/connecto
 import { prepareRicettaFirmata, executeRicettaFirmata, RICETTA_FIRMATA_TOOL } from '../supabase/functions/agente-assistente/ricettaFirmata.js';
 
 const FIRMA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
-function fake({ owner = true, firma = FIRMA, insert = { data: { id: 55 }, error: null } } = {}) {
+function fake({ owner = true, firma = FIRMA, insert = { data: { id: 55 }, error: null }, preferiti = null } = {}) {
   const log = [];
   const state = { firma };
   const from = (table) => {
@@ -15,7 +15,8 @@ function fake({ owner = true, firma = FIRMA, insert = { data: { id: 55 }, error:
         log.push(q);
         let r = { data: null, error: null };
         if (table === 'patients') r = { data: { id: 7, nome: 'Paziente', cognome: 'Prova', data_nascita: '1980-05-02' }, error: null };
-        if (table === 'studio_info') r = { data: { nome: 'Studio Test', spec: 'Odontoiatria', firma_b64: state.firma }, error: null };
+        if (table === 'studio_info') r = { data: { nome: 'Studio Test', spec: 'Odontoiatria', firma_b64: state.firma, farmaci_preferiti: preferiti }, error: null };
+        if (table === 'studios') r = { data: { vertical: 'dentistico' }, error: null };
         if (table === 'poliedron_action_claims') r = { error: null };
         if (table === 'documenti_medici') r = insert;
         return (ok, ko) => Promise.resolve(r).then(ok, ko);
@@ -39,7 +40,7 @@ test('the signed prescription is offered only when the owner is allowed', () => 
 test('summary lists patient, every drug and the signature; nothing written', async () => {
   const c = fake();
   const out = await prepareRicettaFirmata(c, input, 's1');
-  assert.match(out.summary, /Ricetta medica FIRMATA\nPaziente: Paziente Prova \(nato\/a il 2 maggio 1980\)\nData: 14 dicembre 2026\n1\. Amoxicillina 1 g — 1 compressa ogni 12 ore — per 6 giorni/);
+  assert.match(out.summary, /Ricetta medica FIRMATA\nPaziente: Paziente Prova \(nato\/a il 2 maggio 1980\)\nData: 14 dicembre 2026\n1\. Amoxicillina 1 g — dosaggio 1 g — 1 compressa ogni 12 ore — per 6 giorni \[dosaggio dai Farmaci frequenti di Poliedra\]/);
   assert.match(out.summary, /Firma: quella caricata in Impostazioni/);
   assert.equal(out.firma.length, 64);
   assert.ok(!JSON.stringify(out).includes('iVBOR'), 'the signature image never enters the proposal');
@@ -49,7 +50,7 @@ test('summary lists patient, every drug and the signature; nothing written', asy
 test('refusals: not the owner, no signature, missing posology, future date', async () => {
   await assert.rejects(() => prepareRicettaFirmata(fake({ owner: false }), input, 's1'), /solo il titolare/);
   await assert.rejects(() => prepareRicettaFirmata(fake({ firma: null }), input, 's1'), /Nessuna firma caricata/);
-  await assert.rejects(() => prepareRicettaFirmata(fake(), { ...input, farmaci: [{ farmaco: 'X' }] }, 's1'), /posologia/);
+  await assert.rejects(() => prepareRicettaFirmata(fake(), { ...input, farmaci: [{ farmaco: 'Farmaco sconosciuto' }] }, 's1'), /non presente tra i Farmaci frequenti di Poliedra/);
   await assert.rejects(() => prepareRicettaFirmata(fake(), { ...input, data: '2999-01-01' }, 's1'), /Data della ricetta/);
 });
 
@@ -79,4 +80,24 @@ test('failed save is reported as uncertain', async () => {
   const ricetta = await prepareRicettaFirmata(c, input, 's1');
   const out = await executeRicettaFirmata(c, { id: 'r1', studioId: 's1', ricetta }, { jsPDF });
   assert.equal(out.uncertain, true);
+});
+
+test('posology taken from Poliedra when not dictated, and the summary says so', async () => {
+  const out = await prepareRicettaFirmata(fake(), { ...input, farmaci: [{ farmaco: 'augmentin' }, { farmaco: 'Ibuprofene 600 mg', posologia: '1 compressa la sera' }] }, 's1');
+  assert.equal(out.farmaci[0].farmaco, 'Amoxicillina + acido clavulanico (Augmentin)');
+  assert.equal(out.farmaci[0].posologia, "1 compressa ogni 12 ore, all'inizio dei pasti");
+  assert.match(out.summary, /1\. Amoxicillina \+ acido clavulanico \(Augmentin\) — dosaggio 875 mg \+ 125 mg — 1 compressa ogni 12 ore.*\[dosaggio, posologia, durata.* dai Farmaci frequenti di Poliedra\]/);
+  assert.equal(out.farmaci[1].posologia, '1 compressa la sera', 'dictated posology always wins');
+  assert.match(out.summary, /2\. Ibuprofene 600 mg — dosaggio 600 mg — 1 compressa la sera — Per 3 giorni \[dosaggio, durata dai Farmaci frequenti di Poliedra\]/);
+  assert.ok(!out.farmaci.some((f) => 'daStudio' in f), 'markers never reach the PDF');
+});
+
+test('ambiguous drug name without posology: asks which one, never picks', async () => {
+  await assert.rejects(() => prepareRicettaFirmata(fake(), { ...input, farmaci: [{ farmaco: 'amoxicillina' }] }, 's1'), /corrisponde a più farmaci dello studio: Amoxicillina 1 g; Amoxicillina \+ acido clavulanico/);
+});
+
+test("the studio's own saved list wins over the initial one", async () => {
+  const out = await prepareRicettaFirmata(fake({ preferiti: [{ id: 'x', farmaco: 'Augmentin 1 g', posologia: '1 cp ogni 12 ore', durata: '7 giorni' }] }), { ...input, farmaci: [{ farmaco: 'Augmentin' }] }, 's1');
+  assert.equal(out.farmaci[0].posologia, '1 cp ogni 12 ore');
+  assert.equal(out.farmaci[0].durata, '7 giorni');
 });
