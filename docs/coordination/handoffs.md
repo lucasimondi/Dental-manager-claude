@@ -5444,3 +5444,13 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2178/2178; build PASS; visual tastiera PASS (fails on master), agenda-linea PASS.
 - RISKS: CSS cap applies to every shared Modal on phone; workspace sheet excluded.
 - NEXT ACTION: PO "Mergia" → merge + deploy check; PO real-phone check.
+
+## 2026-12-14 — Claude Code — DA-PRENDERE
+- TASK DA-PRENDERE; OWNER Claude Code; previous task NAV-GEMMA-DEFAULT (Claude Code); BRANCH `claude/friendly-ramanujan-vba8sk` from master 152f51a.
+- OBJECTIVE: section «Soldi da prendere» and «Preventivi eseguiti» inside Incassi, Pastello colours, phone and dark theme.
+- COMPLETED: see current-task DA-PRENDERE.
+- FILES: src/components/DaPrendere.jsx (new), src/components/DaPrendere.css (new), src/lib/domain/daPrendere.js (new), src/components/Incassi.jsx, tests/daPrendere.test.mjs (new), tests/incassiSection.test.mjs, tests/visual/da-prendere.{html,fixture.jsx,mjs} (new), coordination.
+- DATABASE: none (reads the existing get_saldi_aperti_studio columns).
+- TESTS: npm test 2196/2196; build PASS; visual da-prendere PASS.
+- RISKS: display-only; amounts are server columns; fully-paid plans are outside the RPC.
+- NEXT ACTION: PO "Mergia" (PR on request) → deploy → check with real data.

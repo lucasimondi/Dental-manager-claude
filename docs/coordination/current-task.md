@@ -1,3 +1,12 @@
+# Current task — DA-PRENDERE soldi da prendere e preventivi eseguiti in Incassi (2026-12-14)
+- OWNER Claude Code; branch `claude/friendly-ramanujan-vba8sk` from master 152f51a.
+- REQUEST PO 2026-12-14 (verbatim): "Adesso voglio la sezione relativa ai soldi da prendere e preventivi eseguiti dimmi come" → "Devi usare Grafico pro e ui pro e impaginare bene" → "I colori devono essere coordinati con il resto del software" → "Si, fai il giro completo" (mockup «Soldi da prendere e preventivi eseguiti», design canvas, telefono/computer/scuro/vuoto/caricamento/errore) → "Costruisci".
+- DONE (no DB change, no RLS change, no new formula): Incassi › «Da incassare» now shows `src/components/DaPrendere.jsx`: hero «Da prendere ora» (= sum of `eseguito_non_pagato`) with a segmented bar Pagato / Da prendere / Da fare over the open quotes (click/hover for details), tiles «Ancora da fare» and «Acconti ricevuti», tabs «Soldi da prendere» (sort by amount/age, filter >30 days, Incassa per row → existing openIncasso with the plan locked) and «Preventivi eseguiti» (x di y cure, stato In corso/Completato/Da iniziare). Phone: rows become cards, no sideways scroll. `src/lib/domain/daPrendere.js` only splits columns of get_saldi_aperti_studio (daFare = saldo − eseguito_non_pagato) and uses aggregateSaldi. Colours from Pastello (#4fb58c/#6d55d8/#e2789f, dark #3a9e78/#8471ec/#d27aad; dataviz validator CVD pass). The old sort select was removed (same sort choice and localStorage key kept).
+- LIMITS: the RPC returns only plans with a balance, so completed-and-paid quotes do not appear; «Aperto da» = days since the plan opened (not since execution).
+- VALIDATION: npm test 2196/2196 (new tests/daPrendere.test.mjs; tests/incassiSection reads DaPrendere for the Incassa button); build PASS; new visual tests/visual/da-prendere.mjs PASS (412/1280, light/dark, no sideways scroll, Incassa and tab switch). Not verified with real studio data.
+- NEXT: PO "Mergia" → merge, deploy, PO checks Incassi with real data.
+- ROLLBACK: revert the commit.
+
 # Current task — NAV-GEMMA-DEFAULT sul telefono si parte da «Solo Poliedron» (pannello con Vai a + Tutte le sezioni) (2026-12-13)
 - OWNER Claude Code; branch `claude/tender-ritchie-dz5mo5` from master 1c9a24d (= PR #408 merged).
 - REQUEST PO 2026-12-13: screenshot of Isa's Poliedron panel with only «Crea» → "Perché Isa vede solo questo?" → screenshot of Luca's panel (Vai a · Tutte le sezioni · Crea) "No io vedo questo e deve essere così per lei" → "Isa non vede le icone dello studio".
