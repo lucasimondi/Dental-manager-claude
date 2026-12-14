@@ -15,6 +15,7 @@ class Query {
   ilike(k, v) { this.filters.push((r) => String(r[k] || '').toLowerCase() === String(v).toLowerCase()); return this; }
   gte(k, v) { this.filters.push((r) => r[k] >= v); return this; }
   lte(k, v) { this.filters.push((r) => r[k] <= v); return this; }
+  in(k, v) { this.filters.push((r) => v.includes(r[k])); return this; }
   maybeSingle() { this.mode = 'one'; return this; } single() { this.mode = 'one'; return this; }
   insert(row) { this.inserted = row; return this; }
   update(row) { this.updated = row; return this; }
@@ -27,7 +28,7 @@ class Query {
           if (claims.has(this.inserted.id)) return { error: { code: '23505' } };
           claims.add(this.inserted.id);
         }
-        if (this.table === 'poliedra_connector_requests') { database.poliedra_connector_requests.push({ status: 'pending', ...this.inserted }); return { error: null }; }
+        if (this.table === 'poliedra_connector_requests') { database.poliedra_connector_requests.push({ status: 'pending', created_at: new Date().toISOString(), ...this.inserted }); return { error: null }; }
         if (this.table === 'implants') {
           if (insertFails) return { error: { message: 'synthetic insert failure' } };
           const rows = this.inserted.map((r, i) => ({ ...r, id: 700 + database.implants.length + i }));
@@ -213,65 +214,40 @@ test('external connector exposes reviewed tools without any model/provider call'
   assert.ok(out.tools.every(t => !/execute|sql/i.test(t.name)));
   assert.equal(calls.length, 0); assert.equal(inserts.filter(x => ['implants','plans','payments','appointments'].includes(x.table)).length, 0);
 });
-test('external photo fields become one private review request; only first-party approval writes', async () => {
-  const draft = await connectorCall('prepara_impianti', input());
-  assert.equal(draft.status, 'pending'); assert.ok(draft.review_url.includes('/connector/review?id='));
-  assert.equal(draft.proposal_token, undefined); assert.equal(database.implants.length, 0);
-  const refused = await request({ confirm: { connector_request_id: draft.richiesta_id } }, connectorToken());
-  assert.equal(refused.status, 500); assert.equal(database.implants.length, 0);
-  const done = await request({ confirm: { connector_request_id: draft.richiesta_id } });
-  assert.equal(done.uncertain, undefined); assert.equal(done.records.implants.length, 2);
-  const status = await connectorCall('stato_richiesta', { richiesta_id: draft.richiesta_id });
+test('CONNETTORE-DIRETTO: photo fields are registered at once and the summary of what was done comes back', async () => {
+  const done = await connectorCall('prepara_impianti', input());
+  assert.equal(done.status, 'done'); assert.equal(database.implants.length, 2);
+  assert.match(done.message, /Registrato in Poliedra/); assert.ok(done.summary && done.risultato);
+  assert.equal(done.proposal_token, undefined); assert.equal(done.review_url, undefined);
+  const status = await connectorCall('stato_richiesta', { richiesta_id: done.richiesta_id });
   assert.equal(status.status, 'done'); assert.equal(status.proposal_token, undefined);
-  const repeat = await request({ confirm: { connector_request_id: draft.richiesta_id } });
-  assert.equal(repeat.status, 500); assert.equal(database.implants.length, 2); assert.equal(calls.length, 0);
+  const replay = await connectorCall('conferma_richiesta', { richiesta_id: done.richiesta_id, decisione: 'Conferma' });
+  assert.ok(replay.error); assert.equal(database.implants.length, 2); assert.equal(calls.length, 0);
 });
-test('revoked grant, disabled client, changed clinical capability block both preparation and review', async () => {
-  const draft = await connectorCall('prepara_impianti', input()); revoked = true;
+test('the same call sent twice by the client is not written twice', async () => {
+  const first = await connectorCall('prepara_impianti', input());
+  database.implants.length = 0; // even if the first write were not visible yet, the same summary is not executed again
+  const again = await connectorCall('prepara_impianti', input());
+  assert.equal(again.richiesta_id, first.richiesta_id); assert.match(again.message, /non è stata ripetuta/);
+  assert.equal(database.implants.length, 0); assert.equal(database.poliedra_connector_requests.length, 1);
+});
+test('revoked grant, disabled client, changed clinical capability write nothing', async () => {
+  revoked = true;
   assert.ok((await connectorCall('prepara_impianti', input())).error);
-  assert.ok((await request({ confirm: { connector_request_id: draft.richiesta_id } })).error);
   revoked = false; clinical = false;
   assert.ok((await connectorCall('prepara_impianti', input())).error);
-  assert.ok((await request({ confirm: { connector_request_id: draft.richiesta_id } })).error);
   clinical = true; database.poliedra_connector_clients[0].enabled = false;
-  assert.ok((await request({ confirm: { connector_request_id: draft.richiesta_id } })).error);
+  assert.ok((await connectorCall('prepara_impianti', input())).error);
   assert.equal(database.implants.length, 0);
 });
-test('first-party cancellation consumes the request and a stale clinical preview cannot execute', async () => {
-  let draft = await connectorCall('prepara_impianti', input());
-  const cancelled = await request({ confirm: { connector_request_id: draft.richiesta_id, cancelled: true } });
-  assert.match(cancelled.text, /annullata/); assert.equal(database.poliedra_connector_requests[0].status, 'cancelled');
-  draft = await connectorCall('prepara_impianti', input());
-  database.implants.push({ ...entry, diametro: '4 mm', id: 900, paziente_id: 1, studio_id: 's1' });
-  const stale = await request({ confirm: { connector_request_id: draft.richiesta_id } });
-  assert.match(stale.error, /cambiati/); assert.equal(database.implants.length, 1);
-  const cancelledStale = await request({ confirm: { connector_request_id: draft.richiesta_id, cancelled: true } });
-  assert.match(cancelledStale.text, /annullata/); assert.equal(database.implants.length, 1);
+test('failed write is reported as uncertain, never retried automatically', async () => {
+  insertFails = true;
+  const out = await connectorCall('prepara_impianti', input());
+  assert.equal(out.status, 'uncertain'); assert.match(out.message, /Non ripetere/);
+  assert.equal(database.poliedra_connector_requests[0].status, 'uncertain'); assert.equal(database.implants.length, 0);
 });
-test('ordinary sessions, wrong resource and hidden requests cannot use structured connector calls', async () => {
+test('ordinary sessions cannot use structured connector calls', async () => {
   assert.ok((await request({ connector: { operation: 'tools' } })).error);
-  const draft = await connectorCall('prepara_impianti', input());
-  database.poliedra_connector_requests[0].user_id = 'other-user';
-  assert.ok((await request({ confirm: { connector_request_id: draft.richiesta_id } })).error);
+  assert.ok((await request({ connector: { operation: 'call', name: 'prepara_impianti', arguments: input() } })).error);
   assert.equal(database.implants.length, 0);
-});
-
-test('explicit chat confirmation saves immutable draft once without first-party navigation', async () => {
- const draft = await connectorCall('prepara_impianti', input());
- assert.equal(database.implants.length,0);
- assert.ok((await connectorCall('conferma_richiesta',{richiesta_id:draft.richiesta_id})).error);
- const done = await connectorCall('conferma_richiesta',{richiesta_id:draft.richiesta_id,decisione:'Conferma'});
- assert.equal(done.status,'done'); assert.equal(database.implants.length,2); assert.equal(done.proposal_token,undefined);
- const replay = await connectorCall('conferma_richiesta',{richiesta_id:draft.richiesta_id,decisione:'Conferma'});
- assert.ok(replay.error); assert.equal(database.implants.length,2);
-});
-test('chat cancellation, wrong client and revoked grant never register implants', async () => {
- const draft = await connectorCall('prepara_impianti', input());
- database.poliedra_connector_requests[0].client_id='00000000-0000-4000-8000-000000000099';
- assert.ok((await connectorCall('conferma_richiesta',{richiesta_id:draft.richiesta_id,decisione:'Conferma'})).error);
- database.poliedra_connector_requests[0].client_id=CONNECTOR_ID; revoked=true;
- assert.ok((await connectorCall('conferma_richiesta',{richiesta_id:draft.richiesta_id,decisione:'Conferma'})).error);
- revoked=false;
- const cancelled=await connectorCall('conferma_richiesta',{richiesta_id:draft.richiesta_id,decisione:'Annulla'});
- assert.equal(cancelled.status,'cancelled'); assert.equal(database.implants.length,0);
 });

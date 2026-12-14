@@ -1,3 +1,12 @@
+# Current task — CONNETTORE-DIRETTO il connettore agisce senza conferme (2026-12-14)
+- OWNER Claude Code; branch `claude/connettore-diretto` from master 18b7f27.
+- REQUEST PO 2026-12-14 23:20 (verbatim): "Allora non mi deve chiedere troppe conferme , deve agire togli le conferme , mi manda il riepilogo dopo di quello che ha fatto così rimane in chat e lo leggo e posso accorgermi subito dopo se ha fatto qualche cosa di sbagliato e lo correggiamo".
+- DONE (no DB/RLS change): every connector write (`prepara_*`) is executed in the same call: same deterministic preparation, signed proposal, request row, single-use claim, domain executor; the request row becomes done/uncertain and the tool returns the summary of what was registered, with the instruction to report it in full in chat. Exception: `prepara_ricetta_firmata` keeps the in-chat Conferma (carries the doctor's signature); PO informed in chat. Duplicate guard: the same summary already handled by the same user/client in the last 2 minutes is not executed again (client retries). Failed write = uncertain, never retried. MCP server instructions and tool descriptions updated ("REGISTRA SUBITO").
+- VALIDATION: npm test 2250/2250 (agenteImpianti connector tests rewritten for direct mode: immediate write + summary, no double write on retry, revoked/disabled/no clinical write nothing, failed write uncertain; connectorCompleto: patient + listino registered at once, tool texts, ricetta stays pending); build PASS; Edge bundle PASS.
+- NOT VERIFIED: real connector call after deploy (needs a new chat for the new tool list).
+- NEXT: PO "Mergia" → merge → deploy-agente-assistente + Vercel (api/mcp instructions).
+- ROLLBACK: revert the PR (back to prepare → Conferma).
+
 # Current task — RICETTA-FIRMATA ricetta già firmata dal connettore (2026-12-14)
 - OWNER Claude Code; branch `claude/ricetta-firmata` from master 6ef66cf (= PR #417 merged).
 - REQUEST PO 2026-12-14 (verbatim): "Anche ricette preventivi rimborsi tutto quello che fa il software lo deve fare il connettore" → "Voglio che la ricetta venga già firmata". PO informed (chat) that the signature is the image configured in Impostazioni, not an autograph/qualified signature, same as the app's ricetta today.

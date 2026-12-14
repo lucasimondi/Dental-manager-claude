@@ -8,6 +8,10 @@ Conferma/Annulla; plus the read tools already allowed in app. Patient listino ca
 set by name on create/modify. Still excluded: prescription signing, deletions,
 general SQL. Documents (ricette, rimborsi) are phase 2.
 
+CONNETTORE-DIRETTO (PO 2026-12-14): connector writes run immediately and return the summary of
+what was done (no Conferma), with a 2-minute duplicate guard; only the signed prescription
+still needs the in-chat Conferma.
+
 RICETTA-FIRMATA (PO 2026-12-14): `prepara_ricetta_firmata`, owner only, signed PDF with the
 studio signature image after in-chat Conferma, saved in documenti_medici. The proposal
 holds only a hash of the signature; a changed signature stops the write.
