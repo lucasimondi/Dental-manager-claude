@@ -5453,3 +5453,4 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2199/2199; build + build:personal PASS; visual personal-bimbe-casa, personal-bimbe-scuola, personal-app-cose PASS.
 - RISKS: new RLS surface for family accounts (only bimbe tables/bucket, scoped to live 'bimbe' cards; spese only for 'adulto'); girls' documents/referti readable by every active family account (PO choice); symbol stored as a hidden card field.
 - NEXT ACTION: PO "Vai" → apply migration, verify policies with rolled-back simulations; PO "Mergia" → PR + merge + Vercel check; then accesses.
+- Addendum BIMBE-COMPLETA (2026-12-14): PO "Vai" → migration `bimbe_completa` applied on archivio-documenti; structure, grants and a rolled-back RLS simulation (adult, girl, unknown) verified as expected, nothing persisted. Next: PO "Mergia".
