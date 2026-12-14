@@ -298,6 +298,7 @@ export async function processQuery({
       plans: sources.plans || [],
       payments: sources.payments || [],
       pricelist: sources.pricelist || [],
+      listini: sources.listini || [], // LISTINI-CONVENZIONI
       homePermissions: permissions?.homePermissions || {},
       studioId: context?.studioId,
       currentPatient: context?.currentPatient || null,

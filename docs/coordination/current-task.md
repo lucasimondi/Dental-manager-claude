@@ -1,3 +1,12 @@
+# Current task — LISTINI-POLIEDRON Poliedron usa il listino del paziente (2026-12-14)
+- OWNER Claude Code; branch `claude/listini-poliedron` from master b94b0c3 (= PR #413 merged).
+- REQUEST PO 2026-12-14 (verbatim): "si" (to: «Poliedron usi il listino del paziente quando propone un prezzo»).
+- DONE (no DB change): pure logic moved to `supabase/functions/_shared/listiniCore.js` (re-exported by `src/lib/listini.js`, same pattern as agendaSlots/preventivoValidita). Edge `agente-assistente`: new `listino-paziente.js` (base list + patient's listino, studio-filtered; unreadable listino = error, never base prices in its place); «Preventivo per X: …» (PLAN_CREATE) prices from the patient's list; tool `catalogo_prestazioni` takes optional `paziente_id` and says which list it used (also exposed to the Claude/ChatGPT connector); tool descriptions and prompt tell the model to pass paziente_id. In-app planner (`actionPlanner.buildTreatmentItemSteps`): prices from the patient's list (Poliedron passes `listini`).
+- VALIDATION: npm test 2220/2220 (new tests/listinoPaziente.test.mjs; Argonauti cases in tests/poliedronPiani.test.mjs and tests/actionExecutor.test.mjs); build + build:personal PASS; esbuild bundle of index.ts PASS.
+- NOT VERIFIED: live Poliedron/connector call after deploy.
+- NEXT: PO "Mergia" → deploy-agente-assistente.yml deploys the Edge function (verify its run).
+- ROLLBACK: revert the PR (Edge redeploys on master push).
+
 # Current task — LISTINI-CONVENZIONI listino Argonauti associato ai pazienti (2026-12-13)
 - OWNER Claude Code; branch `claude/listini-convenzioni` from master 599150a.
 - REQUEST PO 2026-12-13 (verbatim): "Adesso guarda i rimborsi fatti ad argonauti, savalli vaioli campana e creiamo un listino argonauti, poi assoceremo i pazienti sia vecchi che in creazione perche utilizzino automatico quel listino nuovo" → proposal (prices from rimborsi 003–018, 3 flagged) → "Vai".

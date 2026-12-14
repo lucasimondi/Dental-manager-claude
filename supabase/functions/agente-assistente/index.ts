@@ -23,6 +23,7 @@ import { resolveDay, hasDay } from "./poliedron-agenda.js";
 import { runCoreAction, CORE_ACTION_TOOLS } from "./poliedron-core-actions.js";
 import { PAZIENTI_WRITES, PAZIENTI_TOOLS, preparePazienti, executePazienti, schedaPaziente } from "./pazienti.js";
 import { PAGAMENTI_WRITES, PAGAMENTI_TOOLS, preparePagamenti, executePagamenti } from "./pagamenti.js";
+import { listinoPaziente } from "./listino-paziente.js";
 import { PIANI_WRITES, PIANI_TOOLS, preparePiani, executePiani, STRUMENTO_PREVENTIVO, preparaPreventivo } from "./piani.js";
 import { STRUMENTO_IMPIANTI, prepareImpianti, executeImpianti } from './impianti.js';
 import { runConnector, verifiedTokenClaims, connectorReview } from './connector.js';
@@ -147,8 +148,8 @@ const TOOLS = [
   },
   {
     name: "catalogo_prestazioni",
-    description: "Listino prezzi dello studio, raggruppato per categoria. Usalo per proporre solo prestazioni che lo studio offre davvero, ai prezzi reali — mai inventare nomi o prezzi di prestazioni.",
-    input_schema: { type: "object", properties: {} },
+    description: "Listino prezzi dello studio, raggruppato per categoria. Usalo per proporre solo prestazioni che lo studio offre davvero, ai prezzi reali — mai inventare nomi o prezzi di prestazioni. Se la richiesta riguarda un paziente passa sempre paziente_id: un paziente in convenzione (es. Argonauti) ha prezzi diversi dal listino base.",
+    input_schema: { type: "object", properties: { paziente_id: { type: "integer", description: "Paziente per cui servono i prezzi (usa il suo listino convenzionato, se ne ha uno)." } } },
   },
   {
     name: "crea_proposta_commerciale",
@@ -677,15 +678,16 @@ async function eseguiTool(supabase, name, input, studioId, userId, azioniPersona
   }
 
   if (name === "catalogo_prestazioni") {
-    const { data, error } = await supabase.from("pricelist").select("cat, cod, nome, prezzo").order("cat");
-    if (error) return { error: error.message };
+    // LISTINI-CONVENZIONI: con paziente_id i prezzi sono quelli del suo listino (base dove manca).
+    const { righe, listino, error } = await listinoPaziente(supabase, studioId, input?.paziente_id ?? null, "id, cat, cod, nome, prezzo");
+    if (error) return { error: error.message || String(error) };
     const perCategoria = {};
-    for (const p of data || []) {
+    for (const p of righe || []) {
       const cat = p.cat || "Altro";
       if (!perCategoria[cat]) perCategoria[cat] = [];
       perCategoria[cat].push({ nome: p.nome, prezzo: p.prezzo, cod: p.cod || undefined });
     }
-    return { catalogo: perCategoria };
+    return listino ? { listino_paziente: listino, nota: `Prezzi del listino ${listino}; le voci senza prezzo convenzione hanno il prezzo base.`, catalogo: perCategoria } : { catalogo: perCategoria };
   }
 
   if (name === "crea_proposta_commerciale") {
@@ -997,7 +999,8 @@ Regole:
 - Prima di proporre qualsiasi upselling o cross-selling, usa storico_paziente:
   la proposta deve nascere da cosa il paziente ha già fatto/non ha mai fatto${isDentistico ? "\n  (es. ha fatto igiene ma mai sbiancamento, ha un impianto ma non fa il\n  richiamo di controllo)" : " (es. un\n  trattamento fatto una volta sola che di solito si ripete, o un servizio\n  collegato mai proposto)"}. Mai proporre a caso o per abitudine.
 - Usa sempre catalogo_prestazioni per prezzi e nomi reali: non inventare mai
-  una prestazione o un prezzo.
+  una prestazione o un prezzo. Per un paziente passa paziente_id: se è in
+  convenzione (es. Argonauti) i prezzi sono quelli del suo listino.
 - "Vendita motivata": ogni proposta deve avere una ragione dichiarata e vera
   legata al paziente, mai una pressione generica ("colga l'occasione").
   Se non trovi un collegamento reale nello storico, dillo — meglio non

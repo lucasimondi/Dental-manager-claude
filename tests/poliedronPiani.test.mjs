@@ -184,3 +184,24 @@ test('app wiring: the PDF in chat uses the same drawing as the Piani module; con
   assert.match(poliedron, /if \(prepared\.kind === 'preventivo'\) return null;/, 'the plan is the record: no second archive copy');
   assert.match(source('src/components/poliedron/PoliedronPreparedDocument.jsx'), /Preventivo · \{name\}/);
 });
+
+// LISTINI-CONVENZIONI (PO 2026-12-14): a patient in a convention gets its prices; base where missing.
+test('Argonauti patient: preventivo uses the convention prices, base price where the list has none', async () => {
+  database.pricelist = LISTINO.map((r, i) => ({ ...r, id: i + 1, studio_id: 's1' }));
+  database.patients = [{ id: 1, nome: 'Mario', cognome: 'Rossi', studio_id: 's1', listino_id: 5 }];
+  database.listini = [{ id: 5, studio_id: 's1', nome: 'Argonauti', prezzi: { 1: 40, 2: 65 }, voci_extra: [] }, { id: 6, studio_id: 's2', nome: 'Altro', prezzi: { 1: 1 } }];
+  await ask('Preventivo per Mario Rossi: igiene, otturazione 36, corona zirconio 46');
+  assert.equal(calls.length, 0);
+  assert.deepEqual(planInsert()[0].row.voci.map((v) => [v.prestazione, v.prezzo]), [
+    ['Igiene orale professionale', 40], ['Otturazione composita', 65], ['Corona in zirconio', 650],
+  ]);
+});
+
+test('Argonauti patient whose listino cannot be read: no plan with base prices', async () => {
+  database.pricelist = LISTINO.map((r, i) => ({ ...r, id: i + 1, studio_id: 's1' }));
+  database.patients = [{ id: 1, nome: 'Mario', cognome: 'Rossi', studio_id: 's1', listino_id: 5 }];
+  database.listini = [{ id: 5, studio_id: 's2', nome: 'Altro studio', prezzi: { 1: 1 } }];
+  const out = await ask('Preventivo per Mario Rossi: igiene');
+  assert.equal(planInsert().length, 0);
+  assert.match(out.text, /Non riesco a leggere il listino/);
+});

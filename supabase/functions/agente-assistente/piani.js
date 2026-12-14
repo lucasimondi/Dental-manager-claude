@@ -9,7 +9,7 @@ export const PIANI_WRITES = new Set(['crea_piano_cura','imposta_stato_piano','se
 
 export const PIANI_TOOLS = [{
   name: 'crea_piano_cura',
-  description: "Crea un preventivo/piano di cura per un paziente. Cerca prima il paziente con cerca_pazienti. Se l'utente cita prestazioni del listino, usa catalogo_prestazioni e i prezzi reali; non inventare prezzi. Per una voce libera esplicitamente dettata dall'utente puoi usare nome e prezzo forniti dall'utente. Se paziente, prestazioni e prezzi sono verificati e non ci sono conflitti, esegui direttamente; in caso di dubbio fermati e chiedi.",
+  description: "Crea un preventivo/piano di cura per un paziente. Cerca prima il paziente con cerca_pazienti. Se l'utente cita prestazioni del listino, usa catalogo_prestazioni con paziente_id (il paziente può avere un listino convenzionato) e i prezzi reali; non inventare prezzi. Per una voce libera esplicitamente dettata dall'utente puoi usare nome e prezzo forniti dall'utente. Se paziente, prestazioni e prezzi sono verificati e non ci sono conflitti, esegui direttamente; in caso di dubbio fermati e chiedi.",
   input_schema: {
     type: 'object',
     properties: {
@@ -39,7 +39,7 @@ export const PIANI_TOOLS = [{
 },
 {
   name:'aggiungi_prestazione_piano',
-  description:"Aggiunge una prestazione a un piano di cura esistente. Prima usa storico_paziente per ottenere il piano_id reale. Per una prestazione di listino usa catalogo_prestazioni e il prezzo reale; non inventare prezzi. Se paziente, piano, prestazione e prezzo sono univoci esegui direttamente. Se il piano è ambiguo, il prezzo manca o esiste una possibile voce duplicata, fermati e chiedi.",
+  description:"Aggiunge una prestazione a un piano di cura esistente. Prima usa storico_paziente per ottenere il piano_id reale. Per una prestazione di listino usa catalogo_prestazioni con paziente_id e il prezzo reale; non inventare prezzi. Se paziente, piano, prestazione e prezzo sono univoci esegui direttamente. Se il piano è ambiguo, il prezzo manca o esiste una possibile voce duplicata, fermati e chiedi.",
   input_schema:{type:'object',properties:{paziente_id:{type:'integer'},piano_id:{type:'integer'},prestazione:{type:'string'},prezzo:{type:'number'},dente:{type:'string'}},required:['paziente_id','piano_id','prestazione','prezzo']}
 }];
 

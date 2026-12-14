@@ -8,6 +8,7 @@ import { preparePazienti, executePazienti } from './pazienti.js';
 import { preparePagamenti, executePagamenti } from './pagamenti.js';
 import { preparePiani, executePiani } from './piani.js';
 import { vociDaListino, titoloPiano } from './poliedron-piani.js';
+import { listinoPaziente } from './listino-paziente.js';
 import { classifyAction, DECISION } from './confidence.js';
 import { appointmentsForChange } from './agenda.js';
 import { resolveDay, hasDay } from './poliedron-agenda.js';
@@ -153,7 +154,8 @@ export async function runCoreAction(parsed, env) {
     const { patient, reply: r, escalate } = await findPatient(e.patient_query);
     if (escalate) return null;
     if (r) return r;
-    const { data: listino, error } = await env.supabase.from('pricelist').select('nome, prezzo').eq('studio_id', env.studioId);
+    // LISTINI-CONVENZIONI: prezzi del listino del paziente (es. Argonauti), base dove manca.
+    const { righe: listino, error } = await listinoPaziente(env.supabase, env.studioId, patient.id, 'id, nome, prezzo');
     if (error) return reply({ text: 'Non riesco a leggere il listino adesso: non ho creato il piano.', uncertain: true });
     const built = vociDaListino(e.voci, listino || []);
     if (built.problemi) return reply({ text: `Per il ${e.tipo === 'preventivo' ? 'preventivo' : 'piano di cura'} di ${patient.nome} ${patient.cognome} mi serve un chiarimento:\n${built.problemi.join('\n')}\nRipeti la richiesta con la prestazione esatta o il prezzo.` });
