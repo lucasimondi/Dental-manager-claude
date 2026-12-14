@@ -16,7 +16,7 @@ const CAMPI = Object.keys(MAX_LEN);
 // posologie vanno sempre verificati dal professionista.
 export const FARMACI_PREFERITI_DEFAULT = Object.freeze([
   { id: 'def_amoxicillina', farmaco: 'Amoxicillina 1 g', dosaggio: '1 g', posologia: '1 compressa ogni 8 ore', durata: 'Per 6 giorni', note: '' },
-  { id: 'def_augmentin', farmaco: 'Amoxicillina + acido clavulanico (Augmentin)', dosaggio: '875 mg + 125 mg', posologia: '1 compressa ogni 12 ore, all\'inizio dei pasti', durata: 'Per 6 giorni', note: '' },
+  { id: 'def_augmentin', farmaco: 'Amoxicillina + acido clavulanico (Augmentin)', dosaggio: '875 mg + 125 mg', posologia: '1 compressa ogni 8 ore, all\'inizio dei pasti', durata: 'Per 5 giorni', note: '' },
   { id: 'def_clindamicina', farmaco: 'Clindamicina 300 mg', dosaggio: '300 mg', posologia: '1 capsula ogni 8 ore', durata: 'Per 6 giorni', note: 'In caso di allergia alle penicilline' },
   { id: 'def_zitromax', farmaco: 'Zitromax (azitromicina) 500 mg', dosaggio: '500 mg', posologia: '1 compressa al giorno', durata: 'Per 3 giorni', note: '' },
   { id: 'def_ibuprofene', farmaco: 'Ibuprofene 600 mg', dosaggio: '600 mg', posologia: '1 compressa ogni 8 ore a stomaco pieno, al bisogno', durata: 'Per 3 giorni', note: '' },

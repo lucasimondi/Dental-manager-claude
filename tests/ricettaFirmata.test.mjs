@@ -85,8 +85,9 @@ test('failed save is reported as uncertain', async () => {
 test('posology taken from Poliedra when not dictated, and the summary says so', async () => {
   const out = await prepareRicettaFirmata(fake(), { ...input, farmaci: [{ farmaco: 'augmentin' }, { farmaco: 'Ibuprofene 600 mg', posologia: '1 compressa la sera' }] }, 's1');
   assert.equal(out.farmaci[0].farmaco, 'Amoxicillina + acido clavulanico (Augmentin)');
-  assert.equal(out.farmaci[0].posologia, "1 compressa ogni 12 ore, all'inizio dei pasti");
-  assert.match(out.summary, /1\. Amoxicillina \+ acido clavulanico \(Augmentin\) — dosaggio 875 mg \+ 125 mg — 1 compressa ogni 12 ore.*\[dosaggio, posologia, durata.* dai Farmaci frequenti di Poliedra\]/);
+  assert.equal(out.farmaci[0].posologia, "1 compressa ogni 8 ore, all'inizio dei pasti");
+  assert.equal(out.farmaci[0].durata, 'Per 5 giorni');
+  assert.match(out.summary, /1\. Amoxicillina \+ acido clavulanico \(Augmentin\) — dosaggio 875 mg \+ 125 mg — 1 compressa ogni 8 ore.*Per 5 giorni.*\[dosaggio, posologia, durata.* dai Farmaci frequenti di Poliedra\]/);
   assert.equal(out.farmaci[1].posologia, '1 compressa la sera', 'dictated posology always wins');
   assert.match(out.summary, /2\. Ibuprofene 600 mg — dosaggio 600 mg — 1 compressa la sera — Per 3 giorni \[dosaggio, durata dai Farmaci frequenti di Poliedra\]/);
   assert.ok(!out.farmaci.some((f) => 'daStudio' in f), 'markers never reach the PDF');
