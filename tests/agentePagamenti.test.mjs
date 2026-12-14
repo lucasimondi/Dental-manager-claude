@@ -52,6 +52,7 @@ test.before(async () => {
     entryPoints: [fileURLToPath(new URL('../supabase/functions/agente-assistente/index.ts', import.meta.url))],
     bundle: true, write: false, format: 'esm', platform: 'neutral',
     plugins: [{ name: 'fakes', setup(b) {
+    b.onResolve({filter:/^npm:/},a=>({path:a.path,namespace:'npmfake'}));b.onLoad({filter:/.*/,namespace:'npmfake'},()=>({contents:'export const jsPDF = null;',loader:'js'}));
       b.onResolve({ filter: /^https:\/\// }, (a) => ({ path: a.path, namespace: 'fake' }));
       b.onLoad({ filter: /.*/, namespace: 'fake' }, (a) => ({
         contents: a.path.includes('server.ts')

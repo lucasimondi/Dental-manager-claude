@@ -8,6 +8,10 @@ Conferma/Annulla; plus the read tools already allowed in app. Patient listino ca
 set by name on create/modify. Still excluded: prescription signing, deletions,
 general SQL. Documents (ricette, rimborsi) are phase 2.
 
+RICETTA-FIRMATA (PO 2026-12-14): `prepara_ricetta_firmata`, owner only, signed PDF with the
+studio signature image after in-chat Conferma, saved in documenti_medici. The proposal
+holds only a hash of the signature; a changed signature stops the write.
+
 ## PO update — Claude as third client (2026-12-04)
 PO request: "abilita Claude come client del connettore". Claude (claude.ai, apps,
 Claude Code) uses the same server, OAuth flow, tools, confirmation and RLS as
