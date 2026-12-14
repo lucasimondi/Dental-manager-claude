@@ -23,6 +23,7 @@ const say=(text)=>({content:[{type:'text',text}]});
 const who=(body)=>/Sei (Clinic Manager|Assistente \w+)/.exec(body.system[0].text)?.[1]||'Poliedron';
 test.before(async()=>{
   const bundled=await build({entryPoints:[fileURLToPath(new URL('../supabase/functions/agente-assistente/index.ts',import.meta.url))],bundle:true,write:false,format:'esm',platform:'neutral',plugins:[{name:'fakes',setup(b){
+    b.onResolve({filter:/^npm:/},a=>({path:a.path,namespace:'npmfake'}));b.onLoad({filter:/.*/,namespace:'npmfake'},()=>({contents:'export const jsPDF = null;',loader:'js'}));
     b.onResolve({filter:/^https:\/\//},a=>({path:a.path,namespace:'fake'}));
     b.onLoad({filter:/.*/,namespace:'fake'},a=>({contents:a.path.includes('server.ts')?'export const serve = h => globalThis.__teamHandler(h);':'export const createClient = (...a) => globalThis.__teamClient(...a);',loader:'js'}));
   }}]});

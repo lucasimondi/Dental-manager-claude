@@ -137,7 +137,7 @@ test('A. Genera PDF resta sopra il dock mobile e usa il generatore storico DocMe
   assert.match(doc, /data-document-scroll="true"[\s\S]*paddingBottom: 'calc\(124px/);
   // Il PDF della ricetta viene dal layout condiviso con Poliedron (stesso generatore storico).
   assert.match(doc, /const pdf = buildRicettaPdf\(\{ si, paziente: paz, farmaci: farmaciRicetta, data \}\);[\s\S]*setPronto\(pdf\);/);
-  const layout = await source('src/lib/documenti/pdfLayout.js');
+  const layout = await source('supabase/functions/_shared/documentiPdf.js');
   assert.match(layout, /titolo: 'Ricetta medica'/);
 });
 

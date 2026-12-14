@@ -1,14 +1,6 @@
-export const pdfImageFormat = (dataUrl = '') => /^data:image\/jpe?g/i.test(dataUrl) ? 'JPEG' : 'PNG';
+import { applyConfiguredSignature } from '../../supabase/functions/_shared/pdfFirma.js';
 
-export function applyConfiguredSignature(doc, dataUrl, x, y, width = 60, height = 36) {
-  if (!dataUrl) return false;
-  try {
-    doc.addImage(dataUrl, pdfImageFormat(dataUrl), x, y, width, height, undefined, 'FAST');
-    return true;
-  } catch {
-    return false;
-  }
-}
+export { pdfImageFormat, applyConfiguredSignature } from '../../supabase/functions/_shared/pdfFirma.js';
 
 export function drawFiscalStamp(doc, studio, { x = 75, y = 246, width = 60, height = 21 } = {}) {
   if (!studio?.firma_b64) return false;

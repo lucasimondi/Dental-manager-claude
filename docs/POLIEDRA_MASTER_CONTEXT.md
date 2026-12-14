@@ -614,6 +614,8 @@ Stato (ottobre 2026): prioritizzata dal Product Owner ("prossimo passo di polied
 
 Decisione Product Owner (ottobre 2026, verbatim): "Deve ricordare poliedron, e deve anche produrre i documenti che richiedo tipo le ricette, quindi deve imparare dalle comunicazioni". Fase 2 = POL-AI-009: memoria per utente (tabella `poliedron_memoria`, privata, visibile e cancellabile in Chat), ricetta preparata da Poliedron e aperta nel modulo Ricetta già compilato (il medico verifica e genera: l'AI non finalizza), apprendimento delle posologie dalle ricette generate, file allegato che resta in uso nei messaggi successivi della sessione. Ancora aperti: archivio del file nella scheda paziente, altri documenti (certificati, lettere, esami) preparati da Poliedron.
 
+Aggiornamento Product Owner 2026-12-14 (RICETTA-FIRMATA, verbatim: "Voglio che la ricetta venga già firmata"): dal connettore Claude/ChatGPT la ricetta esce già firmata con la firma caricata in Impostazioni, dopo il riepilogo completo e la Conferma esplicita del titolare in chat (solo capability `studio.owner`, solo farmaci e posologie dettati dal medico). Nell'app resta il flusso POL-AI-009 (modulo compilato, il medico genera). La firma è un'immagine sul PDF, non una firma digitale qualificata.
+
 ### Poliedron Learning Engine — decisione Product Owner (ottobre 2026)
 
 Poliedron deve usare gli LLM generalisti disponibili senza restare dipendente dalla loro sola intelligenza. Durante l'uso deve costruire, in modo privacy-safe e governato, esperienza proprietaria su intenti, linguaggio operativo, risoluzione delle entità, ambiguità, errori e correzioni.

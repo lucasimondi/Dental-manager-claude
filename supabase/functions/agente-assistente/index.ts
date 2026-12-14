@@ -26,6 +26,8 @@ import { PAGAMENTI_WRITES, PAGAMENTI_TOOLS, preparePagamenti, executePagamenti }
 import { PIANI_WRITES, PIANI_TOOLS, preparePiani, executePiani, STRUMENTO_PREVENTIVO, preparaPreventivo } from "./piani.js";
 import { STRUMENTO_IMPIANTI, prepareImpianti, executeImpianti } from './impianti.js';
 import { runConnector, verifiedTokenClaims, connectorReview } from './connector.js';
+import { puoFirmare } from './ricettaFirmata.js';
+import { jsPDF } from 'npm:jspdf@2.5.2';
 import { classifyAction, DECISION } from "./confidence.js";
 import { validaAllegato, messaggiConAllegato, senzaDatiAllegato } from "./allegato.js";
 import { STRUMENTI_MEMORIA, STRUMENTO_RICETTA, normalizzaMemoria, sezioneMemoria, sezioneFarmaciFrequenti, normalizzaRicetta, documentoRicetta } from "./memoria.js";
@@ -1326,7 +1328,11 @@ Prossimi giorni: ${prossimiGiorni}.${noteLivello}${noteAzione}${memoriaAttiva ? 
     // prompts or direct confirmation tokens. Actual writes need first-party review.
     if (delegatedClaims.client_id && !connector) throw new Error('Usa gli strumenti del connettore; le conferme si aprono in Poliedra.');
     if (connector) {
-      const out = await runConnector({ request: connector, client: supabase, claims: delegatedClaims, studioId, userId: user.id, allowedNames, tools: toolsFinali, secret: SUPABASE_SERVICE_ROLE_KEY, read: (name, args) => eseguiTool(supabase, name, args, studioId, user.id, azioniAttive), verifyGrant: verifyConnectorGrant, log: (proposal, out) => registraAttivita(supabase, proposal, out) });
+      // RICETTA-FIRMATA: only through the connector, only for the studio owner, only where
+      // the app already allows writes and prescriptions. Never added to the app chat tools.
+      const connectorNames = new Set(allowedNames);
+      if (prescrive && scrittureAmmesse && await puoFirmare(supabase, studioId)) connectorNames.add('crea_ricetta_firmata');
+      const out = await runConnector({ request: connector, client: supabase, claims: delegatedClaims, studioId, userId: user.id, allowedNames: connectorNames, jsPDF, tools: toolsFinali, secret: SUPABASE_SERVICE_ROLE_KEY, read: (name, args) => eseguiTool(supabase, name, args, studioId, user.id, azioniAttive), verifyGrant: verifyConnectorGrant, log: (proposal, out) => registraAttivita(supabase, proposal, out) });
       return json(out);
     }
 
