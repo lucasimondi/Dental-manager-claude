@@ -14,11 +14,14 @@ import { archivePreventivo, quoteRequestId, preventiviEmessiPiano } from '../lib
 import { applicaVociAlPiano, preventiviResiNonValidi } from '../lib/domain/preventivoValidita.js';
 import { updateTreatmentItem } from '../lib/domain/treatmentPlanService.js';
 import { supabase } from '../lib/supabase.js';
+import { usePricelistPaziente, useListini, nomeListinoPaziente } from '../lib/listini.js';
 import { dentalEntryTeeth } from '../lib/patientDentalOverview.js';
 import { expandRowsPerTooth, isMultiToothRow, rowsByTooth, toothList } from '../lib/patientToothEntry.js';
 
 const blankRow = () => ({ description: '', price: '', tooth: '' });
-export default function PatientPlanEntry({ patient, mode, initialTooth = '', plans = [], pricelist = [], si, onSave, onClose, documentClient = supabase, sourcePlan, sourceRefs = null, sourcePlans: refPlans = [], targetPlanId = null, onUpdateSourcePrices, onUpdateSourcePlan }) {
+export default function PatientPlanEntry({ patient, mode, initialTooth = '', plans = [], pricelist: pricelistBase = [], si, onSave, onClose, documentClient = supabase, sourcePlan, sourceRefs = null, sourcePlans: refPlans = [], targetPlanId = null, onUpdateSourcePrices, onUpdateSourcePlan }) {
+  const pricelist = usePricelistPaziente(pricelistBase, patient); // LISTINI-CONVENZIONI
+  const listiniEntry = useListini();
   const quote = mode === 'quote';
   const seedTeeth = dentalEntryTeeth(initialTooth), fromChart = !!seedTeeth;
   const eligible = plans.filter(p => String(p.pazienteId) === String(patient.id) && ['attivo', 'accettato'].includes(p.stato));
@@ -191,11 +194,12 @@ export default function PatientPlanEntry({ patient, mode, initialTooth = '', pla
     setDiscount(source?.sconto || '');setDiscountType(source?.scontoTipo === 'pct' || !source?.scontoTipo ? 'pct' : 'eur');setTitle(source?.titolo || 'Preventivo');
   };
   const patientName = [patient.nome, patient.cognome].filter(Boolean).join(' ');
+  const nomeListino = nomeListinoPaziente(patient, listiniEntry);
   return createPortal(<div ref={shellRef} className={`patient-entry-overlay${viewport.height < 500 ? ' is-compact' : ''}`} style={{ top: viewport.top, height: viewport.height }}>
     <section role="dialog" aria-modal="true" aria-labelledby="patient-entry-title" className={`patient-entry-panel${quote ? ' is-quote' : ''}${fromChart && !selection ? ' from-dental-chart' : ''}`}>
       <header className="patient-entry-header">
         <div className="patient-entry-mark" aria-hidden="true"><Ic n={quote ? 'file' : 'tooth'} s={21} c="currentColor" /></div>
-        <div className="patient-entry-heading"><span>{quote ? 'PREVENTIVO' : 'PRESTAZIONI'}{fromChart ? ` · ${(toothList(seedTeeth)?.length || 0) > 1 ? 'Denti' : 'Dente'} ${seedTeeth}` : ''}</span><h2 id="patient-entry-title" ref={titleRef} tabIndex={-1}>{patientName}</h2></div>
+        <div className="patient-entry-heading"><span>{quote ? 'PREVENTIVO' : 'PRESTAZIONI'}{fromChart ? ` · ${(toothList(seedTeeth)?.length || 0) > 1 ? 'Denti' : 'Dente'} ${seedTeeth}` : ''}</span><h2 id="patient-entry-title" ref={titleRef} tabIndex={-1}>{patientName}</h2>{nomeListino && <small className="patient-entry-listino">Prezzi listino {nomeListino}</small>}</div>
         <button type="button" className="patient-entry-close" aria-label="Chiudi" disabled={saving} onClick={close}><Ic n="x" s={20} c="currentColor" /></button>
       </header>
       <div className="patient-entry-scroll" ref={scrollRef} onFocusCapture={event => { if (event.target.matches('input,textarea')) { inputRef.current = event.target; setTyping(true); } }} onBlurCapture={event => { if (event.target === inputRef.current && !event.relatedTarget?.matches('input,textarea')) setTyping(false); }}>

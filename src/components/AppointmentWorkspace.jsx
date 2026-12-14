@@ -4,6 +4,7 @@ import { PannelloInvioDocumento } from './ui';
 import { lockPageScroll } from './ui/Modal.jsx';
 import Odontogramma from './Odontogramma.jsx';
 import TreatmentPricePicker from './TreatmentPricePicker.jsx';
+import { usePricelistPaziente } from '../lib/listini.js';
 import { implantQuoteRows, isImplantQuoteRequest } from '../lib/domain/implantQuote.js';
 import { planAssignmentForPatient } from '../lib/domain/incassiActions.js';
 const PatientPlanEntry = lazy(() => import('./PatientPlanEntry.jsx'));
@@ -66,7 +67,8 @@ function MedicalFields({ api, patient }) {
   </div>;
 }
 
-export default function AppointmentWorkspace({ patient, appointment, plans = [], pricelist = [], si, onSave, onClose, onBusyChange = () => {}, documentClient }) {
+export default function AppointmentWorkspace({ patient, appointment, plans = [], pricelist: pricelistBase = [], si, onSave, onClose, onBusyChange = () => {}, documentClient }) {
+  const pricelist = usePricelistPaziente(pricelistBase, patient); // LISTINI-CONVENZIONI
   const eligible = plans.filter(p => p && String(p.pazienteId) === String(patient?.id) && ['attivo','accettato'].includes(p.stato));
   const assignment = planAssignmentForPatient(plans.filter(Boolean), patient?.id);
   const [draft,setDraft] = useState(() => ({ items:[blankRow()], planId:eligible.length === 1 ? String(eligible[0].id) : eligible.length ? '' : 'new', planTitle:'Prestazioni occasionali', amount:'', method:'Contanti', paymentPlanId:'context', paymentNote:'', quoteTitle:'Preventivo', quoteItems:[blankRow()] }));

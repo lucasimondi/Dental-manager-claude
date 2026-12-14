@@ -134,7 +134,7 @@ test('salute: in arrivo dalle scadenze della scheda e dalle visite in agenda', (
 });
 
 test('migration: tabelle con RLS, nessuna cancellazione, file solo nelle cartelle delle schede bimbe', () => {
-  const sql = read('supabase/archivio/migrations/20261214120000_bimbe_completa.sql');
+  const sql = read('supabase/archivio/migrations/20261214180000_bimbe_completa.sql');
   for (const t of ['bimbe_spese', 'bimbe_documenti']) {
     assert.match(sql, new RegExp(`alter table ${t} enable row level security`));
     assert.match(sql, new RegExp(`revoke delete, truncate, references, trigger on ${t} from authenticated`));

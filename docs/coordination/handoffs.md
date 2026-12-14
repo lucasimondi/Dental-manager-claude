@@ -5445,10 +5445,26 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - RISKS: CSS cap applies to every shared Modal on phone; workspace sheet excluded.
 - NEXT ACTION: PO "Mergia" → merge + deploy check; PO real-phone check.
 
+## 2026-12-14 — Claude Code — DA-PRENDERE
+- TASK DA-PRENDERE; OWNER Claude Code; previous task NAV-GEMMA-DEFAULT (Claude Code); BRANCH `claude/friendly-ramanujan-vba8sk` from master 152f51a.
+- OBJECTIVE: section «Soldi da prendere» and «Preventivi eseguiti» inside Incassi, Pastello colours, phone and dark theme.
+- COMPLETED: see current-task DA-PRENDERE.
+- FILES: src/components/DaPrendere.jsx (new), src/components/DaPrendere.css (new), src/lib/domain/daPrendere.js (new), src/components/Incassi.jsx, tests/daPrendere.test.mjs (new), tests/incassiSection.test.mjs, tests/visual/da-prendere.{html,fixture.jsx,mjs} (new), coordination.
+- DATABASE: none (reads the existing get_saldi_aperti_studio columns).
+- TESTS: npm test 2196/2196; build PASS; visual da-prendere PASS.
+- RISKS: display-only; amounts are server columns; fully-paid plans are outside the RPC.
+- NEXT ACTION: PO "Mergia" (PR on request) → deploy → check with real data.
+
+
+## 2026-12-13 — LISTINI-CONVENZIONI — Claude Code
+- Task: listino Argonauti + listino per paziente. Branch `claude/listini-convenzioni`. Previous agent: none.
+- Completed / files / DB / tests / risks / next: see `docs/coordination/current-task.md` entry LISTINI-CONVENZIONI.
+- Files: src/lib/listini.js, src/lib/supabase.js, src/App.jsx, src/components/{Listino,ListinoConvenzione,PazienteFormModal,PatientPlanEntry,AppointmentWorkspace,Piani,SchedaPaz,Agenda}.jsx, 2 css, supabase/migrations/20261213010000_listini_convenzioni.sql, supabase/tests/listini_convenzioni*.sql, tests/listini.test.mjs, tests/visual/listini-convenzioni.mjs, tests/visual/patient-entry.fixture.jsx (?listino=1), .github/workflows/listini-convenzioni.yml.
+- Exact next action: PO preview test, then "Mergia".
 ## 2026-12-14 — Claude Code — BIMBE-COMPLETA
 - TASK BIMBE-COMPLETA; OWNER Claude Code; previous task NAV-GEMMA-DEFAULT / agenda work (Claude Code, merged #409/#410); BRANCH `claude/hopeful-ride-w8l15r` from 152f51a.
 - OBJECTIVE: complete the Bimbe app for Luca, the mamma (Monica) and the girls: mockup boards 6–11 (home, week agenda, colour/symbol, shared expenses, visits, documents).
-- FILES: personal/src/cose/{BimbeCasa,BimbeSpese,BimbeDocumenti,BimbaPallino}.jsx (new), personal/src/cose/bimbeCasa.css (new), personal/src/lib/bimbeCasa.js (new), personal/src/lib/{mieCose,bimbeScuola}.js, personal/src/cose/{AppCose,AppSola,BimbeScuola}.jsx, personal/src/sezioni/bimbe/index.jsx, supabase/archivio/migrations/20261214120000_bimbe_completa.sql (new), tests/bimbeCasa.test.mjs (new), tests/{archivioPersonale,bimbeScuola}.test.mjs, tests/visual/personal-bimbe-casa.mjs (new), tests/visual/{personal-app-cose.mjs,personal-app-cose.fixture.jsx,personal-bimbe-scuola.mjs}, coordination.
+- FILES: personal/src/cose/{BimbeCasa,BimbeSpese,BimbeDocumenti,BimbaPallino}.jsx (new), personal/src/cose/bimbeCasa.css (new), personal/src/lib/bimbeCasa.js (new), personal/src/lib/{mieCose,bimbeScuola}.js, personal/src/cose/{AppCose,AppSola,BimbeScuola}.jsx, personal/src/sezioni/bimbe/index.jsx, supabase/archivio/migrations/20261214180000_bimbe_completa.sql (new), tests/bimbeCasa.test.mjs (new), tests/{archivioPersonale,bimbeScuola}.test.mjs, tests/visual/personal-bimbe-casa.mjs (new), tests/visual/{personal-app-cose.mjs,personal-app-cose.fixture.jsx,personal-bimbe-scuola.mjs}, coordination.
 - DATABASE: one migration on archivio-documenti (2 tables, 2 functions, private bucket + 2 storage policies), NOT applied.
 - TESTS: npm test 2199/2199; build + build:personal PASS; visual personal-bimbe-casa, personal-bimbe-scuola, personal-app-cose PASS.
 - RISKS: new RLS surface for family accounts (only bimbe tables/bucket, scoped to live 'bimbe' cards; spese only for 'adulto'); girls' documents/referti readable by every active family account (PO choice); symbol stored as a hidden card field.

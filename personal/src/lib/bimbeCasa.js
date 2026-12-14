@@ -3,7 +3,7 @@
 //  * stile di ogni bimba: colore (uno per bimba) e simbolo, scelti da lei (campo «Simbolo» della scheda);
 //  * spese condivise Luca / mamma (tabella bimbe_spese): saldo in centesimi, quota di Luca di solito 50%;
 //  * documenti e visite delle bimbe (tabella bimbe_documenti) con i file nel bucket privato `bimbe`.
-// Le tabelle e il bucket arrivano con la migration 20261214120000_bimbe_completa (archivio-documenti): finché non è
+// Le tabelle e il bucket arrivano con la migration 20261214180000_bimbe_completa (archivio-documenti): finché non è
 // applicata le sezioni lo dicono e il resto dell'app funziona come prima.
 import { dataIso, giorniTra, quando, scadenzeDi } from './mieCose.js';
 import { COLORI_BIMBE, impegniBimbe, primoNome } from './bimbeScuola.js';

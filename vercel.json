@@ -9,6 +9,10 @@
       "destination": "/personal/index.html"
     },
     {
+      "source": "/.well-known/oauth-protected-resource/api/personal-mcp",
+      "destination": "/api/personal-mcp-metadata"
+    },
+    {
       "source": "/.well-known/oauth-protected-resource/api/mcp",
       "destination": "/api/mcp-metadata"
     },
