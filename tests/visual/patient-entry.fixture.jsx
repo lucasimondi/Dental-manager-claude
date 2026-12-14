@@ -6,8 +6,11 @@ import { persistPatientEntry } from '../../src/lib/appointmentEntry.js';
 import '../../src/styles.css';
 import '../../src/styles/designTokens.css';
 import '../../src/components/PremiumVisualSystem.css';
+import { setListiniCorrenti } from '../../src/lib/listini.js';
 const patient = {id:7,nome:'Paziente',cognome:'Sintetico',telefono:'0000000000',cf:'CODICE-TEST'};
 const params = new URLSearchParams(location.search);
+// LISTINI-CONVENZIONI: ?listino=1 = paziente con il listino sintetico «Convenzione Test».
+if (params.get('listino') === '1') { patient.listinoId = 9; setListiniCorrenti([{id:9,nome:'Convenzione Test',prezzi:{1:40,2:70},vociExtra:[{nome:'Modifica scheletrato',cat:'Protesi',prezzo:350}]}]); }
 const count = Number(params.get('plans') || 0);
 let stored = Array.from({length:count},(_,i)=>({id:20+i,pazienteId:7,titolo:`Piano ${i+1}`,stato:'attivo',data:'2026-11-01',sconto:Number(params.get('discount')||0),scontoTipo:'eur',voci:params.get('seed')==='1'?[{prestazione:'Controllo precedente',prezzo:60,dente:'36',eseguita:false}]:[]}));
 if (['1','2'].includes(params.get('history'))) stored = [{id:20,pazienteId:7,titolo:'Piano di cura',stato:'attivo',data:'2026-10-01',sconto:0,voci:[

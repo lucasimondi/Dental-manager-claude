@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Btn, Crd, Fld, Inp, Sel, Modal, Toast, Ic, Bdg } from './ui';
 import { C, uid, fmt, DEF_PRICE, getCategoriePrestazioni } from '../lib/utils';
-import { supabase } from '../lib/supabase.js';
+import { supabase, DB } from '../lib/supabase.js';
+import { useListini, getListiniCorrenti, setListiniCorrenti } from '../lib/listini.js';
+import ListinoConvenzione from './ListinoConvenzione.jsx';
 
 const FORM_VUOTO = { cat: '', cod: '', nome: '', prezzo: '', richiamoMesi: '', durataMinuti: '' };
 
@@ -145,7 +147,20 @@ function CostiCollegati({ pricelistId, studioId, prezzo }) {
   );
 }
 
-export default function Listino({ pricelist, setPricelist, si }) {
+export default function Listino({ pricelist, setPricelist, si, patients = [] }) {
+  // LISTINI-CONVENZIONI: «Base» = listino dello studio; gli altri sono convenzioni (es. Argonauti).
+  const listini = useListini();
+  const [vista, setVista] = useState('base');
+  const listinoAperto = vista === 'base' ? null : listini.find((l) => String(l.id) === String(vista)) || null;
+  const nuovoListino = async () => {
+    const nome = (window.prompt('Nome del nuovo listino (es. una convenzione)') || '').trim().slice(0, 80);
+    if (!nome) return;
+    try {
+      const creato = await DB.insert('dm_li', { nome, prezzi: {}, vociExtra: [] });
+      setListiniCorrenti([...getListiniCorrenti(), creato]);
+      setVista(String(creato.id));
+    } catch { window.alert('Listino non creato: esiste già un listino con questo nome o la connessione non risponde.'); }
+  };
   const isDentistico = !si?.vertical || si.vertical === 'dentistico';
   const categorie = getCategoriePrestazioni(si?.vertical);
   const [modal, setModal] = useState(false);
@@ -206,6 +221,14 @@ export default function Listino({ pricelist, setPricelist, si }) {
           <Btn ch="Nuova" ic="plus" onClick={openNew} />
         </div>
       </div>
+      <div role="tablist" aria-label="Listini" style={{ display: 'flex', gap: 6, overflowX: 'auto', marginBottom: 10, paddingBottom: 2 }}>
+        {[{ id: 'base', nome: 'Base' }, ...listini].map((l) => {
+          const attivo = String(vista) === String(l.id);
+          return <button key={l.id} type="button" role="tab" aria-selected={attivo} onClick={() => setVista(String(l.id))} style={{ flexShrink: 0, minHeight: 36, padding: '7px 13px', borderRadius: 999, border: `1.5px solid ${attivo ? C.pri : C.brd}`, background: attivo ? C.priL : C.sur, color: attivo ? C.pri : C.txm, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>{l.nome}</button>;
+        })}
+        <button type="button" onClick={nuovoListino} style={{ flexShrink: 0, minHeight: 36, padding: '7px 13px', borderRadius: 999, border: `1.5px dashed ${C.brd}`, background: 'none', color: C.pri, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>+ Listino</button>
+      </div>
+      {listinoAperto ? <ListinoConvenzione listino={listinoAperto} pricelist={pricelist} pazienti={patients.filter((p) => String(p.listinoId) === String(listinoAperto.id)).length} /> : <>
       <div style={{ fontSize: 12, color: C.txm, marginBottom: 12 }}>Tocca per modificare</div>
 
       {cats.map((cat) => (
@@ -241,6 +264,7 @@ export default function Listino({ pricelist, setPricelist, si }) {
           </Crd>
         </div>
       ))}
+      </>}
 
       {modal && (
         <Modal title={editItem ? 'Modifica prestazione' : 'Nuova prestazione'} onClose={() => setModal(false)}>

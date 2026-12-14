@@ -9,6 +9,7 @@ import { useFormPersistente } from '../lib/useFormPersistente';
 import { salvaPosizione, leggiPosizione } from '../lib/posizioneNavigazione';
 import { isTreatmentPlanCompleted } from '../lib/domain/treatmentPlanService.js';
 import Odontogramma from './Odontogramma.jsx';
+import { pricelistPerPaziente, useListini } from '../lib/listini.js';
 import PdfView from './PdfView.jsx';
 import PianoDrillDown from './PianoDrillDown.jsx';
 
@@ -23,7 +24,7 @@ import PianoDrillDown from './PianoDrillDown.jsx';
    cards and their "browse all matching plans" panel are unchanged — they
    still summarize/list across every patient at once, a different, still
    useful view than the new per-patient drill-down. */
-export default function Piani({ patients, plans, setPlans, payments = [], setPayments, pricelist, templates, si, features, initPatId, onClearInitPat, onOpenPaz, autoOpenNew, onAutoOpenNewHandled, embedded = false, onSaved, onCancel }) {
+export default function Piani({ patients, plans, setPlans, payments = [], setPayments, pricelist: pricelistBase = [], templates, si, features, initPatId, onClearInitPat, onOpenPaz, autoOpenNew, onAutoOpenNewHandled, embedded = false, onSaved, onCancel }) {
   const isDentistico = !si?.vertical || si.vertical === 'dentistico';
   const isMobile = useIsMobile();
   const [modal, setModal] = useState(false);
@@ -40,6 +41,9 @@ export default function Piani({ patients, plans, setPlans, payments = [], setPay
   const ortoVuoto = { attivo: false, mascherineTotali: '', frequenzaSettimane: 2, dataConsegnaInizio: '', mascherineConsegnate: 0, storico: [] };
   const [form, setForm, clearFormDraft] = useFormPersistente(embedded ? `appuntamento_preventivo_${initPatId}` : 'nuovo_piano_cura', { pazienteId: '', titolo: '', data: today(), voci: [], stato: 'attivo', sconto: 0, scontoTipo: 'pct', scadenzaPagamento: '', ortodonzia: null });
   const [nv, setNv] = useState({ prestazione: '', dente: '', prezzo: '' });
+  // LISTINI-CONVENZIONI: prezzi dal listino del paziente scelto nel modulo.
+  const listiniPiani = useListini();
+  const pricelist = pricelistPerPaziente(pricelistBase, patients.find((x) => String(x.id) === String(form.pazienteId)), listiniPiani);
   const [selectedDenti, setSelectedDenti] = useState([]);
   const [pdfPlan, setPdfPlan] = useState(null);
   const [toast, setToast] = useState('');
@@ -242,7 +246,7 @@ export default function Piani({ patients, plans, setPlans, payments = [], setPay
             setPlans={setPlans}
             payments={payments}
             setPayments={setPayments}
-            pricelist={pricelist}
+            pricelist={pricelistPerPaziente(pricelistBase, selectedPatient, listiniPiani)}
             si={si}
             features={features}
           />

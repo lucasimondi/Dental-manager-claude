@@ -35,6 +35,7 @@ import { supabase } from '../lib/supabase.js';
 import { getVisibleWeekDays, agendaHiddenWeekdays as computeHiddenWeekdays, weekendsHiddenState } from '../lib/agendaVisibleDays.js';
 import { MOBILE_DOCK_BOTTOM, MOBILE_DOCK_HEIGHT } from '../lib/poliedron/poliedronMobileDock.js';
 import { normalizePhoneForTel, APPOINTMENT_PATIENT_ACTIONS } from '../lib/appointmentQuickHub.js';
+import { pricelistPerPaziente, useListini } from '../lib/listini.js';
 
 const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 const toISO = (d) => d.toISOString().slice(0, 10);
@@ -600,6 +601,9 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   const IF = (f) => setImpForm((p) => ({ ...p, ...f }));
 
   const F = (f) => setForm(p => ({ ...p, ...f }));
+  // LISTINI-CONVENZIONI: prezzo proposto dal listino del paziente dell'appuntamento.
+  const listiniAgenda = useListini();
+  const listinoPrenotazione = pricelistPerPaziente(pricelist, patients?.find(p => String(p.id) === String(form?.pazienteId)), listiniAgenda);
 
   const gestisciRichiesta = (r) => {
     // POL-WA-003a: le richieste dell'assistente WhatsApp arrivano già col
@@ -1551,8 +1555,8 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
           </Fld>
           {onSaveBookingTreatment && <fieldset className="booking-treatment-fields" disabled={bookingSaving || bookingUncertain}>
             <legend>Prestazione nel piano</legend>
-            <Fld label="Prestazione"><Inp aria-label="Prestazione da aggiungere al piano" list="booking-treatment-list" placeholder="Descrizione o voce dal listino" value={form.bookingDescription || ''} onChange={e=>{const item=pricelist.find(p=>p.nome===e.target.value);F({bookingDescription:e.target.value,...(item ? {bookingPrice:String(item.prezzo)} : {})});}} /></Fld>
-            <datalist id="booking-treatment-list">{pricelist.map(p=><option key={p.id} value={p.nome} />)}</datalist>
+            <Fld label="Prestazione"><Inp aria-label="Prestazione da aggiungere al piano" list="booking-treatment-list" placeholder="Descrizione o voce dal listino" value={form.bookingDescription || ''} onChange={e=>{const item=listinoPrenotazione.find(p=>p.nome===e.target.value);F({bookingDescription:e.target.value,...(item ? {bookingPrice:String(item.prezzo)} : {})});}} /></Fld>
+            <datalist id="booking-treatment-list">{listinoPrenotazione.map(p=><option key={p.id} value={p.nome} />)}</datalist>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
               <Fld label="Prezzo (€)"><Inp aria-label="Prezzo prestazione nel piano" type="number" min="0" step="0.01" inputMode="decimal" value={form.bookingPrice ?? ''} onChange={e=>F({bookingPrice:e.target.value})} /></Fld>
               {(!si?.vertical || si.vertical === 'dentistico') && <Fld label="Dente (facoltativo)"><Inp aria-label="Dente prestazione nel piano" value={form.bookingTooth || ''} onChange={e=>F({bookingTooth:e.target.value})} /></Fld>}

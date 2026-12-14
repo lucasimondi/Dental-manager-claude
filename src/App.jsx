@@ -61,6 +61,7 @@ import logoDentalScuro from './assets/logo-poliedra-dental-transparent.png';
 import logoSalusScuro from './assets/logo-poliedra-salus-transparent.png';
 import logoFisioScuro from './assets/logo-poliedra-fisio-transparent.png';
 import logoMindScuro from './assets/logo-poliedra-mind-transparent.png';
+import { setListiniCorrenti } from './lib/listini.js';
 import logoWellnessScuro from './assets/logo-poliedra-wellness-transparent.png';
 import logoFitScuro from './assets/logo-poliedra-fit-transparent.png';
 import logoMedicalScuro from './assets/logo-poliedra-medical-transparent.png';
@@ -345,6 +346,9 @@ export default function App() {
           DB.getStudioInfo(),
         ]);
         if (cancelled) return;
+        // LISTINI-CONVENZIONI: listini convenzionati (es. Argonauti); se la tabella non risponde
+        // resta il solo listino base (nessun prezzo inventato).
+        DB.getAll('dm_li').then((li) => { if (!cancelled) setListiniCorrenti(li || []); });
         setPatients(p || []);
         setAppointments(a || []);
         setPlans(pl || []);
@@ -760,7 +764,7 @@ export default function App() {
     // included (Claude, ChatGPT). Disconnect an assistant from /connector/setup.
     await supabase.auth.signOut({ scope: 'local' });
     setPatients([]); setAppointments([]); setPlans([]); setPayments([]); setImpegni([]); setRichiami([]);
-    setPricelist([]); setTemplates([]); setAppTypes([]); setStudioInfo(DEF_STUDIO); setImplants([]);
+    setPricelist([]); setListiniCorrenti([]); setTemplates([]); setAppTypes([]); setStudioInfo(DEF_STUDIO); setImplants([]);
     setPage('home');
     window.location.reload();
   };
@@ -1028,7 +1032,7 @@ export default function App() {
               />
             )}
             {(page === 'paga' || page === 'incassi') && <FinancialWorkspace studioId={session?.user?.app_metadata?.studio_id} patients={patients} plans={plans} payments={payments} pricelist={pricelist} setPlans={setPlansSync} setPayments={setPaymentsSync} onOpenPaz={goSchedaPaz} autoOpenNew={autoOpenNew === 'paga'} autoOpenNewPrefill={autoOpenNew === 'paga' ? autoOpenNewPrefill : null} onAutoOpenNewHandled={() => { setAutoOpenNew(null); setAutoOpenNewPrefill(null); }} />}
-            {page === 'listino' && <Listino pricelist={pricelist} setPricelist={setPricelistSync} si={studioInfo} />}
+            {page === 'listino' && <Listino pricelist={pricelist} setPricelist={setPricelistSync} si={studioInfo} patients={patients} />}
             {page === 'agenda' && <Agenda plans={plans} pricelist={pricelist} onSaveBookingTreatment={async args=>{const {persistBookingTreatment}=await import('./lib/appointmentEntry.js');return persistBookingTreatment({db:DB,...args,onApplied:row=>setPlans(current=>current.some(p=>String(p.id)===String(row.id))?current.map(p=>String(p.id)===String(row.id)?row:p):[...current,row])});}} followUpRequest={patientAgendaRequest} onBookFollowUp={bookPatientFromAgenda} onCancelFollowUp={restorePatientFromAgenda} onPatientAction={openAppointmentPatientAction} renderAppointmentWorkspace={(patient, appointment, onClose, onBusyChange) => <Suspense fallback={<p role="status">Caricamento appuntamento…</p>}><AppointmentWorkspace key={appointment.id} patient={patient} appointment={appointment} plans={plans} payments={payments} onSave={async (draft) => { const { persistAppointmentEntry } = await import('./lib/appointmentEntry.js'); return persistAppointmentEntry({ db: DB, patient, appointment, draft, onApplied: (kind, row) => { const setter = kind === 'plan' ? setPlans : setPayments; setter(current => current.some(item => String(item.id) === String(row.id)) ? current.map(item => String(item.id) === String(row.id) ? row : item) : [...current, row]); } }); }} pricelist={pricelist} templates={templates} si={studioInfo} features={features} onClose={onClose} onBusyChange={onBusyChange} /></Suspense>} patients={patients} setPatients={setPatientsSync} appointments={appointments} setAppointments={setAppointmentsSync} appTypes={appTypes} initPazienteId={agendaInitPaz} onClearInitPaz={() => setAgendaInitPaz(null)} templates={templates} userName={userName} features={features} impegni={impegni} setImpegni={setImpegniSync} si={studioInfo} setStudioInfo={setStudioInfoSync} onOpenPatient={(patient) => goSchedaPaz(patient, 'info')} onOpenRecall={openQuickHubRecall} onOpenActivity={openQuickHubActivity} onPoliedronCommand={openQuickHubPoliedron} onOpenSearch={() => setPoliedronSearchRequest({ id: requestId() })} ricerca={ricercaAgenda} personale={personaleMostra} />}
             {page === 'richiami' && <Richiami patients={patients} plans={plans} payments={payments} appointments={appointments} richiami={richiami} setRichiami={setRichiamiSync} templates={templates} features={features} onOpenPaz={goSchedaPaz} si={studioInfo} autoOpenNew={autoOpenNew === 'richiami'} onAutoOpenNewHandled={() => setAutoOpenNew(null)} initialPatientRequest={quickHubRecallRequest} onInitialPatientRequestHandled={(id) => setQuickHubRecallRequest((current) => current?.id === id ? null : current)} />}
             {page === 'attivita' && <Attivita patients={patients} onOpenPaz={goSchedaPaz} richiami={richiami} setRichiami={setRichiamiSync} plans={plans} payments={payments} appointments={appointments} templates={templates} features={features} si={studioInfo} />}

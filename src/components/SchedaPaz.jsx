@@ -11,6 +11,7 @@ import PatientEntryActions from './PatientEntryActions.jsx';
 import PatientDentalOverview from './PatientDentalOverview.jsx';
 import IncassoModal from './IncassoModal.jsx';
 import PazienteFormModal from './PazienteFormModal.jsx';
+import { usePricelistPaziente, useListini, nomeListinoPaziente } from '../lib/listini.js';
 
 // POL-UI-021: Product Owner — la scheda paziente su mobile deve scorrere
 // come una landing page, con alcune sezioni "sempre a comparsa" (chiuse
@@ -47,7 +48,9 @@ const PatientQuickActions = lazy(() => import('./PatientQuickActions.jsx'));
 const PatientWorkspaceDocuments = lazy(() => import('./PatientWorkspaceDocuments.jsx'));
 const PatientWorkspaceConsentFlow = lazy(() => import('./PatientWorkspaceDocuments.jsx').then((module) => ({ default: module.PatientWorkspaceConsentFlow })));
 
-export default function SchedaPaz({ paz, plans, payments, appointments, si, onClose, onNuovoPiano, setPlans, initTab, documentClient, initialDocumentRequest, onDocumentRequestHandled = () => {}, initialAction, onAddTreatment, onCreateQuote, implants = [], setImplants, setPatients, setPayments, richiami = [], setRichiami, onNuovoAppuntamento, onPatientChange, studioMembership, currentUserId, isStudioAdmin, saldiPiani = {}, pricelist = [], features }) {
+export default function SchedaPaz({ paz, plans, payments, appointments, si, onClose, onNuovoPiano, setPlans, initTab, documentClient, initialDocumentRequest, onDocumentRequestHandled = () => {}, initialAction, onAddTreatment, onCreateQuote, implants = [], setImplants, setPatients, setPayments, richiami = [], setRichiami, onNuovoAppuntamento, onPatientChange, studioMembership, currentUserId, isStudioAdmin, saldiPiani = {}, pricelist: pricelistBase = [], features }) {
+  const pricelist = usePricelistPaziente(pricelistBase, paz); // LISTINI-CONVENZIONI
+  const nomeListinoPaz = nomeListinoPaziente(paz, useListini());
   const [tab, setTab] = useState(initTab || 'info');
   const contentRef = useRef(null);
   // Dalla griglia: apre la sezione e la porta in vista (la scheda sul telefono scorre come una pagina).
@@ -332,7 +335,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
         </div>
         <div className="patient-clean-profile">
           <div className="patient-clean-avatar" aria-hidden="true">{[paz.nome, paz.cognome].filter(Boolean).map(value => value.trim().charAt(0)).join('').toUpperCase()}</div>
-          <div className="patient-clean-identity"><h1>{paz.nome} {paz.cognome}</h1>{paz.cf && <small>CF · {paz.cf}</small>}{paz.telefono && <small className="patient-clean-tel">Tel. {paz.telefono}</small>}</div>
+          <div className="patient-clean-identity"><h1>{paz.nome} {paz.cognome}</h1>{paz.cf && <small>CF · {paz.cf}</small>}{nomeListinoPaz && <small className="patient-clean-listino">Listino {nomeListinoPaz}</small>}{paz.telefono && <small className="patient-clean-tel">Tel. {paz.telefono}</small>}</div>
         </div>
       </header>
       {paz.telefono && <div className="patient-clean-contacts"><a href={`tel:+39${paz.telefono.replace(/\D/g, '')}`} aria-label="Chiama"><Ic n="ph" s={14} c="currentColor" />{paz.telefono}</a>{waAbilitato(features) && <a href={waUrl(paz.telefono)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><Ic n="wa" s={15} c="currentColor" />WhatsApp</a>}</div>}
