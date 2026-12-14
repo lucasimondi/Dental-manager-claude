@@ -1303,3 +1303,4 @@
 - PRODUCT_OWNER_DECISION_REQUIRED: clinical documents (clinico_pazienti) are excluded from the connector by default (CLAUDE.md rule "patient clinical content never sent to models" vs PO decision 2026-11-16 for Claude Code sessions). Lifting it = remove the forced filter.
 - NEXT: PO "Mergia" → apply the archive migration, merge, check Vercel, PO adds custom connector `https://www.poliedrasoft.it/api/personal-mcp` in Claude, approves on the Personal consent page, read-only smoke test.
 - ROLLBACK: revert the PR; `drop function if exists public.poliedra_connector_grant_attivo(uuid);` on archivio-documenti.
+- LIVE 2026-12-14 (after PR #412): PO connected Claude (archive Auth: dynamic client «Claude», consent active). Read-only smoke via the connector: leggi scadenze OK (33 between 14/12 and 31/01), cerca_documenti OK; `cerca` (cerca_archivio_v2) hit the API statement timeout → fix: fallback to cerca_documenti + hide index columns ricerca/testo_ricerca.

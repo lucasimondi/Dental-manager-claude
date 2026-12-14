@@ -14,6 +14,8 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzQf7Hb8R4zBC8xAa3N-
 export const PROPRIETARIO = 'luca.simondi@gmail.com';
 export const CLINICO = 'clinico_pazienti';
 const CHIAVI_SEGRETE = new Set(['personal:banche-cassaforte']);
+// Search-index columns: long tsvector/text noise, never useful to the assistant.
+const RUMORE = new Set(['ricerca', 'testo_ricerca']);
 
 export function personalConfig(env = {}) {
   const base = new URL(env.POLIEDRA_PERSONAL_MCP_URL || (env.POLIEDRA_MCP_URL ? new URL('/api/personal-mcp', env.POLIEDRA_MCP_URL).href : ''));
@@ -93,7 +95,7 @@ export function ordinaOk(s) {
 // Removes the Banche codes and clinical rows wherever they appear (also in embedded resources).
 export function pulisci(x) {
   if (Array.isArray(x)) return x.filter(r => !(r && typeof r === 'object' && (r.fascicolo === CLINICO || CHIAVI_SEGRETE.has(r.chiave)))).map(pulisci);
-  if (x && typeof x === 'object') { const o = {}; for (const [k, v] of Object.entries(x)) { if (k === 'cassaforte') continue; if (v && typeof v === 'object' && !Array.isArray(v) && v.fascicolo === CLINICO) { o[k] = null; continue; } o[k] = pulisci(v); } return o; }
+  if (x && typeof x === 'object') { const o = {}; for (const [k, v] of Object.entries(x)) { if (k === 'cassaforte' || RUMORE.has(k)) continue; if (v && typeof v === 'object' && !Array.isArray(v) && v.fascicolo === CLINICO) { o[k] = null; continue; } o[k] = pulisci(v); } return o; }
   return x;
 }
 function controllaScrittura(tabella, riga) {
@@ -181,8 +183,15 @@ export function createPersonalApi({ config, token, fetchImpl = fetch }) {
     const f = filtri && typeof filtri === 'object' && !Array.isArray(filtri) ? filtri : {};
     const lim = Math.min(50, Math.max(1, Number(limite) || 20));
     if (modo === 'significato' || modo === 'contenuto') { const d = await script({ azione: modo, testo: t, filtri: f }); return { documenti: pulisci(d.documenti || []).slice(0, lim), ...(d.disponibile === false ? { nota: 'Ricerca per significato non ancora disponibile' } : {}) }; }
-    const { dati } = await rest('/rest/v1/rpc/cerca_archivio_v2', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_testo: t, p_filtri: f, p_lim: lim }) });
-    return { documenti: pulisci(Array.isArray(dati) ? dati : []) };
+    try {
+      const { dati } = await rest('/rest/v1/rpc/cerca_archivio_v2', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_testo: t, p_filtri: f, p_lim: lim }) });
+      return { documenti: pulisci(Array.isArray(dati) ? dati : []) };
+    } catch {
+      // Full-text search can exceed the API statement timeout on long queries: same fallback as the app chat.
+      const fasc = Array.isArray(f.fascicoli) && f.fascicoli.length === 1 ? String(f.fascicoli[0]) : null;
+      const { dati } = await rest('/rest/v1/rpc/cerca_documenti', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: t, fasc, lim }) });
+      return { documenti: pulisci(Array.isArray(dati) ? dati : []), nota: 'Ricerca veloce su titolo e scheda (il testo completo non ha risposto in tempo)' };
+    }
   }
   async function leggiDocumento({ id, originale = true, max_caratteri }) {
     if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) throw errore('id non valido');

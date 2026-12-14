@@ -153,3 +153,11 @@ test('vercel exposes the protected-resource metadata for the Personal endpoint',
   assert.equal(r?.destination, '/api/personal-mcp-metadata');
   assert.ok(v.rewrites.indexOf(r) < v.rewrites.findIndex(x => x.source === '/(.*)'));
 });
+
+test('cerca falls back to cerca_documenti when full-text search times out; index columns hidden', async () => {
+  const s = setup({ rest: url => (url.includes('cerca_archivio_v2') ? { status: 500, body: { message: 'canceling statement due to statement timeout' } } : [{ id: 'd', fascicolo: 'assicurazioni', ricerca: "'tsv'", testo_ricerca: 'x' }]) });
+  const r = await request(s.handler, call('cerca', { testo: 'polizza auto' }));
+  assert.equal(r.body.result.isError, false);
+  assert.deepEqual(r.body.result.structuredContent.documenti, [{ id: 'd', fascicolo: 'assicurazioni' }]);
+  assert.ok(restCalls(s).some(c => c.url.includes('/rpc/cerca_documenti')));
+});
