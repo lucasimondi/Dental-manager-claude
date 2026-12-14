@@ -1,20 +1,10 @@
-import { useEffect, useState } from 'react';
-import PasswordPage from '../../../../shared/password/PasswordPage.jsx';
-import { studioDb, sessioneStudio } from '../../lib/studio.js';
+import { AppPassword } from '../../password/AppPassword.jsx';
 
-// PASSWORD-PERSONALI — lo stesso registro di Studio: sta nel database dello studio, come le note,
-// e si legge con la sessione dello studio già usata dall'agenda. Senza sessione, niente registro.
+// PASSWORD-MIE (PO 2026-12-14): in Personal la sezione Password è l'app cifrata con la Cassaforte (tabella
+// password_mie dell'archivio). Il registro condiviso dello Studio (PASSWORD-PERSONALI) resta solo nello Studio.
 export function VistaPassword({ ctx }) {
   // «nuova» (dal + dell'agenda) apre il modulo; altrimenti il testo arriva dalla ricerca.
   const nuova = ctx?.sotto === 'nuova';
   const cerca = typeof ctx?.sotto === 'string' && !nuova ? ctx.sotto : '';
-  const [studioId, setStudioId] = useState(undefined);
-  useEffect(() => {
-    let vivo = true;
-    sessioneStudio().then((s) => { if (vivo) setStudioId(s?.user?.app_metadata?.studio_id || null); }).catch(() => { if (vivo) setStudioId(null); });
-    return () => { vivo = false; };
-  }, []);
-  if (studioId === undefined) return <p className="pp-riga-meta">Caricamento…</p>;
-  if (!studioId) return <div className="pw-page"><h1 className="pw-title">Password</h1><p className="pw-empty">Per usare il registro collega l'account dello studio dall'agenda.</p></div>;
-  return <PasswordPage db={studioDb} studioId={studioId} cercaIniziale={cerca} nuovaSubito={nuova} />;
+  return <AppPassword ctx={ctx} cercaIniziale={cerca} nuovaSubito={nuova} />;
 }

@@ -1,5 +1,5 @@
 import { differito } from '../../Differito.jsx';
-// Sezione Password: il registro password condiviso con Studio (PASSWORD-PERSONALI, PO 2026-11-08).
+// Sezione Password: le password di Luca cifrate con la Cassaforte (PASSWORD-MIE, PO 2026-12-14).
 import { IconaLucchetto } from '../../Icone.jsx';
 const VistaPassword = differito(() => import('./Password.jsx'), 'VistaPassword');
 

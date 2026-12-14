@@ -9,7 +9,8 @@ import {
   datiIbanItaliano, ETICHETTA_NUMERO, ibanGruppi, ibanLeggibile, ibanPulito, ibanValido, leggiCodici, numeroCarta, numeroLeggibile, salvaCodici, salvaVoce, scadenzeInDaFare,
   sigla, statoScadenza, telefonoChiamabile, testoBonifico, testoPagamento, testoScadenza, TIPI_CARTA, valoreCodice,
 } from '../lib/banche.js';
-import { apriCassaforte, apriConImpronta, attivaImpronta, cambiaPassword, creaCassaforte, dimentica, improntaDisponibile, leggiCassaforte, MINIMO, salvaCassaforte, togliImpronta } from '../lib/cassaforte.js';
+import { improntaDisponibile, MINIMO } from '../lib/cassaforte.js';
+import { useCassaforte } from '../lib/useCassaforte.js';
 import { IconaColore } from '../IconeColore.jsx';
 import { Conferma, Vuoto } from '../ui.jsx';
 import './banche.css';
@@ -24,38 +25,10 @@ const Icona = ({ id, size = 26 }) => <IconaColore id={id} size={size} className=
 const Tile = ({ id, size = 34 }) => <span className="pp-bk-tile" style={{ width: size, height: size }}><Icona id={id} size={Math.round(size * 0.72)} /></span>;
 const Sigla = ({ v }) => <span className={`pp-bk-sigla c-${coloreDi(v)}`} aria-hidden="true">{sigla(v.banca)}</span>;
 
-/* ---------- Cassaforte: una per tutta l'app, si chiude da sola ---------- */
-function useCassaforte(mostra) {
-  const [valore, setValore] = useState(undefined), [aperta, setAperta] = useState(null), [resta, setResta] = useState(0);
-  const scade = useRef(0), corrente = useRef(null);
-  useEffect(() => { let vivo = true; leggiCassaforte(archivioDb).then((v) => { if (vivo) setValore(v); }).catch(() => { if (vivo) setValore(undefined); mostra?.('Cassaforte non raggiungibile'); }); return () => { vivo = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const chiudi = useCallback(() => { dimentica(corrente.current); corrente.current = null; setAperta(null); setResta(0); scade.current = 0; }, []);
-  const tocca = useCallback(() => { if (scade.current) { scade.current = Date.now() + DURATA * 1000; setResta(DURATA); } }, []);
-  const apriCon = (a) => { dimentica(corrente.current); corrente.current = a; setAperta(a); scade.current = Date.now() + DURATA * 1000; setResta(DURATA); };
-  useEffect(() => {
-    if (!aperta) return undefined;
-    const t = setInterval(() => { const r = Math.ceil((scade.current - Date.now()) / 1000); if (r <= 0) chiudi(); else setResta(r); }, 1000);
-    const nascosta = () => { if (document.hidden) chiudi(); };
-    document.addEventListener('visibilitychange', nascosta); window.addEventListener('pagehide', chiudi);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', nascosta); window.removeEventListener('pagehide', chiudi); };
-  }, [aperta, chiudi]);
-  useEffect(() => () => dimentica(corrente.current), []);
-  const salva = async (nuovo) => setValore(await salvaCassaforte(archivioDb, nuovo));
-  return {
-    valore, chiave: aperta?.chiave || null, resta, chiudi, tocca,
-    apri: async (password) => apriCon(await apriCassaforte(valore, password)),
-    apriImpronta: async () => apriCon(await apriConImpronta(valore)),
-    crea: async (password) => { const r = await creaCassaforte(archivioDb, password); setValore(r.valore); apriCon({ chiave: r.chiave, grezza: r.grezza }); },
-    cambiaPassword: async (nuova) => salva(await cambiaPassword(valore, corrente.current?.grezza, nuova)),
-    attivaImpronta: async (nome) => salva(await attivaImpronta(valore, corrente.current?.grezza, nome)),
-    togliImpronta: async (id) => salva(togliImpronta(valore, id)),
-  };
-}
-
 export function AppBanche({ ctx }) {
   const [voci, setVoci] = useState(null), [vista, setVista] = useState({});
   const [stato, setStato] = useState('');
-  const cassa = useCassaforte(ctx.mostra);
+  const cassa = useCassaforte(ctx.mostra, DURATA);
   useEffect(() => { let vivo = true; ctx.esegui(async () => { const d = await caricaBanche(archivioDb); if (vivo) setVoci(d); scadenzeInDaFare(archivioDb, d).catch(() => {}); }); return () => { vivo = false; }; }, [ctx.esegui, ctx.versione]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const aggiorna = useCallback((id, patch) => setVoci((l) => l.map((v) => (v.id === id ? { ...v, ...patch } : v))), []);

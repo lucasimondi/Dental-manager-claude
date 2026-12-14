@@ -47,15 +47,16 @@ async function aperta(grezza) {
 export function dimentica(aperta) { aperta?.grezza?.fill(0); }
 
 // Ogni voce ha il suo iv e il suo id come dato aggiuntivo: un blocco cifrato non si può spostare su un'altra voce.
-export async function cifra(chiave, id, valore) {
+// `ambito` separa le app che usano la stessa Cassaforte (Banche, Password): un blocco non passa dall'una all'altra.
+export async function cifra(chiave, id, valore, ambito = 'banche') {
   const iv = casuali(12);
-  const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: testo.encode(`banche:${id}`) }, chiave, testo.encode(JSON.stringify(valore)));
+  const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: testo.encode(`${ambito}:${id}`) }, chiave, testo.encode(JSON.stringify(valore)));
   return { v: 1, iv: codifica(iv), cipher: codifica(c) };
 }
-export async function decifra(chiave, id, blocco) {
+export async function decifra(chiave, id, blocco, ambito = 'banche') {
   if (blocco?.v !== 1) throw new Error('Formato della Cassaforte non riconosciuto.');
   try {
-    const chiaro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decodifica(blocco.iv), additionalData: testo.encode(`banche:${id}`) }, chiave, decodifica(blocco.cipher));
+    const chiaro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decodifica(blocco.iv), additionalData: testo.encode(`${ambito}:${id}`) }, chiave, decodifica(blocco.cipher));
     return JSON.parse(new TextDecoder().decode(chiaro));
   } catch { throw new Error('Codici non leggibili con questa chiave.'); }
 }
