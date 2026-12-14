@@ -4,7 +4,7 @@
 // one transaction (poliedron_execute_pazienti_v1). Step 2b: executed directly
 // when nothing needs checking; a possible duplicate (`avviso`) or the studio's
 // "medio" autonomy still go through the signed confirmation.
-import { studioToday } from './confirmation.js';
+import { studioToday, claimProposal } from './confirmation.js';
 
 export const PAZIENTI_WRITES = new Set([
   'crea_paziente', 'modifica_paziente', 'aggiungi_nota_paziente',
@@ -20,6 +20,22 @@ const CAMPI_ANAGRAFICA = ['telefono', 'email', 'indirizzo', 'cap', 'comune', 'pr
 const CATEGORIE_RICHIAMO = ['clinico', 'preventivo', 'incasso', 'generico'];
 const TIPI_IMPEGNO = ['personale', 'ferie', 'chiamata', 'altro'];
 const PREPARA = 'Eseguito subito se i dati sono validi. Cerca prima il paziente con cerca_pazienti; se più pazienti corrispondono chiedi quale. Non inventare ID.';
+
+const LISTINO_PROP = { type: 'string', description: 'Nome del listino/convenzione dello studio (es. "Argonauti"); "base" per togliere la convenzione. Solo se l\'utente lo dice.' };
+
+// Listino (convenzione) del paziente: nome detto dall'utente → id reale dello studio.
+// "base"/"nessuno" = nessuna convenzione (prezzi base). Mai inventato: nome sconosciuto = errore con l'elenco.
+async function risolviListino(client, studioId, nome) {
+  if (nome === undefined || nome === null) return undefined;
+  if (typeof nome !== 'string' || !nome.trim() || nome.length > 80) throw new Error('Listino non valido');
+  const n = nome.trim();
+  if (/^(base|nessuno|nessuna|standard|listino base)$/i.test(n)) return { id: null, nome: 'Base' };
+  const { data, error } = await client.from('listini').select('id, nome').eq('studio_id', studioId);
+  if (error) throw new Error('Listini non leggibili: riprova più tardi.');
+  const trovato = (data || []).find((l) => l.nome.trim().toLowerCase() === n.toLowerCase());
+  if (!trovato) throw new Error(`Listino "${n}" non trovato. Listini dello studio: ${(data || []).map((l) => l.nome).join(', ') || 'nessuno'} (oppure "base").`);
+  return { id: trovato.id, nome: trovato.nome };
+}
 
 export const PAZIENTI_TOOLS = [
   {
@@ -37,6 +53,7 @@ export const PAZIENTI_TOOLS = [
         data_nascita: { type: 'string', description: 'YYYY-MM-DD' }, cf: { type: 'string', description: 'Codice fiscale' },
         note: { type: 'string' },
         consenso_whatsapp: { type: 'boolean', description: 'true solo se l\'utente dice esplicitamente che il paziente ha dato il consenso.' },
+        listino: LISTINO_PROP,
       },
       required: ['nome', 'cognome'],
     },
@@ -51,6 +68,7 @@ export const PAZIENTI_TOOLS = [
         cap: { type: 'string' }, comune: { type: 'string' }, provincia: { type: 'string' },
         data_nascita: { type: 'string', description: 'YYYY-MM-DD' }, cf: { type: 'string' },
         consenso_whatsapp: { type: 'boolean', description: 'Solo se l\'utente lo dice esplicitamente.' },
+        listino: LISTINO_PROP,
       },
       required: ['paziente_id'],
     },
@@ -115,7 +133,7 @@ const descriviData = (iso) => new Intl.DateTimeFormat('it-IT', { timeZone: 'UTC'
 
 async function pazienteOsservato(client, id, studioId, observed) {
   if (!observed.patients.has(id)) throw new Error('Cerca prima il paziente e chiedi quale scegliere in caso di omonimia.');
-  const { data, error } = await client.from('patients').select('id, nome, cognome, ' + CAMPI_ANAGRAFICA.join(', '))
+  const { data, error } = await client.from('patients').select('id, nome, cognome, listino_id, ' + CAMPI_ANAGRAFICA.join(', '))
     .eq('studio_id', studioId).eq('id', id).single();
   if (error || !data) throw new Error('Paziente non disponibile o accesso non consentito.');
   return data;
@@ -156,7 +174,7 @@ function anagrafica(input, { obbligatori = false } = {}) {
 
 const ETICHETTE = {
   telefono: 'Telefono', email: 'Email', indirizzo: 'Indirizzo', cap: 'CAP', comune: 'Comune', provincia: 'Provincia',
-  data_nascita: 'Data di nascita', cf: 'Codice fiscale', consenso_whatsapp: 'Consenso WhatsApp', note: 'Note',
+  data_nascita: 'Data di nascita', cf: 'Codice fiscale', consenso_whatsapp: 'Consenso WhatsApp', note: 'Note', listino: 'Listino',
 };
 const valore = (k, v) => (v == null || v === '' ? '—' : k === 'consenso_whatsapp' ? (v ? 'sì' : 'no') : String(v));
 
@@ -164,9 +182,11 @@ export async function preparePazienti(client, name, input = {}, studioId, observ
   const oggi = studioToday();
   if (name === 'crea_paziente') {
     const dati = anagrafica(input, { obbligatori: true });
+    const listino = await risolviListino(client, studioId, input.listino);
+    if (listino?.id) { dati.listino_id = listino.id; dati.listino = listino.nome; }
     const { data: omonimi } = await client.from('patients').select('id')
       .eq('studio_id', studioId).ilike('nome', dati.nome).ilike('cognome', dati.cognome).limit(3);
-    const righe = Object.entries(dati).filter(([k]) => !['nome', 'cognome'].includes(k)).map(([k, v]) => `${ETICHETTE[k]}: ${valore(k, v)}`);
+    const righe = Object.entries(dati).filter(([k]) => !['nome', 'cognome', 'listino_id'].includes(k)).map(([k, v]) => `${ETICHETTE[k]}: ${valore(k, v)}`);
     const avviso = omonimi?.length ? `Attenzione: in anagrafica c'è già un paziente ${dati.nome} ${dati.cognome}.` : null;
     const corpo = `${dati.nome} ${dati.cognome}${righe.length ? `\n${righe.join('\n')}` : ''}`;
     return { dati, before: null, avviso, summary: `Nuovo paziente\n${corpo}${avviso ? `\n${avviso}` : ''}`, done: `Paziente creato\n${corpo}` };
@@ -208,12 +228,19 @@ export async function preparePazienti(client, name, input = {}, studioId, observ
   const chi = `${paz.nome || ''} ${paz.cognome || ''}`.trim();
 
   if (name === 'modifica_paziente') {
-    const { paziente_id: _ignorato, ...resto } = input;
+    const { paziente_id: _ignorato, listino: nomeListino, ...resto } = input;
     const dati = anagrafica(resto);
-    const campi = Object.keys(dati).filter((k) => String(dati[k] ?? '') !== String(paz[k] ?? ''));
+    const listino = await risolviListino(client, studioId, nomeListino);
+    if (listino !== undefined && (listino.id ?? null) !== (paz.listino_id ?? null)) {
+      dati.listino_id = listino.id;
+      dati.listino = listino.nome;
+      paz.listino = paz.listino_id ? ((await client.from('listini').select('nome').eq('studio_id', studioId).eq('id', paz.listino_id).maybeSingle()).data?.nome || `#${paz.listino_id}`) : 'Base';
+    }
+    const campi = Object.keys(dati).filter((k) => k !== 'listino_id' && String(dati[k] ?? '') !== String(paz[k] ?? ''));
     if (!campi.length) throw new Error('Nessun dato da cambiare rispetto alla scheda attuale.');
-    const before = Object.fromEntries(campi.map((k) => [k, paz[k] ?? null]));
-    const cambi = Object.fromEntries(campi.map((k) => [k, dati[k]]));
+    const before = Object.fromEntries(campi.map((k) => [k === 'listino' ? 'listino_id' : k, k === 'listino' ? (paz.listino_id ?? null) : (paz[k] ?? null)]));
+    const cambi = Object.fromEntries(campi.map((k) => (k === 'listino' ? ['listino_id', dati.listino_id] : [k, dati[k]])));
+    if ('listino_id' in cambi) cambi.listino = dati.listino;
     const corpo = campi.map((k) => `${ETICHETTE[k]}: ${valore(k, paz[k])} → ${valore(k, dati[k])}`).join('\n');
     return {
       dati: { paziente_id: paz.id, ...cambi },
@@ -247,18 +274,38 @@ export async function preparePazienti(client, name, input = {}, studioId, observ
 }
 
 export async function executePazienti(client, proposal) {
-  const { data, error } = await client.rpc('poliedron_execute_pazienti_v1', {
-    p_id: proposal.id, p_studio: proposal.studioId, p_azione: proposal.name,
-    p_dati: proposal.pazienti.dati, p_before: proposal.pazienti.before,
-  });
-  if (error) throw new Error(error.message);
+  // The listino is not a column of poliedron_execute_pazienti_v1: it is written right after,
+  // under the same RLS, and read back. Only crea/modifica can carry it.
+  const { listino_id: listinoId, listino: _nome, ...dati } = proposal.pazienti.dati || {};
+  const { listino_id: listinoPrima, ...before } = proposal.pazienti.before || {};
+  const conListino = listinoId !== undefined && ['crea_paziente', 'modifica_paziente'].includes(proposal.name);
+  const altriCampi = Object.keys(dati).some((k) => k !== 'paziente_id');
+  let data = dati.paziente_id ?? null;
+  if (!conListino || proposal.name === 'crea_paziente' || altriCampi) {
+    const out = await client.rpc('poliedron_execute_pazienti_v1', {
+      p_id: proposal.id, p_studio: proposal.studioId, p_azione: proposal.name,
+      p_dati: dati, p_before: proposal.pazienti.before ? before : null,
+    });
+    if (out.error) throw new Error(out.error.message);
+    data = out.data;
+  } else {
+    await claimProposal(client, proposal);
+  }
+  if (conListino) {
+    let q = client.from('patients').update({ listino_id: listinoId }).eq('studio_id', proposal.studioId).eq('id', data);
+    if (proposal.name === 'modifica_paziente') q = listinoPrima == null ? q.is('listino_id', null) : q.eq('listino_id', listinoPrima);
+    const { data: righe, error } = await q.select('id, listino_id');
+    if (error || righe?.length !== 1 || (righe[0].listino_id ?? null) !== listinoId) {
+      return { text: `Esito del listino non confermato: ${proposal.name === 'crea_paziente' ? 'il paziente è stato creato, ' : ''}controlla il listino nella scheda prima di ripetere.`, changed: ['patients'], recordId: data, uncertain: true };
+    }
+  }
   return { text: `Fatto. ${proposal.pazienti.done || proposal.pazienti.summary}`, changed: [TABELLA[proposal.name]], recordId: data };
 }
 
 export async function schedaPaziente(client, input, studioId) {
   const id = input.paziente_id;
   const { data: p, error } = await client.from('patients')
-    .select('id, nome, cognome, data_nascita, telefono, email, indirizzo, comune, provincia, cf, note, annotazioni, consenso_whatsapp, consenso_whatsapp_il, anamnesi_allarme, anamnesi_compilata_il')
+    .select('id, nome, cognome, data_nascita, telefono, email, indirizzo, comune, provincia, cf, note, annotazioni, consenso_whatsapp, consenso_whatsapp_il, anamnesi_allarme, anamnesi_compilata_il, listino_id')
     .eq('studio_id', studioId).eq('id', id).maybeSingle();
   if (error || !p) return { error: 'Paziente non trovato' };
   const oggi = studioToday();
@@ -266,9 +313,11 @@ export async function schedaPaziente(client, input, studioId) {
     client.from('richiami').select('id, categoria, motivo, data_scadenza').eq('studio_id', studioId).eq('paziente_id', id).eq('stato', 'da_fare').order('data_scadenza', { ascending: true }).limit(10),
     client.from('appointments').select('id, data, ora, tipo, stato').eq('studio_id', studioId).eq('paziente_id', id).gte('data', oggi).order('data', { ascending: true }).limit(5),
   ]);
-  const { annotazioni, ...anagraficaPaziente } = p;
+  const { annotazioni, listino_id: listinoId, ...anagraficaPaziente } = p;
+  const listino = listinoId ? ((await client.from('listini').select('nome').eq('studio_id', studioId).eq('id', listinoId).maybeSingle()).data?.nome || `#${listinoId}`) : 'Base';
   return {
     ...anagraficaPaziente,
+    listino,
     ultime_note: (Array.isArray(annotazioni) ? annotazioni : []).slice(-10).map((n) => ({ data: n.data, testo: n.testo })),
     richiami_da_fare: richiami || [],
     prossimi_appuntamenti: (appuntamenti || []).filter((a) => a.stato !== 'annullato'),

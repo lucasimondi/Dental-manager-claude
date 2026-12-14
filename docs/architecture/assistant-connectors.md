@@ -1,5 +1,13 @@
 # Connettori ChatGPT, Gemini e Claude
 
+## PO update — connector does what Poliedron does in app (2026-12-14)
+PO: "tutto quello che fa il software lo deve fare il connettore". Phase 1 exposes all
+existing Poliedron patient/organisation writes and appointment change/cancel as
+`prepara_*` drafts with the same signed proposal, single-use claim and in-chat
+Conferma/Annulla; plus the read tools already allowed in app. Patient listino can be
+set by name on create/modify. Still excluded: prescription signing, deletions,
+general SQL. Documents (ricette, rimborsi) are phase 2.
+
 ## PO update — Claude as third client (2026-12-04)
 PO request: "abilita Claude come client del connettore". Claude (claude.ai, apps,
 Claude Code) uses the same server, OAuth flow, tools, confirmation and RLS as
