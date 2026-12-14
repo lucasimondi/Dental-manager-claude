@@ -323,3 +323,22 @@ test('domain services take a `db` parameter and never import/construct a Supabas
     assert.doesNotMatch(src, /createClient|from ['"]\.\.\/supabase\.js['"]/);
   }
 });
+
+// --- LISTINI-CONVENZIONI: plan items for a convention patient use its prices ---
+
+test('Listino convenzione: "Crea piano di cura per Isa Bergese con otturazione su 36, corona zirconio su 13" uses the patient list, base where missing', async () => {
+  const pricelist = PRICELIST.map((p, i) => ({ ...p, id: i + 1 }));
+  const patients = PATIENTS.map((p) => (p.id === 1 ? { ...p, listinoId: 9 } : p));
+  const listini = [{ id: 9, nome: 'Argonauti', prezzi: { 1: 65 }, vociExtra: [] }];
+  const command = 'Crea piano di cura per Isa Bergese con otturazione su 36, corona zirconio su 13';
+  const plan = buildActionPlan(parseCommand(command), { patients, plans: [], payments: [], pricelist, listini, homePermissions: FULL_PERMISSIONS, studioId: 's1' });
+  const db = createFakeDb();
+  const result = await runActionPlan(plan, { db, patients, homePermissions: FULL_PERMISSIONS });
+  assert.equal(result.outcome, RUN_OUTCOME.SUCCESS);
+  assert.deepEqual(db._dump().dm_pl[0].voci.map((v) => [v.prestazione, v.prezzo]), [['Otturazione composita', 65], ['Corona zirconio', 500]]);
+  // Same command for a patient without a list: base prices.
+  const plan2 = buildActionPlan(parseCommand(command.replace('Isa Bergese', 'Luca Bianchi')), { patients, plans: [], payments: [], pricelist, listini, homePermissions: FULL_PERMISSIONS, studioId: 's1' });
+  const db2 = createFakeDb();
+  await runActionPlan(plan2, { db: db2, patients, homePermissions: FULL_PERMISSIONS });
+  assert.deepEqual(db2._dump().dm_pl[0].voci.map((v) => v.prezzo), [80, 500]);
+});

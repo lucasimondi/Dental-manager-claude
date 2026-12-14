@@ -31,6 +31,7 @@ import { imparaDaRicetta } from '../../lib/poliedron/memoryRepository.js';
 import { useTeamState } from './PoliedronTeam';
 import { buildAlerts, alertsToDeliver, alertMarker, ACTION_LABEL } from '../../lib/poliedron/team/alerts.js';
 import { ACTIVITY_KIND } from '../../lib/domain/dataHealthActivities.js';
+import { useListini } from '../../lib/listini.js';
 import { deliverAlerts, closeSolvedAlerts, answerAlert, appendMessage as appendTeamMessage, unreadIn } from '../../lib/poliedron/team/threads.js';
 
 const summarizeStructuredResult = (result) => {
@@ -188,18 +189,20 @@ export default function Poliedron({
     homePermissions: quickActionCtx?.permissions || {},
   }), [permissionCtx, intelligencePermissions, isStudioAdmin, quickActionCtx]);
 
+  const listiniPoliedron = useListini(); // LISTINI-CONVENZIONI
   const processSources = useMemo(() => ({
     patients,
     plans,
     payments,
     pricelist,
+    listini: listiniPoliedron,
     appointments,
     recalls: richiami,
     activities: impegni,
     navigationIndex,
     actions,
     farmaciPreferiti,
-  }), [patients, plans, payments, pricelist, appointments, richiami, impegni, navigationIndex, actions, farmaciPreferiti]);
+  }), [patients, plans, payments, pricelist, listiniPoliedron, appointments, richiami, impegni, navigationIndex, actions, farmaciPreferiti]);
 
   useEffect(() => {
     pageRef.current = page;

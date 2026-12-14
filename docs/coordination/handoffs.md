@@ -5461,3 +5461,8 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Completed / files / DB / tests / risks / next: see `docs/coordination/current-task.md` entry LISTINI-CONVENZIONI.
 - Files: src/lib/listini.js, src/lib/supabase.js, src/App.jsx, src/components/{Listino,ListinoConvenzione,PazienteFormModal,PatientPlanEntry,AppointmentWorkspace,Piani,SchedaPaz,Agenda}.jsx, 2 css, supabase/migrations/20261213010000_listini_convenzioni.sql, supabase/tests/listini_convenzioni*.sql, tests/listini.test.mjs, tests/visual/listini-convenzioni.mjs, tests/visual/patient-entry.fixture.jsx (?listino=1), .github/workflows/listini-convenzioni.yml.
 - Exact next action: PO preview test, then "Mergia".
+
+
+## 2026-12-14 — LISTINI-POLIEDRON — Claude Code
+- Branch `claude/listini-poliedron`; details, files, tests and rollback in `docs/coordination/current-task.md` (LISTINI-POLIEDRON). No DB change.
+- Exact next action: PO "Mergia", then check the deploy-agente-assistente run.

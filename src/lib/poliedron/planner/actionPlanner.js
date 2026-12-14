@@ -9,6 +9,7 @@
    function in this module ever calls Supabase, and executeActionPlan()
    below is an explicit, tested no-op stub. */
 
+import { pricelistPerPaziente } from '../../../../supabase/functions/_shared/listiniCore.js';
 import { COMMAND_INTENT } from './commandParser.js';
 import { resolvePatient, resolveContextualPatient, PATIENT_RESOLUTION_STATUS } from './patientResolver.js';
 import { resolveProcedure, PROCEDURE_RESOLUTION_STATUS } from './procedureResolver.js';
@@ -173,7 +174,9 @@ const resolveProcedureStep = (procedureText, { pricelist }) => {
  *  already-resolved patient. `markCompleted`: whether this item should
  *  also be marked as executed (workflows A/B/C/E all mark completed;
  *  a plain CREATE_TREATMENT_PLAN item, per §16, does not). */
-function buildTreatmentItemSteps({ patientId, procedureText, toothText, markCompleted }, { plans, pricelist }) {
+function buildTreatmentItemSteps({ patientId, procedureText, toothText, markCompleted }, { plans, pricelist: pricelistBase = [], patients = [], listini = [] }) {
+  // LISTINI-CONVENZIONI: prezzi del listino del paziente (convenzione), base dove manca.
+  const pricelist = pricelistPerPaziente(pricelistBase, patients.find((p) => String(p?.id) === String(patientId)), listini);
   const steps = [];
   const warnings = [];
   const assumptions = [];
