@@ -2,11 +2,23 @@ import { prepareImpianti, executeImpianti, STRUMENTO_IMPIANTI } from './impianti
 import { preparePiani, executePiani, PIANI_TOOLS } from './piani.js';
 import { preparePagamenti, executePagamenti, PAGAMENTI_TOOLS } from './pagamenti.js';
 import { prepareAgenda, executeAgenda } from './agenda.js';
+import { preparePazienti, executePazienti, PAZIENTI_TOOLS } from './pazienti.js';
 import { signProposal, verifyProposal, claimProposal, studioToday } from './confirmation.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const schema = properties => ({ type: 'object', properties, additionalProperties: false });
 const patientSchema = { ...schema({ paziente_id: { type: 'integer' } }), required: ['paziente_id'] };
-const DRAFTS = { prepara_impianti: ['registra_impianti_paziente','impianti'], prepara_preventivo: ['crea_piano_cura','piani'], prepara_incasso: ['registra_pagamento_paziente','pagamenti'], prepara_appuntamento: ['crea_appuntamento','agenda'] };
+const DRAFTS = {
+  prepara_impianti: ['registra_impianti_paziente','impianti'], prepara_preventivo: ['crea_piano_cura','piani'], prepara_incasso: ['registra_pagamento_paziente','pagamenti'],
+  prepara_appuntamento: ['crea_appuntamento','agenda'], prepara_modifica_appuntamento: ['modifica_appuntamento','agenda'], prepara_annulla_appuntamento: ['elimina_appuntamento','agenda'],
+  prepara_paziente: ['crea_paziente','pazienti'], prepara_modifica_paziente: ['modifica_paziente','pazienti'], prepara_nota_paziente: ['aggiungi_nota_paziente','pazienti'],
+  prepara_richiamo: ['crea_richiamo','pazienti'], prepara_promemoria: ['crea_promemoria','pazienti'], prepara_impegno: ['crea_impegno_personale','pazienti'],
+};
+// Drafts that act on one existing patient (checked in the studio before preparing). The others
+// either create the patient, act on an appointment, or have an optional patient (promemoria).
+const PATIENT_DRAFTS = new Set(['registra_impianti_paziente','crea_piano_cura','registra_pagamento_paziente','crea_appuntamento','modifica_paziente','aggiungi_nota_paziente','crea_richiamo']);
+const APPOINTMENT_DRAFTS = new Set(['modifica_appuntamento','elimina_appuntamento']);
+const READS = ['cerca_pazienti','appuntamenti','disponibilita_agenda','catalogo_prestazioni','scheda_paziente','richiami','situazione_economica','kpi_controllo_gestione','andamento_kpi'];
+const DOMAIN_OF = (action) => Object.values(DRAFTS).find(([a]) => a === action)?.[1];
 export function verifiedTokenClaims(header) {
   // Call ONLY after auth.getUser verified this exact bearer token.
   try { const part = header.replace(/^Bearer\s+/i,'').split('.')[1]; return JSON.parse(atob(part.replace(/-/g,'+').replace(/_/g,'/'))); } catch { return {}; }
@@ -25,7 +37,7 @@ export async function authorizeConnector(client, claims, studioId) {
 }
 export function connectorTools(allowedNames, tools) {
   const output = [];
-  for (const name of ['cerca_pazienti','appuntamenti','disponibilita_agenda','catalogo_prestazioni']) {
+  for (const name of READS) {
     const source = tools.find(t => t.name === name);
     if (source && allowedNames.has(name)) output.push({ name, description: source.description, inputSchema: source.input_schema, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } });
   }
@@ -33,16 +45,21 @@ export function connectorTools(allowedNames, tools) {
     for (const [name, description] of [['ultimi_appuntamenti_paziente','Ultimi dieci appuntamenti passati del paziente. Una data di agenda non prova la data di chirurgia: chiedi conferma.'],['impianti_paziente','Impianti registrati del paziente.'],['piani_paziente','Piani/preventivi reali del paziente.']]) output.push({ name, description, inputSchema: patientSchema, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } });
   }
   for (const [name, [action]] of Object.entries(DRAFTS)) {
-    const source = [...tools, STRUMENTO_IMPIANTI, ...PIANI_TOOLS, ...PAGAMENTI_TOOLS].find(t => t.name === action);
-    if (source && allowedNames.has(action)) output.push({ name, description: `Prepara un riepilogo da dati espliciti dell’utente/foto leggibile; non registra ancora. Restituisce il riepilogo da mostrare nella chat; attendi una nuova risposta Conferma o Annulla prima di usare conferma_richiesta. Il link è facoltativo. Chiedi i dati mancanti; non inventare paziente, prezzo, dente o data. ${action === 'registra_impianti_paziente' ? STRUMENTO_IMPIANTI.description : ''}`, inputSchema: action === 'registra_pagamento_paziente' ? { ...source.input_schema, required: [...source.input_schema.required, 'data', 'metodo', 'stato'] } : source.input_schema, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } });
+    const source = [...tools, STRUMENTO_IMPIANTI, ...PIANI_TOOLS, ...PAGAMENTI_TOOLS, ...PAZIENTI_TOOLS].find(t => t.name === action);
+    const extra = action === 'registra_impianti_paziente' ? STRUMENTO_IMPIANTI.description
+      : APPOINTMENT_DRAFTS.has(action) ? `${source?.description || ''} Usa l’id dell’appuntamento letto con appuntamenti.`
+      : DOMAIN_OF(action) === 'pazienti' ? (source?.description || '').replace(/Eseguito subito se i dati sono validi\. /, '') : '';
+    if (source && allowedNames.has(action)) output.push({ name, description: `Prepara un riepilogo da dati espliciti dell’utente/foto leggibile; non registra ancora. Restituisce il riepilogo da mostrare nella chat; attendi una nuova risposta Conferma o Annulla prima di usare conferma_richiesta. Il link è facoltativo. Chiedi i dati mancanti; non inventare paziente, prezzo, dente o data. ${extra}`.trim(), inputSchema: action === 'registra_pagamento_paziente' ? { ...source.input_schema, required: [...source.input_schema.required, 'data', 'metodo', 'stato'] } : source.input_schema, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } });
   }
   output.push({ name: 'conferma_richiesta', description: 'Esegui SOLO dopo aver mostrato il summary integrale all’utente e ricevuto una sua nuova risposta esplicita Conferma oppure Annulla. Non chiamare insieme alla preparazione. Esegue esclusivamente la richiesta immutabile indicata, senza aprire Poliedra. Non ripetere dopo errore/esito incerto.', inputSchema: { ...schema({ richiesta_id: { type: 'string', format: 'uuid' }, decisione: { type: 'string', enum: ['Conferma','Annulla'] } }), required: ['richiesta_id','decisione'] }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } });
   output.push({ name: 'stato_richiesta', description: 'Esito della richiesta. Solo done con risultato verificato significa registrato. Non ripetere automaticamente dopo esito incerto.', inputSchema: { ...schema({ richiesta_id: { type: 'string', format: 'uuid' } }), required: ['richiesta_id'] }, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } });
   return output.map(t => ({ ...t, securitySchemes: [{ type: 'oauth2', scopes: ['openid'] }], _meta: { securitySchemes: [{ type: 'oauth2', scopes: ['openid'] }] } }));
 }
 async function prepareDomain(client, name, domain, args, studioId) {
-  const observed = { patients: new Set([args.paziente_id]), appointments: new Set() };
+  // The connector already checked the patient/appointment belongs to the studio before this call.
+  const observed = { patients: new Set([args.paziente_id]), appointments: new Set([args.appuntamento_id]) };
   return domain === 'impianti' ? prepareImpianti(client, args, studioId, observed)
+    : domain === 'pazienti' ? preparePazienti(client, name, args, studioId, observed)
     : domain === 'piani' ? preparePiani(client, name, args, studioId, observed)
     : domain === 'pagamenti' ? preparePagamenti(client, name, args, studioId, observed)
     : prepareAgenda(client, name, args, studioId, observed);
@@ -64,7 +81,7 @@ export async function runConnector({ request, client, claims, studioId, userId, 
     try {
       if (cancelled) { await claimProposal(client, proposal); out = { text: 'Operazione annullata. Nessuna modifica eseguita.' }; }
       else {
-        out = proposal.impianti ? await executeImpianti(client, proposal) : proposal.piani ? await executePiani(client, proposal) : proposal.pagamenti ? await executePagamenti(client, proposal) : await executeAgenda(client, proposal);
+        out = proposal.impianti ? await executeImpianti(client, proposal) : proposal.pazienti ? await executePazienti(client, proposal) : proposal.piani ? await executePiani(client, proposal) : proposal.pagamenti ? await executePagamenti(client, proposal) : await executeAgenda(client, proposal);
         await log(proposal, out);
       }
     } catch { out = { text: 'Esito non confermato. Controlla i dati prima di ripetere; nessun tentativo automatico.', uncertain: true }; }
@@ -85,9 +102,20 @@ export async function runConnector({ request, client, claims, studioId, userId, 
     if (request.name === 'cerca_pazienti' && (typeof args.query !== 'string' || args.query.trim().length < 2 || args.query.length > 80)) throw new Error('Indica almeno due caratteri del nome.');
     return read(request.name, args);
   }
-  if (!Number.isSafeInteger(args.paziente_id) || args.paziente_id <= 0) throw new Error('Scegli il paziente trovato nel gestionale.');
-  const { data: patient, error } = await client.from('patients').select('id, nome, cognome').eq('studio_id', studioId).eq('id', args.paziente_id).single();
-  if (error || !patient) throw new Error('Paziente non disponibile nello studio.');
+  const action = draft?.[0];
+  const needsPatient = patientRead || PATIENT_DRAFTS.has(action) || (['crea_promemoria','modifica_appuntamento'].includes(action) && args.paziente_id != null);
+  let patient = null;
+  if (needsPatient) {
+    if (!Number.isSafeInteger(args.paziente_id) || args.paziente_id <= 0) throw new Error('Scegli il paziente trovato nel gestionale.');
+    const { data, error } = await client.from('patients').select('id, nome, cognome').eq('studio_id', studioId).eq('id', args.paziente_id).single();
+    if (error || !data) throw new Error('Paziente non disponibile nello studio.');
+    patient = data;
+  } else if (args.paziente_id != null) throw new Error('Questa operazione non richiede un paziente.');
+  if (APPOINTMENT_DRAFTS.has(action)) {
+    if (!Number.isSafeInteger(args.appuntamento_id) || args.appuntamento_id <= 0) throw new Error('Indica l’appuntamento letto con appuntamenti.');
+    const { data, error } = await client.from('appointments').select('id').eq('studio_id', studioId).eq('id', args.appuntamento_id).single();
+    if (error || !data) throw new Error('Appuntamento non disponibile nello studio.');
+  }
   if (patientRead) {
     if (request.name === 'piani_paziente') return read('storico_paziente', args);
     const implants = request.name === 'impianti_paziente';
@@ -99,7 +127,7 @@ export async function runConnector({ request, client, claims, studioId, userId, 
   }
   const [name, domain] = draft;
   if (domain === 'pagamenti' && (!args.data || !args.metodo || !args.stato)) throw new Error('Indica data, metodo e se il pagamento è stato ricevuto.');
-  if (domain === 'agenda' && args.forza_sovrapposizione) throw new Error('Scegli uno slot libero, nessuna sovrapposizione forzata dal connettore.');
+  if (domain === 'agenda' && args.forza_sovrapposizione === true) throw new Error('Scegli uno slot libero, nessuna sovrapposizione forzata dal connettore.');
   const prepared = await prepareDomain(client, name, domain, args, studioId);
   const id = crypto.randomUUID(), expiresAt = Date.now() + 10 * 60 * 1000;
   const proposal = { id, userId, studioId, name, [domain]: prepared, expiresAt, connectorClientId: claims.client_id, connectorInput: args };

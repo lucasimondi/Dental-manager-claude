@@ -13,7 +13,13 @@ export const MAX_ORE = 10;
 export const TIPI_IMPEGNO = ['Verifica', 'Interrogazione', 'Compito', 'Sport', 'Colloquio', 'Riunione', 'Scadenza', 'Gita', 'Festa', 'Altro'];
 export const ETICHETTA_ORARIO = 'Orario settimanale';
 // Gli stessi colori delle schede (personal.css, .pp-md-*).
-export const COLORE_HEX = { blu: '#2f6fd6', ambra: '#c27c0e', verde: '#1f8a5b', viola: '#7a4fd0', cielo: '#1d8bb0', rosa: '#c2477e' };
+// BIMBE-COMPLETA: le 12 tinte che una bimba sceglie per sé (tavola 8); le vecchie restano per le schede già fatte.
+export const COLORI_BIMBE = [
+  ['viola', 'Viola', '#7a4fd0'], ['fucsia', 'Fucsia', '#b5179e'], ['fragola', 'Fragola', '#d1284f'], ['arancio', 'Arancio', '#d0561b'],
+  ['sole', 'Sole', '#a8730a'], ['prato', 'Prato', '#2f8a2f'], ['mare', 'Mare', '#0b6e8a'], ['cielo', 'Cielo', '#1d8bb0'],
+  ['notte', 'Notte', '#2b3f8f'], ['lilla', 'Lilla', '#8e5bd6'], ['laguna', 'Laguna', '#0f8073'], ['pietra', 'Pietra', '#5f5a55'],
+];
+export const COLORE_HEX = { blu: '#2f6fd6', ambra: '#c27c0e', verde: '#1f8a5b', rosa: '#c2477e', ...Object.fromEntries(COLORI_BIMBE.map(([id, , hex]) => [id, hex])) };
 export const coloreBimba = (s) => COLORE_HEX[s?.colore] || COLORE_HEX.viola;
 export const inizialeBimba = (s) => (pulito(s?.nome).slice(0, 1) || '?').toUpperCase();
 export const primoNome = (s) => pulito(s?.nome).split(' ')[0] || 'Bimba';

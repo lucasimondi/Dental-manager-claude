@@ -5,7 +5,10 @@
 // (si aggiungono senza cambiare il database), le date con «avviso» diventano scadenze. Qui solo dati e testo,
 // senza React: l'app e i test usano le stesse funzioni.
 const esito = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
-import { campoOrarioPulito, lezioneValida, oraValida } from './bimbeScuola.js'; // BIMBE-SCUOLA
+import { campoOrarioPulito, COLORI_BIMBE, lezioneValida, oraValida } from './bimbeScuola.js'; // BIMBE-SCUOLA
+// BIMBE-COMPLETA: il simbolo scelto dalla bimba è un campo nascosto della scheda (tavola 8).
+const SIMBOLI_VALIDI = ['stella', 'cuore', 'luna', 'fiore', 'fulmine', 'nota'];
+const nascosto = (c) => c.tipo === 'orario' || c.tipo === 'simbolo';
 
 const pulito = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
@@ -132,9 +135,9 @@ export function nuovaCosa(idAmbito, tipo, nome = '', ordine = 0) {
 export const gruppiDi = (idAmbito) => ambito(idAmbito)?.gruppi || [['altro', 'Altro']];
 export const campiDi = (s, gruppo) => {
   const validi = gruppiDi(s.ambito).map(([g]) => g);
-  return (s.campi || []).map((c, i) => ({ ...c, i })).filter((c) => (validi.includes(c.gruppo) ? c.gruppo : 'altro') === gruppo);
+  return (s.campi || []).map((c, i) => ({ ...c, i })).filter((c) => c.tipo !== 'simbolo' && (validi.includes(c.gruppo) ? c.gruppo : 'altro') === gruppo);
 };
-export const daCompilare = (s) => (s.campi || []).filter((c) => c.tipo !== 'orario' && !pulito(c.valore)).length;
+export const daCompilare = (s) => (s.campi || []).filter((c) => !nascosto(c) && !pulito(c.valore)).length;
 
 /* ---------- date e scadenze ---------- */
 
@@ -228,7 +231,7 @@ export function campiCosa(s, idAmbito = s.ambito) {
   if ('descrizione' in s) out.descrizione = pulito(s.descrizione) || null;
   if ('note' in s) out.note = String(s.note ?? '').trim() || null;
   if ('tipo' in s) out.tipo = a?.tipi.some(([t]) => t === s.tipo) ? s.tipo : 'altro';
-  if ('colore' in s) out.colore = COLORI.includes(s.colore) ? s.colore : COLORI[0];
+  if ('colore' in s) out.colore = COLORI.includes(s.colore) || (idAmbito === 'bimbe' && COLORI_BIMBE.some(([c]) => c === s.colore)) ? s.colore : COLORI[0];
   if ('ordine' in s) out.ordine = Number(s.ordine) || 0;
   if ('foto' in s) {
     const f = s.foto || null;
@@ -238,6 +241,7 @@ export function campiCosa(s, idAmbito = s.ambito) {
   if ('campi' in s) {
     out.campi = (s.campi || []).map((c) => {
       if (c.tipo === 'orario' && gruppi.includes('orario')) return campoOrarioPulito(c); // BIMBE-SCUOLA
+      if (c.tipo === 'simbolo' && idAmbito === 'bimbe') return { gruppo: 'bimba', etichetta: 'Simbolo', valore: SIMBOLI_VALIDI.includes(c.valore) ? c.valore : '', tipo: 'simbolo', avviso: false };
       const tipo = TIPI_CAMPO.some(([t]) => t === c.tipo) ? c.tipo : 'testo';
       const valore = tipo === 'data' ? (dataIso(c.valore) || pulito(c.valore)) : tipo === 'password' ? String(c.valore ?? '').slice(0, 200) : pulito(c.valore); // una password resta com'è
       return { gruppo: gruppi.includes(c.gruppo) ? c.gruppo : 'altro', etichetta: pulito(c.etichetta) || 'Campo', valore, tipo, avviso: tipo === 'data' && Boolean(c.avviso) };

@@ -13,5 +13,5 @@ const q = new URLSearchParams(location.search), ambito = q.get('ambito') || 'aut
 window.acTest = { toast: [], aperte: [] };
 const ctx = { esegui: async (fn) => fn(), mostra: (t) => window.acTest.toast.push(t), apri: (p) => window.acTest.aperte.push(p), versione: 0 };
 createRoot(document.getElementById('root')).render(q.get('sola')
-  ? <AppSola id={ambito} />
+  ? <AppSola id={ambito} famiglia={q.has('famiglia')} />
   : <div className="pp-app"><main className="pp-pagina"><AppCose ambito={ambito} ctx={ctx} /></main></div>);

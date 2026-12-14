@@ -84,7 +84,7 @@ test('database: solo blocchi cifrati, storico alla modifica, archivia invece di 
 });
 
 test('migrazione: solo Luca, niente delete, niente colonne in chiaro per la password', () => {
-  const sql = readFileSync('supabase/archivio/migrations/20261214180000_password_mie.sql', 'utf8');
+  const sql = readFileSync('supabase/archivio/migrations/20261214190000_password_mie.sql', 'utf8');
   assert.match(sql, /alter table password_mie enable row level security/);
   assert.match(sql, /revoke all on password_mie from public, anon, authenticated/);
   assert.match(sql, /grant select, insert on password_mie to authenticated/);
