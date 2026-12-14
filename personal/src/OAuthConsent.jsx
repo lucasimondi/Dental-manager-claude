@@ -21,9 +21,9 @@ export default function OAuthConsent({ client = archivioDb, navigate = browserNa
     let active = true;
     client.auth.getSession().then(({ data, error: authError }) => {
       if (!active) return;
-      if (authError) setError('Accesso non verificato. Riavvia il collegamento da ChatGPT.');
+      if (authError) setError('Accesso non verificato. Riavvia il collegamento da Claude o ChatGPT.');
       setSession(data?.session || null);
-    }).catch(() => active && setError('Accesso non verificato. Riavvia il collegamento da ChatGPT.'));
+    }).catch(() => active && setError('Accesso non verificato. Riavvia il collegamento da Claude o ChatGPT.'));
     const { data } = client.auth.onAuthStateChange((_event, value) => { if (active) setSession(value); });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, [client, invalid]);
@@ -33,10 +33,10 @@ export default function OAuthConsent({ client = archivioDb, navigate = browserNa
     if (!session || invalid) return;
     let active = true;
     async function load() {
-      if (!client.auth.oauth) throw new Error('OAuth non disponibile. Riavvia il collegamento da ChatGPT.');
+      if (!client.auth.oauth) throw new Error('OAuth non disponibile. Riavvia il collegamento da Claude o ChatGPT.');
       const { data, error: oauthError } = await client.auth.oauth.getAuthorizationDetails(authorizationId);
       if (!active) return;
-      if (oauthError || !data) throw new Error('Richiesta scaduta o non disponibile. Riavvia il collegamento da ChatGPT.');
+      if (oauthError || !data) throw new Error('Richiesta scaduta o non disponibile. Riavvia il collegamento da Claude o ChatGPT.');
       if (data.redirect_url) navigate(consentRedirectUrl(data.redirect_url));
       else if (data.authorization_id === authorizationId && data.client?.name) setDetails(data);
       else throw new Error('Richiesta di collegamento non valida.');
@@ -51,7 +51,7 @@ export default function OAuthConsent({ client = archivioDb, navigate = browserNa
     try {
       const action = approve ? 'approveAuthorization' : 'denyAuthorization';
       const { data, error: oauthError } = await client.auth.oauth[action](authorizationId, { skipBrowserRedirect: true });
-      if (oauthError || !data?.redirect_url) throw new Error('Esito non verificato. Riavvia il collegamento da ChatGPT prima di riprovare.');
+      if (oauthError || !data?.redirect_url) throw new Error('Esito non verificato. Riavvia il collegamento da Claude o ChatGPT prima di riprovare.');
       navigate(consentRedirectUrl(data.redirect_url));
     } catch (e) {
       setError(e.message);
