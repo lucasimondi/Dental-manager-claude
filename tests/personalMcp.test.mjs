@@ -1,5 +1,6 @@
 // CONNETTORE-PERSONAL (PO 2026-12-14): Claude/ChatGPT read and write Poliedra Personal with the
-// owner's delegated token; no DELETE, no clinical documents, no Cassaforte codes, Gmail only drafts.
+// owner's delegated token; no DELETE, no Cassaforte codes, Gmail only drafts. Clinical documents
+// visible on request (PO 2026-12-14: "fai vedere quello che chiedo tutto").
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -73,12 +74,12 @@ test('tools: read, search, write, Drive, upload; never a delete tool or a sendin
   assert.equal(/service_role|SERVICE_ROLE/.test(src), false);
 });
 
-test('leggi: filters encoded, documents always exclude patients, Cassaforte codes removed', async () => {
+test('leggi: filters encoded, patients visible on request (PO 2026-12-14), Cassaforte codes removed', async () => {
   const s = setup({ rest: url => (url.includes('/banche') ? [{ id: 1, banca: 'X', cassaforte: { v: 'secret' } }] : [{ id: 'a', fascicolo: 'fiscale' }, { id: 'b', fascicolo: 'clinico_pazienti' }]) });
   let out = await request(s.handler, call('leggi', { tabella: 'documenti', filtri: [{ colonna: 'ente', op: 'ilike', valore: '*enel*' }, { colonna: 'tag', op: 'cs', valore: ['a b'] }], ordina: 'data_documento.desc', limite: 5 }));
   const url = decodeURIComponent(restCalls(s)[0].url);
-  assert.match(url, /fascicolo=neq\.clinico_pazienti/); assert.match(url, /ente=ilike\.\*enel\*/); assert.match(url, /tag=cs\.\{"a b"\}/); assert.match(url, /order=data_documento\.desc/); assert.match(url, /limit=5/);
-  assert.deepEqual(out.body.result.structuredContent.righe.map(r => r.id), ['a']);
+  assert.doesNotMatch(url, /fascicolo=neq/, 'PO 2026-12-14: patients visible on request'); assert.match(url, /ente=ilike\.\*enel\*/); assert.match(url, /tag=cs\.\{"a b"\}/); assert.match(url, /order=data_documento\.desc/); assert.match(url, /limit=5/);
+  assert.deepEqual(out.body.result.structuredContent.righe.map(r => r.id), ['a', 'b']);
   out = await request(s.handler, call('leggi', { tabella: 'banche' }));
   assert.equal('cassaforte' in out.body.result.structuredContent.righe[0], false);
   out = await request(s.handler, call('leggi', { tabella: 'push_chiavi' }));
@@ -92,7 +93,7 @@ test('injection-shaped names, selects and orders are refused before any request'
   assert.throws(() => selectOk('id&delete=1'));
   assert.throws(() => ordinaOk('id;x'));
   assert.equal(filtroQuery({ colonna: 'id', op: 'in', valore: ['a,b', 'c"d'] })[1], 'in.("a,b","c\\"d")');
-  assert.deepEqual(pulisci([{ chiave: 'personal:banche-cassaforte' }, { chiave: 'x', doc: { fascicolo: 'clinico_pazienti', titolo: 'paziente' } }]), [{ chiave: 'x', doc: null }]);
+  assert.deepEqual(pulisci([{ chiave: 'personal:banche-cassaforte' }, { chiave: 'x', doc: { fascicolo: 'clinico_pazienti', titolo: 'paziente' } }]), [{ chiave: 'x', doc: { fascicolo: 'clinico_pazienti', titolo: 'paziente' } }]);
 });
 
 test('inserisci and aggiorna: allow-listed tables, bounded rows, no Cassaforte, no new documents', async () => {
@@ -102,7 +103,7 @@ test('inserisci and aggiorna: allow-listed tables, bounded rows, no Cassaforte, 
   out = await request(s.handler, call('aggiorna', { tabella: 'scadenze', filtri: [{ colonna: 'id', op: 'eq', valore: 1 }], valori: { completata: true } }));
   assert.equal(out.body.result.structuredContent.quante, 1);
   assert.equal(restCalls(s).filter(c => c.options.method === 'PATCH').length, 1);
-  for (const [n, a] of [['inserisci', { tabella: 'documenti', righe: [{ titolo: 'x' }] }], ['inserisci', { tabella: 'famiglia_accessi', righe: [{ email: 'a@b.it' }] }], ['inserisci', { tabella: 'banche', righe: [{ banca: 'x', cassaforte: {} }] }], ['aggiorna', { tabella: 'scadenze', filtri: [], valori: { completata: true } }], ['aggiorna', { tabella: 'impostazioni_app', filtri: [{ colonna: 'chiave', op: 'eq', valore: 'x' }], valori: { chiave: 'personal:banche-cassaforte' } }], ['aggiorna', { tabella: 'documenti', filtri: [{ colonna: 'id', op: 'eq', valore: 'x' }], valori: { fascicolo: 'clinico_pazienti' } }]]) {
+  for (const [n, a] of [['inserisci', { tabella: 'documenti', righe: [{ titolo: 'x' }] }], ['inserisci', { tabella: 'famiglia_accessi', righe: [{ email: 'a@b.it' }] }], ['inserisci', { tabella: 'banche', righe: [{ banca: 'x', cassaforte: {} }] }], ['aggiorna', { tabella: 'scadenze', filtri: [], valori: { completata: true } }], ['aggiorna', { tabella: 'impostazioni_app', filtri: [{ colonna: 'chiave', op: 'eq', valore: 'x' }], valori: { chiave: 'personal:banche-cassaforte' } }]]) {
     const before = restCalls(s).length;
     const r = await request(s.handler, call(n, a)); assert.equal(r.body.result.isError, true, JSON.stringify(a));
     assert.equal(restCalls(s).length, before, 'refused before any database call');
@@ -116,11 +117,10 @@ test('aggiorna refuses filters that touch more than 50 rows', async () => {
   assert.equal(restCalls(s).some(c => c.options.method === 'PATCH'), false);
 });
 
-test('leggi_documento: patients excluded at the source, text and image returned as data', async () => {
+test('leggi_documento: text and image returned as data', async () => {
   const png = Buffer.from('fake-png').toString('base64');
   const s = setup({ rest: url => (url.includes('/documenti_testo') ? [{ stato: 'letto', testo: 'POLIZZA 123' }] : [{ id: '11111111-1111-1111-1111-111111111111', fascicolo: 'assicurazioni', drive_file_id: 'abcdefghijkl', mime_type: 'image/png', ricerca: 'tsv' }]), script: b => (b.azione === 'file' ? { ok: true, mime: 'image/png', dati: png } : { ok: false }) });
   const r = await request(s.handler, call('leggi_documento', { id: '11111111-1111-1111-1111-111111111111' }));
-  assert.match(decodeURIComponent(restCalls(s)[0].url), /fascicolo=neq\.clinico_pazienti/);
   assert.equal(r.body.result.structuredContent.testo, 'POLIZZA 123');
   assert.equal('ricerca' in r.body.result.structuredContent.documento, false);
   assert.deepEqual(r.body.result.content[1], { type: 'image', data: png, mimeType: 'image/png' });
