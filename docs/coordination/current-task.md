@@ -1345,3 +1345,18 @@
 - ROLLBACK: revert the PR; `drop function if exists public.poliedra_connector_grant_attivo(uuid);` on archivio-documenti.
 - LIVE 2026-12-14 (after PR #412): PO connected Claude (archive Auth: dynamic client «Claude», consent active). Read-only smoke via the connector: leggi scadenze OK (33 between 14/12 and 31/01), cerca_documenti OK; `cerca` (cerca_archivio_v2) hit the API statement timeout → fix: fallback to cerca_documenti + hide index columns ricerca/testo_ricerca.
 - PO DECISION 2026-12-14 (verbatim): "Mergia 3 fai vedere quello che chiedo tutto" → PRODUCT_OWNER_DECISION_REQUIRED resolved: clinical documents (clinico_pazienti) now visible through the Personal connector on request (forced filter and redaction removed; instructions tell the assistant to show them only when asked). Recorded in poliedron/archivio/CLAUDE.md §3. Import script unchanged.
+
+
+# Current task — PASSWORD-MIE: password di Google in Personal (2026-12-14)
+
+- PO: «possiamo prendere le password di google password e inserirle in password mie su poliedra?» → mockup «Password Personal» (colori di Personal) → «Costruisci».
+- Branch `claude/tender-ritchie-dz5mo5`. Stato: costruito e verificato, in attesa di «Mergia».
+- Cosa fa:
+  - la sezione Password di Personal diventa un'app cifrata con la Cassaforte di Banche (stessa password e impronta; si chiude dopo 4 minuti fermi o uscendo dall'app);
+  - importa il CSV di Google Password Manager, letto solo nel browser: nuove / cambiate (la vecchia va nello storico cifrato) / già uguali saltate; avviso di cancellare il CSV;
+  - elenco A-Z con ricerca (mai nella password), filtri Tutte / Doppie / Archiviate; scheda con Mostra / Copia (appunti svuotati dopo 30 s), storico, Modifica con Genera e avviso di doppione, Archivia/Ripristina (mai cancellazioni).
+- Prima il registro condiviso dello Studio (`password_personali`, in chiaro) si vedeva anche in Personal: era vuoto (0 righe). Ora resta solo nello Studio, invariato.
+- Database: archivio `password_mie` (migrazione `20261214190000_password_mie.sql`, additiva, RLS `e_proprietario()`, niente delete). Da applicare al merge.
+- Non esposta al connettore Claude/ChatGPT (test), né alla ricerca.
+- Codice: `useCassaforte` spostato in `personal/src/lib/useCassaforte.js` (Banche invariata, 60 s); `cifra`/`decifra` con parametro `ambito` (default `banche`).
+- Verifica: npm test, build, build:personal, prova visiva sintetica `tests/visual/personal-password.mjs` (telefono chiaro e scuro, desktop).
