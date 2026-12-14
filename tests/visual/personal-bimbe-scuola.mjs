@@ -40,6 +40,7 @@ try {
       return route.abort();
     });
     await page.goto('http://127.0.0.1:5188/tests/visual/personal-app-cose.html?ambito=bimbe&sola=1');
+    await page.getByRole('button', { name: 'Bimbe', exact: true }).click(); // BIMBE-COMPLETA: le schede stanno nella parte «Bimbe»
     await page.getByRole('heading', { name: 'Prossimi impegni' }).waitFor({ timeout: 20000 });
     const oggi = page.locator('.pp-bs-oggi');
     assert.ok(await oggi.getByText('Oggi a scuola').isVisible(), `${nome}: Oggi a scuola`);

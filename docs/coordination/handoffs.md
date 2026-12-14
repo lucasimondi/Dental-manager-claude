@@ -5444,3 +5444,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2178/2178; build PASS; visual tastiera PASS (fails on master), agenda-linea PASS.
 - RISKS: CSS cap applies to every shared Modal on phone; workspace sheet excluded.
 - NEXT ACTION: PO "Mergia" → merge + deploy check; PO real-phone check.
+
+## 2026-12-14 — Claude Code — BIMBE-COMPLETA
+- TASK BIMBE-COMPLETA; OWNER Claude Code; previous task NAV-GEMMA-DEFAULT / agenda work (Claude Code, merged #409/#410); BRANCH `claude/hopeful-ride-w8l15r` from 152f51a.
+- OBJECTIVE: complete the Bimbe app for Luca, the mamma (Monica) and the girls: mockup boards 6–11 (home, week agenda, colour/symbol, shared expenses, visits, documents).
+- FILES: personal/src/cose/{BimbeCasa,BimbeSpese,BimbeDocumenti,BimbaPallino}.jsx (new), personal/src/cose/bimbeCasa.css (new), personal/src/lib/bimbeCasa.js (new), personal/src/lib/{mieCose,bimbeScuola}.js, personal/src/cose/{AppCose,AppSola,BimbeScuola}.jsx, personal/src/sezioni/bimbe/index.jsx, supabase/archivio/migrations/20261214120000_bimbe_completa.sql (new), tests/bimbeCasa.test.mjs (new), tests/{archivioPersonale,bimbeScuola}.test.mjs, tests/visual/personal-bimbe-casa.mjs (new), tests/visual/{personal-app-cose.mjs,personal-app-cose.fixture.jsx,personal-bimbe-scuola.mjs}, coordination.
+- DATABASE: one migration on archivio-documenti (2 tables, 2 functions, private bucket + 2 storage policies), NOT applied.
+- TESTS: npm test 2199/2199; build + build:personal PASS; visual personal-bimbe-casa, personal-bimbe-scuola, personal-app-cose PASS.
+- RISKS: new RLS surface for family accounts (only bimbe tables/bucket, scoped to live 'bimbe' cards; spese only for 'adulto'); girls' documents/referti readable by every active family account (PO choice); symbol stored as a hidden card field.
+- NEXT ACTION: PO "Vai" → apply migration, verify policies with rolled-back simulations; PO "Mergia" → PR + merge + Vercel check; then accesses.

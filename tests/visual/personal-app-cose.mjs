@@ -121,7 +121,7 @@ try {
     assert.equal(await page.getByRole('button', { name: 'Documenti' }).count(), 0, `${nome}: l'app a sé non apre pagine di Personal`);
     await page.screenshot({ path: `${out}/${nome}-casa-a-se.png` });
     await page.goto('http://127.0.0.1:5187/tests/visual/personal-app-cose.html?ambito=bimbe&sola=1');
-    await page.getByRole('link', { name: 'Apri Personal' }).waitFor(); await page.locator('.pp-ac-scheda h3').first().waitFor();
+    await page.getByRole('link', { name: 'Apri Personal' }).waitFor(); await page.getByRole('button', { name: 'Bimbe', exact: true }).click(); await page.locator('.pp-ac-scheda h3').first().waitFor(); // BIMBE-COMPLETA
     assert.match(await page.locator('.pp-ac-sola-barra').innerText(), /Bimbe/);
     await page.screenshot({ path: `${out}/${nome}-bimbe-a-se.png` });
     assert.deepEqual(errors, [], `${nome}: nessun errore`);
