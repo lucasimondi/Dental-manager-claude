@@ -4,6 +4,7 @@ import { fetchSaldiApertiStudio } from '../lib/domain/incassiService.js';
 import { Btn, Crd, EmptyState, ErrorState, Fld, Inp, LoadingState, Modal, PageHeader, Sel, SelettorePaziente } from './ui';
 import UploadDocumento from './ui/UploadDocumentoSpesa.jsx';
 import IncassoModal from './IncassoModal.jsx';
+import DaPrendere from './DaPrendere.jsx';
 import { addReceivableToLatestPlan, buildContextualPayment, planAssignmentForPatient, unassignedPaymentsNeedingAssignment } from '../lib/domain/incassiActions.js';
 import { matchPaymentsToPatients, flagPossibleDuplicates, riepilogoEstrattoConto, buildPaymentsFromEstrattoConto } from '../lib/domain/estrattoContoService.js';
 
@@ -72,9 +73,6 @@ export default function Incassi({ studioId, patients = [], plans = [], payments 
   }, [autoOpenNew]);
 
   const patientById = useMemo(() => new Map(patients.map((patient) => [String(patient.id), patient])), [patients]);
-  const sortedRows = useMemo(() => [...rows].sort((a, b) => sortBy === 'giorni'
-    ? Number(b.giorni_apertura || 0) - Number(a.giorni_apertura || 0) || Number(b.saldo_piano || 0) - Number(a.saldo_piano || 0)
-    : Number(b.saldo_piano || 0) - Number(a.saldo_piano || 0) || Number(b.giorni_apertura || 0) - Number(a.giorni_apertura || 0)), [rows, sortBy]);
 
   const changeSort = (value) => {
     setSortBy(value);
@@ -86,6 +84,14 @@ export default function Incassi({ studioId, patients = [], plans = [], payments 
     .filter((payment) => String(payment.stato || '').toLowerCase() === 'pagato' && String(payment.data || '').startsWith(currentPrefix))
     .reduce((sum, payment) => sum + Number(payment.importo || 0), 0);
   const outstanding = rows.reduce((sum, row) => sum + Number(row.saldo_piano || 0), 0);
+  const daPrendereOra = rows.reduce((sum, row) => sum + Number(row.eseguito_non_pagato || 0), 0);
+
+  // DA-PRENDERE: «Incassa» su una riga propone quanto c'è da prendere per il
+  // lavoro già eseguito (eseguito_non_pagato), altrimenti il saldo del piano.
+  const incassaRiga = (row) => openIncasso({
+    pazienteId: String(row.paziente_id), lockedPianoId: row.piano_id,
+    importo: String(Number(row.eseguito_non_pagato) > 0 ? row.eseguito_non_pagato : (row.saldo_piano || '')), nota: `Saldo ${row.titolo || 'piano'}`,
+  });
 
   const openPatient = (row) => {
     const patient = patientById.get(String(row.paziente_id));
@@ -181,12 +187,6 @@ export default function Incassi({ studioId, patients = [], plans = [], payments 
             <button key={id} type="button" className={`pol-tab${period === id ? ' is-active' : ''}`} onClick={() => setPeriod(id)}>{label}</button>
           ))}
         </div>
-        <label className="incassi-sort">Ordina
-          <select value={sortBy} onChange={(event) => changeSort(event.target.value)}>
-            <option value="saldo">Importo più alto</option>
-            <option value="giorni">Attesa più lunga</option>
-          </select>
-        </label>
         <Btn ch="Allega foto o PDF" ic="file" v="sec" onClick={() => setEstrattoContoOpen(true)} />
         <Btn ch="Registra da incassare" ic="add" v="sec" onClick={() => setModal(true)} />
         <Btn ch="Registra incasso" ic="eur" onClick={() => openIncasso()} />
@@ -200,7 +200,7 @@ export default function Incassi({ studioId, patients = [], plans = [], payments 
           <span>Incassato</span><strong>{euro(collected)}</strong><small>{period === 'mese' ? 'nel mese corrente' : "nell'anno corrente"} · tocca per l'elenco</small>
         </button>
         <button type="button" className={`incassi-kpi is-outstanding${activeView === 'outstanding' ? ' is-active' : ''}`} onClick={() => setActiveView('outstanding')}>
-          <span>Da incassare</span><strong>{euro(outstanding)}</strong><small>saldo totale dei piani aperti · tocca per l'elenco</small>
+          <span>Da incassare</span><strong>{euro(outstanding)}</strong><small>saldo dei piani aperti · di cui {euro(daPrendereOra)} da prendere ora</small>
         </button>
         {daAssegnare.length > 0 && <Crd className="incassi-kpi is-unassigned"><span>Da assegnare</span><strong>{euro(daAssegnareTotale)}</strong><small>{daAssegnare.length} {daAssegnare.length === 1 ? 'pagamento' : 'pagamenti'} senza piano</small></Crd>}
       </div>
@@ -231,37 +231,18 @@ export default function Incassi({ studioId, patients = [], plans = [], payments 
       )}
 
       {activeView === 'outstanding' && (
-        <Crd className="incassi-worklist">
-          <div className="incassi-worklist__header"><div><strong>Saldi aperti</strong><span>{rows.length} {rows.length === 1 ? 'piano' : 'piani'}</span></div></div>
-          {loading && <LoadingState title="Caricamento saldi…" />}
-          {!loading && error && <ErrorState title="Saldi non disponibili" message={error} onRetry={() => setReloadKey((key) => key + 1)} />}
-          {!loading && !error && sortedRows.length === 0 && <EmptyState icon="ok" title="Nessun saldo aperto" subtitle="Tutti i piani risultano saldati." />}
-          {!loading && !error && sortedRows.length > 0 && (
-            <div className="incassi-list">
-              {sortedRows.map((row) => {
-                const patient = patientById.get(String(row.paziente_id));
-                const patientName = patient ? `${patient.nome || ''} ${patient.cognome || ''}`.trim() : `Paziente #${row.paziente_id}`;
-                return (
-                  <div className="incassi-row incassi-row--outstanding" key={row.piano_id}>
-                    <button type="button" className="incassi-row__open" onClick={() => openPatient(row)} disabled={!patient}>
-                      <span className="incassi-row__identity"><strong>{patientName}</strong><small>{row.titolo || 'Piano'} · aperto da {Number(row.giorni_apertura || 0)} giorni</small></span>
-                      <span className="incassi-row__amount">{euro(row.saldo_piano)}</span>
-                    </button>
-                    {/* Product Owner follow-up: un saldo aperto deve poter essere
-                        segnato incassato direttamente da qui — non solo dalla
-                        scheda paziente — e deve aggiornare per davvero il
-                        paziente (payments.piano_id reale, non un flag). */}
-                    <Btn ch="Incassa" ic="eur" sz="sm" dis={!patient} onClick={() => openIncasso({
-                      pazienteId: String(row.paziente_id), lockedPianoId: row.piano_id,
-                      importo: String(row.saldo_piano || ''), nota: `Saldo ${row.titolo || 'piano'}`,
-                    })} />
-                  </div>
-                );
-              })}
-            </div>
+        <div className="incassi-da-prendere">
+          {loading && <Crd className="incassi-worklist"><LoadingState title="Caricamento saldi…" /></Crd>}
+          {!loading && error && <Crd className="incassi-worklist"><ErrorState title="Saldi non disponibili" message={error} onRetry={() => setReloadKey((key) => key + 1)} /></Crd>}
+          {!loading && !error && rows.length === 0 && <Crd className="incassi-worklist"><EmptyState icon="ok" title="Nessun saldo aperto" subtitle="Tutti i piani risultano saldati." /></Crd>}
+          {/* DA-PRENDERE (PO 2026-12-14): soldi da prendere per il lavoro già
+              fatto e avanzamento dei preventivi aperti. «Incassa» scrive un
+              vero pagamento con piano_id tramite IncassoModal, come prima. */}
+          {!loading && !error && rows.length > 0 && (
+            <DaPrendere rows={rows} plans={plans} patients={patients} sortBy={sortBy} onSort={changeSort} onIncassa={incassaRiga} onOpenPatient={openPatient} />
           )}
           <p className="incassi-note">I pagamenti sono compensati solo tra i piani dello stesso paziente; gli acconti non vengono mai spostati tra pazienti diversi.</p>
-        </Crd>
+        </div>
       )}
 
       {activeView === 'collected' && (

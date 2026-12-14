@@ -58,8 +58,13 @@ test('Incassato and Da incassare are one clickable view-switch, not two separate
 // flow from Piani/SchedaPaz) — Incassi.jsx keeps only the call site.
 const incassoModalComponent = read('src/components/IncassoModal.jsx');
 
+// DA-PRENDERE (PO 2026-12-14): the rows moved into DaPrendere.jsx; its
+// «Incassa» still calls Incassi' openIncasso with the row's own piano.
+const daPrendereComponent = read('src/components/DaPrendere.jsx');
+
 test('a "Da incassare" row can be marked incassato right there, and it is a real payment (never a flag)', () => {
-  assert.match(component, /Btn ch="Incassa" ic="eur" sz="sm"/);
+  assert.match(daPrendereComponent, /Btn ch="Incassa" ic="eur" sz="sm"[^>]*onClick=\{\(\) => onIncassa\?\.\(riga\.row\)\}/);
+  assert.match(component, /onIncassa=\{incassaRiga\}/);
   assert.match(component, /openIncasso\(\{\s*\n\s*pazienteId: String\(row\.paziente_id\), lockedPianoId: row\.piano_id,/);
   assert.match(incassoModalComponent, /stato: 'pagato'/);
   assert.doesNotMatch(component, /incassata: !v\.incassata/);
