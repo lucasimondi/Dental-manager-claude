@@ -69,7 +69,7 @@ function RigaImpegno({ x, oggi, aperta, onApri }) {
   </button>;
 }
 
-function DettaglioImpegno({ x, s, oggi, onChiudi, onCambia, onTogli }) {
+export function DettaglioImpegno({ x, s, oggi, onChiudi, onCambia, onTogli }) {
   const [esito, setEsito] = useState(x.esito), [chiedi, setChiedi] = useState(false), [giorno, setGiorno] = useState(x.data);
   const passato = x.data <= oggi;
   return <div className="pp-bs-dettaglio" role="group" aria-label={`Impegno di ${x.nome}`}>
@@ -88,7 +88,7 @@ function DettaglioImpegno({ x, s, oggi, onChiudi, onCambia, onTogli }) {
   </div>;
 }
 
-function NuovoImpegno({ schede, oggi, onSalva, onChiudi }) {
+export function NuovoImpegno({ schede, oggi, onSalva, onChiudi }) {
   const [per, setPer] = useState(schede.length === 1 ? [schede[0].id] : []), [voce, setVoce] = useState('Verifica');
   const [materia, setMateria] = useState(''), [note, setNote] = useState(''), [data, setData] = useState(piuGiorni(oggi, 1));
   const [lezione, setLezione] = useState(''), [ora, setOra] = useState(''), [errore, setErrore] = useState('');

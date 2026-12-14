@@ -13,6 +13,7 @@ import { IconaApp } from './IconeCose.jsx';
 import { Allegati } from './Allegati.jsx';
 import { AccessoFamiglia } from './AccessoFamiglia.jsx'; // BIMBE-FAMIGLIA
 import { OrarioScuola, PannelloBimbe } from './BimbeScuola.jsx'; // BIMBE-SCUOLA
+import { COLORI_BIMBE } from '../lib/bimbeScuola.js';
 import './cose.css';
 
 const ATTESA = 700;
@@ -234,7 +235,7 @@ function Scheda({ s, a, ctx, aParte, famiglia, cambia, archivia, mostra }) {
       </> : <><h3>{s.nome}</h3><p>{[tipo, s.descrizione].filter(Boolean).join(' · ')}</p></>}
     </div>
     {modifica && <div className="pp-md-colori" aria-label="Colore">
-      {COLORI.map((c) => <button key={c} type="button" className={`pp-md-${c}${s.colore === c ? ' scelto' : ''}`} aria-label={c} onClick={() => cambia({ colore: c })} />)}
+      {(a.id === 'bimbe' ? COLORI_BIMBE.map(([c]) => c) : COLORI).map((c) => <button key={c} type="button" className={`pp-md-${c}${s.colore === c ? ' scelto' : ''}`} aria-label={c} onClick={() => cambia({ colore: c })} />)}
       <select value={s.tipo} onChange={(e) => cambia({ tipo: e.target.value })} aria-label="Tipo">{a.tipi.map(([t, n]) => <option key={t} value={t}>{n}</option>)}</select>
     </div>}
     {scad.length > 0 && !modifica && <div className="pp-ac-chips">{scad.map((x) => <span key={x.voce} className={`pp-ac-chip ${x.stato}`}>{x.voce}: {x.testo || testoScadenza(x).split(' · ')[1]}</span>)}</div>}
