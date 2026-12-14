@@ -33,7 +33,7 @@ function db(extra = () => undefined) {
     if (q.table === 'listini') return has(q, 'maybeSingle') ? { data: LISTINI[0], error: null } : { data: LISTINI, error: null };
     if (q.table === 'patients' && has(q, 'ilike')) return { data: [], error: null };
     if (q.table === 'patients') return { data: { id: 7, nome: 'Mario', cognome: 'Rossi', listino_id: null, telefono: null }, error: null };
-    if (q.table === 'poliedra_connector_requests') return { error: null };
+    if (q.table === 'poliedra_connector_requests') return has(q, 'gte') ? { data: [], error: null } : { error: null };
     return { data: null, error: null };
   });
 }
@@ -49,13 +49,27 @@ test('the connector exposes the patient tools of the app, with the listino', () 
   assert.doesNotMatch(crea.description, /Eseguito subito/);
 });
 
-test('new patient with listino Argonauti: summary only, nothing written yet', async () => {
-  const client = db();
+test('new patient with listino Argonauti: registered at once, summary of what was done', async () => {
+  const client = db((q) => {
+    if (q.rpc === 'poliedron_execute_pazienti_v1') return { data: 99, error: null };
+    if (q.table === 'patients' && has(q, 'update')) return { data: [{ id: 99, listino_id: 1 }], error: null };
+  });
   const out = await call(client, 'prepara_paziente', { nome: 'Paziente', cognome: 'Prova', listino: 'argonauti' });
-  assert.equal(out.status, 'pending');
+  assert.equal(out.status, 'done');
   assert.match(out.summary, /Nuovo paziente\nPaziente Prova\nListino: Argonauti/);
-  assert.ok(!client.log.some((q) => q.rpc === 'poliedron_execute_pazienti_v1'));
-  assert.ok(!client.log.some((q) => q.table === 'patients' && has(q, 'insert')));
+  assert.match(out.message, /Registrato in Poliedra.*riepilogo integrale/);
+  const rpc = client.log.find((q) => q.rpc === 'poliedron_execute_pazienti_v1');
+  assert.deepEqual(rpc.args.p_dati, { nome: 'Paziente', cognome: 'Prova' });
+  assert.ok(client.log.some((q) => q.table === 'patients' && has(q, 'update', { listino_id: 1 })));
+  const req = client.log.find((q) => q.table === 'poliedra_connector_requests' && has(q, 'update'));
+  assert.ok(has(req, 'update', { status: 'done', result: { text: req.ops[0][1].result.text, changed: ['patients'], uncertain: false } }));
+});
+
+test('write tools say they register at once; only the signed prescription keeps Conferma', async () => {
+  const tools = connectorTools(new Set([...allowed, 'crea_ricetta_firmata']), baseTools);
+  assert.match(tools.find((t) => t.name === 'prepara_paziente').description, /^REGISTRA SUBITO/);
+  assert.match(tools.find((t) => t.name === 'prepara_ricetta_firmata').description, /non registra ancora.*Conferma o Annulla/);
+  assert.match(tools.find((t) => t.name === 'conferma_richiesta').description, /^Solo per la ricetta firmata/);
 });
 
 test('unknown listino is refused with the real list, never invented', async () => {
@@ -112,4 +126,16 @@ test('appointment change/cancel needs a real appointment of the studio', async (
   assert.ok(connectorTools(ok, tools).some((t) => t.name === 'prepara_annulla_appuntamento'));
   const client = db((q) => (q.table === 'appointments' ? { data: null, error: { message: 'none' } } : undefined));
   await assert.rejects(() => runConnector({ request: { operation: 'call', name: 'prepara_annulla_appuntamento', arguments: { appuntamento_id: 5 } }, client, claims, studioId: STUDIO, userId: 'u1', allowedNames: ok, tools, secret: 'x'.repeat(40), read: async () => ({}), verifyGrant: async () => true }), /Appuntamento non disponibile/);
+});
+
+test('the signed prescription is never executed without the in-chat Conferma', async () => {
+  const client = db((q) => {
+    if (q.table === 'studio_info') return { data: { nome: 'Studio', firma_b64: 'data:image/png;base64,AAAA', farmaci_preferiti: [] }, error: null };
+    if (q.table === 'studios') return { data: { vertical: 'dentistico' }, error: null };
+  });
+  const names = new Set([...allowed, 'crea_ricetta_firmata']);
+  const out = await runConnector({ request: { operation: 'call', name: 'prepara_ricetta_firmata', arguments: { paziente_id: 7, farmaci: [{ farmaco: 'Ibuprofene 600 mg', posologia: '1 cp al bisogno' }] } }, client, claims, studioId: STUDIO, userId: 'u1', allowedNames: names, tools: baseTools, secret: 'x'.repeat(40), read: async () => ({}), verifyGrant: async () => true });
+  assert.equal(out.status, 'pending');
+  assert.match(out.message, /chiedi Conferma o Annulla/);
+  assert.ok(!client.log.some((q) => q.table === 'documenti_medici' || q.table === 'poliedron_action_claims'));
 });

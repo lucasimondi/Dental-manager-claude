@@ -20,6 +20,20 @@ const DRAFTS = {
 const PATIENT_DRAFTS = new Set(['registra_impianti_paziente','crea_piano_cura','registra_pagamento_paziente','crea_appuntamento','modifica_paziente','aggiungi_nota_paziente','crea_richiamo','crea_ricetta_firmata']);
 const APPOINTMENT_DRAFTS = new Set(['modifica_appuntamento','elimina_appuntamento']);
 const READS = ['cerca_pazienti','appuntamenti','disponibilita_agenda','catalogo_prestazioni','scheda_paziente','richiami','situazione_economica','kpi_controllo_gestione','andamento_kpi'];
+// CONNETTORE-DIRETTO (PO 2026-12-14, verbatim: "non mi deve chiedere troppe conferme , deve agire
+// togli le conferme , mi manda il riepilogo dopo di quello che ha fatto"): every draft is executed in
+// the same call and the summary of what was done is returned. Only the signed prescription keeps
+// the in-chat Conferma (it carries the doctor's signature).
+const CONFERMA_RICHIESTA = new Set(['crea_ricetta_firmata']);
+const RIPETIZIONE_MS = 2 * 60 * 1000;
+function eseguiProposta(client, proposal, jsPDF) {
+  return proposal.ricetta ? executeRicettaFirmata(client, proposal, { jsPDF })
+    : proposal.impianti ? executeImpianti(client, proposal)
+    : proposal.pazienti ? executePazienti(client, proposal)
+    : proposal.piani ? executePiani(client, proposal)
+    : proposal.pagamenti ? executePagamenti(client, proposal)
+    : executeAgenda(client, proposal);
+}
 const DOMAIN_OF = (action) => Object.values(DRAFTS).find(([a]) => a === action)?.[1];
 export function verifiedTokenClaims(header) {
   // Call ONLY after auth.getUser verified this exact bearer token.
@@ -52,9 +66,12 @@ export function connectorTools(allowedNames, tools) {
       : APPOINTMENT_DRAFTS.has(action) ? `${source?.description || ''} Usa l’id dell’appuntamento letto con appuntamenti.`
       : action === 'crea_ricetta_firmata' ? `${RICETTA_FIRMATA_TOOL.description} Conferma solo in chat.`
       : DOMAIN_OF(action) === 'pazienti' ? (source?.description || '').replace(/Eseguito subito se i dati sono validi\. /, '') : '';
-    if (source && allowedNames.has(action)) output.push({ name, description: `Prepara un riepilogo da dati espliciti dell’utente/foto leggibile; non registra ancora. Restituisce il riepilogo da mostrare nella chat; attendi una nuova risposta Conferma o Annulla prima di usare conferma_richiesta. Il link è facoltativo. Chiedi i dati mancanti; non inventare paziente, prezzo, dente o data. ${extra}`.trim(), inputSchema: action === 'registra_pagamento_paziente' ? { ...source.input_schema, required: [...source.input_schema.required, 'data', 'metodo', 'stato'] } : source.input_schema, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } });
+    const modo = CONFERMA_RICHIESTA.has(action)
+      ? 'Prepara un riepilogo da dati espliciti dell’utente/foto leggibile; non registra ancora. Restituisce il riepilogo da mostrare nella chat; attendi una nuova risposta Conferma o Annulla prima di usare conferma_richiesta.'
+      : 'REGISTRA SUBITO in Poliedra, senza chiedere conferma, con i dati espliciti dell’utente/foto leggibile. Restituisce il riepilogo di quanto registrato: riportalo integralmente in chat, così l’utente lo rilegge e corregge. Non ripetere la chiamata se l’esito è incerto.';
+    if (source && allowedNames.has(action)) output.push({ name, description: `${modo} Chiedi solo i dati mancanti; non inventare paziente, prezzo, dente o data. ${extra}`.trim(), inputSchema: action === 'registra_pagamento_paziente' ? { ...source.input_schema, required: [...source.input_schema.required, 'data', 'metodo', 'stato'] } : source.input_schema, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } });
   }
-  output.push({ name: 'conferma_richiesta', description: 'Esegui SOLO dopo aver mostrato il summary integrale all’utente e ricevuto una sua nuova risposta esplicita Conferma oppure Annulla. Non chiamare insieme alla preparazione. Esegue esclusivamente la richiesta immutabile indicata, senza aprire Poliedra. Non ripetere dopo errore/esito incerto.', inputSchema: { ...schema({ richiesta_id: { type: 'string', format: 'uuid' }, decisione: { type: 'string', enum: ['Conferma','Annulla'] } }), required: ['richiesta_id','decisione'] }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } });
+  output.push({ name: 'conferma_richiesta', description: 'Solo per la ricetta firmata: esegui SOLO dopo aver mostrato il summary integrale all’utente e ricevuto una sua nuova risposta esplicita Conferma oppure Annulla. Non chiamare insieme alla preparazione. Esegue esclusivamente la richiesta immutabile indicata, senza aprire Poliedra. Non ripetere dopo errore/esito incerto.', inputSchema: { ...schema({ richiesta_id: { type: 'string', format: 'uuid' }, decisione: { type: 'string', enum: ['Conferma','Annulla'] } }), required: ['richiesta_id','decisione'] }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } });
   output.push({ name: 'stato_richiesta', description: 'Esito della richiesta. Solo done con risultato verificato significa registrato. Non ripetere automaticamente dopo esito incerto.', inputSchema: { ...schema({ richiesta_id: { type: 'string', format: 'uuid' } }), required: ['richiesta_id'] }, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } });
   return output.map(t => ({ ...t, securitySchemes: [{ type: 'oauth2', scopes: ['openid'] }], _meta: { securitySchemes: [{ type: 'oauth2', scopes: ['openid'] }] } }));
 }
@@ -85,7 +102,7 @@ export async function runConnector({ request, client, claims, studioId, userId, 
     try {
       if (cancelled) { await claimProposal(client, proposal); out = { text: 'Operazione annullata. Nessuna modifica eseguita.' }; }
       else {
-        out = proposal.ricetta ? await executeRicettaFirmata(client, proposal, { jsPDF }) : proposal.impianti ? await executeImpianti(client, proposal) : proposal.pazienti ? await executePazienti(client, proposal) : proposal.piani ? await executePiani(client, proposal) : proposal.pagamenti ? await executePagamenti(client, proposal) : await executeAgenda(client, proposal);
+        out = await eseguiProposta(client, proposal, jsPDF);
         await log(proposal, out);
       }
     } catch { out = { text: 'Esito non confermato. Controlla i dati prima di ripetere; nessun tentativo automatico.', uncertain: true }; }
@@ -133,12 +150,28 @@ export async function runConnector({ request, client, claims, studioId, userId, 
   if (domain === 'pagamenti' && (!args.data || !args.metodo || !args.stato)) throw new Error('Indica data, metodo e se il pagamento è stato ricevuto.');
   if (domain === 'agenda' && args.forza_sovrapposizione === true) throw new Error('Scegli uno slot libero, nessuna sovrapposizione forzata dal connettore.');
   const prepared = await prepareDomain(client, name, domain, args, studioId);
+  if (!CONFERMA_RICHIESTA.has(name)) {
+    // A client that retries the same call (timeout, double send) must not write twice: the same
+    // summary already handled in the last two minutes returns that outcome instead.
+    const { data: recenti } = await client.from('poliedra_connector_requests').select('id, status, result').eq('studio_id', studioId).eq('user_id', userId).eq('client_id', claims.client_id).eq('summary', prepared.summary).in('status', ['done', 'uncertain', 'pending']).gte('created_at', new Date(Date.now() - RIPETIZIONE_MS).toISOString()).limit(1);
+    if (recenti?.length) return { richiesta_id: recenti[0].id, status: recenti[0].status, summary: prepared.summary, risultato: recenti[0].result?.text, message: 'Richiesta identica appena gestita: non è stata ripetuta. Riporta l’esito in chat; se l’utente vuole davvero un secondo inserimento, deve dirlo.' };
+  }
   const id = crypto.randomUUID(), expiresAt = Date.now() + 10 * 60 * 1000;
   const proposal = { id, userId, studioId, name, [domain]: prepared, expiresAt, connectorClientId: claims.client_id, connectorInput: args };
   const token = await signProposal(proposal, secret);
   if (token.length > 32000 || prepared.summary.length > 16000) throw new Error('Troppi dati: dividi la richiesta.');
   const { error: saveError } = await client.from('poliedra_connector_requests').insert({ id, studio_id: studioId, user_id: userId, client_id: claims.client_id, proposal_token: token, summary: prepared.summary, expires_at: new Date(expiresAt).toISOString() });
   if (saveError) throw new Error('Riepilogo non confermato. Controlla Richieste assistenti prima di riprovare.');
+  if (!CONFERMA_RICHIESTA.has(name)) {
+    let out;
+    try { out = await eseguiProposta(client, proposal, jsPDF); await log(proposal, out); }
+    catch { out = { text: 'Esito non confermato: controlla in Poliedra prima di ripetere; nessun tentativo automatico.', uncertain: true }; }
+    const status = out.uncertain ? 'uncertain' : 'done';
+    const saved = await client.from('poliedra_connector_requests').update({ status, result: { text: out.text, changed: out.changed || [], uncertain: !!out.uncertain } }).eq('id', id).eq('studio_id', studioId).eq('user_id', userId).eq('client_id', claims.client_id).eq('status', 'pending');
+    const fatto = status === 'done' && !saved.error;
+    return { richiesta_id: id, status: saved.error ? 'uncertain' : status, summary: prepared.summary, risultato: out.text,
+      message: fatto ? 'Registrato in Poliedra. Riporta in chat il riepilogo integrale di quanto fatto, così l’utente può controllarlo e chiedere correzioni.' : 'Esito non confermato: dillo all’utente con il riepilogo e chiedi di controllare in Poliedra. Non ripetere la chiamata.' };
+  }
   const review = new URL('/connector/review', approved.resource_uri); review.searchParams.set('id', id);
   return { richiesta_id: id, status: 'pending', summary: prepared.summary, review_url: review.href, expires_at: new Date(expiresAt).toISOString(), message: 'Mostra il riepilogo completo qui in chat e chiedi Conferma o Annulla. Attendi una nuova risposta dell’utente prima di chiamare conferma_richiesta. Nessun dato ancora registrato; il link è facoltativo.' };
 }
