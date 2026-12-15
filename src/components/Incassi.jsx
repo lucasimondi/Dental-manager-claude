@@ -25,7 +25,7 @@ const emptyForm = { pazienteId: '', origine: 'listino', prestazione: '', descriz
 // operator picked by clicking that exact balance.
 const emptyIncasso = { pazienteId: '', pianoId: '', lockedPianoId: null, data: today(), importo: '', metodo: 'Contanti', nota: '' };
 
-export default function Incassi({ studioId, patients = [], plans = [], payments = [], pricelist = [], setPlans, setPayments, onOpenPaz, embedded = false, autoOpenNew = false, autoOpenNewPrefill = null, onAutoOpenNewHandled }) {
+export default function Incassi({ studioId, si = {}, patients = [], plans = [], payments = [], pricelist = [], setPlans, setPayments, onOpenPaz, embedded = false, autoOpenNew = false, autoOpenNewPrefill = null, onAutoOpenNewHandled }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -239,7 +239,7 @@ export default function Incassi({ studioId, patients = [], plans = [], payments 
               fatto e avanzamento dei preventivi aperti. «Incassa» scrive un
               vero pagamento con piano_id tramite IncassoModal, come prima. */}
           {!loading && !error && rows.length > 0 && (
-            <DaPrendere rows={rows} plans={plans} patients={patients} sortBy={sortBy} onSort={changeSort} onIncassa={incassaRiga} onOpenPatient={openPatient} />
+            <DaPrendere rows={rows} plans={plans} patients={patients} payments={payments} si={si} sortBy={sortBy} onSort={changeSort} onIncassa={incassaRiga} onOpenPatient={openPatient} />
           )}
           <p className="incassi-note">I pagamenti sono compensati solo tra i piani dello stesso paziente; gli acconti non vengono mai spostati tra pazienti diversi.</p>
         </div>

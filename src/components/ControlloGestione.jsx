@@ -64,7 +64,7 @@ export default function ControlloGestione(props) {
         {section === 'proiezioni' && <Proiezioni studioId={props.studioId} />}
         {section === 'costi' && <Costi studioId={props.studioId} isDentistico={props.isDentistico} />}
         {section === 'marginalita' && <MarginalitaPrestazioni studioId={props.studioId} pricelist={props.pricelist} isDentistico={props.isDentistico} />}
-        {section === 'incassi' && <Incassi studioId={props.studioId} patients={props.patients} plans={props.plans} payments={props.payments} pricelist={props.pricelist} setPlans={props.setPlans} setPayments={props.setPayments} onOpenPaz={props.onOpenPaz} embedded />}
+        {section === 'incassi' && <Incassi studioId={props.studioId} si={props.si} patients={props.patients} plans={props.plans} payments={props.payments} pricelist={props.pricelist} setPlans={props.setPlans} setPayments={props.setPayments} onOpenPaz={props.onOpenPaz} embedded />}
         </main>
       </div>
       {prodottoPeriod && (

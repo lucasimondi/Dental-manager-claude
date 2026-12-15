@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Btn, EmptyState, Ic } from './ui';
 import { percentuale, riepilogoDaPrendere } from '../lib/domain/daPrendere.js';
+import { buildStatoCurePdf, buildSituazioneIncassiPdf } from '../lib/documenti/statoCurePdf.js';
+import PdfViewerModal from './ui/PdfViewerModal.jsx';
 import './DaPrendere.css';
 
 // DA-PRENDERE (PO 2026-12-14, mockup «Incassi – Da prendere e preventivi
@@ -52,7 +54,9 @@ function Attesa({ riga }) {
   );
 }
 
-export default function DaPrendere({ rows = [], plans = [], patients = [], sortBy = 'saldo', onSort, onIncassa, onOpenPatient }) {
+export default function DaPrendere({ rows = [], plans = [], patients = [], payments = [], si = {}, sortBy = 'saldo', onSort, onIncassa, onOpenPatient }) {
+  // STATO-CURE-PDF (PO 2026-12-15): PDF per il paziente e situazione interna.
+  const [pdf, setPdf] = useState(null);
   const [vista, setVista] = useState('soldi');
   const [soloAttesa, setSoloAttesa] = useState(false);
   const [filtro, setFiltro] = useState('eseguiti');
@@ -68,6 +72,16 @@ export default function DaPrendere({ rows = [], plans = [], patients = [], sortB
     return patient ? `${patient.cognome || ''} ${patient.nome || ''}`.trim() : `Paziente #${riga.pazienteId}`;
   };
   const apri = (riga) => onOpenPatient?.(riga.row);
+  const pdfPaziente = (riga) => {
+    const paziente = patientById.get(String(riga.pazienteId));
+    if (paziente) setPdf(buildStatoCurePdf({ si, paziente, rows, plans, payments }));
+  };
+  const pdfSituazione = () => setPdf(buildSituazioneIncassiPdf({ si, rows, plans, patients }));
+  const bottonePdf = (riga) => (
+    <button type="button" className="dp-pdf" onClick={() => pdfPaziente(riga)} disabled={!patientById.has(String(riga.pazienteId))} aria-label={`Stato delle cure in PDF per ${nome(riga)}`} title="Stato delle cure per il paziente (PDF)">
+      <Ic n="file" s={14} /><span>PDF</span>
+    </button>
+  );
 
   const { totali, conteggi } = dati;
   const partiTotali = [
@@ -134,6 +148,11 @@ export default function DaPrendere({ rows = [], plans = [], patients = [], sortB
         </div>
       </div>
 
+      <div className="dp-stampa">
+        <span className="dp-stampa__testo"><strong>PDF da stampare</strong><span>Situazione di tutti i piani per lo studio, oppure lo stato delle cure di un paziente col tasto PDF sulla sua riga.</span></span>
+        <Btn ch="Situazione incassi" ic="prt" v="sec" onClick={pdfSituazione} />
+      </div>
+
       <section className="dp-lista" aria-label={vista === 'soldi' ? 'Soldi da prendere' : 'Preventivi eseguiti'}>
         <div className="dp-lista__bar">
           <div className="dp-tabs" role="tablist" aria-label="Vista">
@@ -180,7 +199,7 @@ export default function DaPrendere({ rows = [], plans = [], patients = [], sortB
                     <td className="is-num dp-c-pag dp-muted">{euro(riga.pagato)}</td>
                     <td className="is-num dp-c-dp"><strong>{euro(riga.daPrendere)}</strong></td>
                     <td className="dp-c-age"><Attesa riga={riga} /></td>
-                    <td className="is-num dp-c-act"><span className="dp-act"><span className="dp-solo-tel dp-muted">Eseguito {euro(riga.eseguito)} · pagato {euro(riga.pagato)}</span><Btn ch="Incassa" ic="eur" sz="sm" dis={!patientById.has(String(riga.pazienteId))} onClick={() => onIncassa?.(riga.row)} /></span></td>
+                    <td className="is-num dp-c-act"><span className="dp-act"><span className="dp-solo-tel dp-muted">Eseguito {euro(riga.eseguito)} · pagato {euro(riga.pagato)}</span> {bottonePdf(riga)}<Btn ch="Incassa" ic="eur" sz="sm" dis={!patientById.has(String(riga.pazienteId))} onClick={() => onIncassa?.(riga.row)} /></span></td>
                   </tr>
                 ))}
               </tbody>
@@ -219,7 +238,7 @@ export default function DaPrendere({ rows = [], plans = [], patients = [], sortB
                       <td className="dp-c-av">{riga.cure && <span className="dp-cure">{riga.cure.fatte} di {riga.cure.totali} cure</span>}<BarraPiano riga={riga} /></td>
                       <td className="is-num dp-c-tot">{euro(riga.totale)}</td>
                       <td className="is-num dp-c-ese2">{euro(riga.eseguito)}</td>
-                      <td className="dp-c-st"><span className={`dp-stato ${riga.stato === 'in_corso' && riga.daPrendere === 0 && riga.acconto > 0 ? 'is-acconto' : stato.cls}`}>{riga.stato === 'completato' && <Ic n="ok" s={13} />}{etichetta}</span></td>
+                      <td className="dp-c-st"><span className="dp-st-wrap"><span className={`dp-stato ${riga.stato === 'in_corso' && riga.daPrendere === 0 && riga.acconto > 0 ? 'is-acconto' : stato.cls}`}>{riga.stato === 'completato' && <Ic n="ok" s={13} />}{etichetta}</span>{bottonePdf(riga)}</span></td>
                     </tr>
                   );
                 })}
@@ -233,6 +252,7 @@ export default function DaPrendere({ rows = [], plans = [], patients = [], sortB
           <span>La barra è il preventivo intero · passaci sopra per le cifre</span>
         </div>
       </section>
+      {pdf && <PdfViewerModal titolo={pdf.titolo} dataUrl={pdf.dataUrl} filename={pdf.filename} onClose={() => setPdf(null)} />}
     </div>
   );
 }

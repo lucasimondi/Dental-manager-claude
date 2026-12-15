@@ -5499,3 +5499,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2254/2254, build PASS, visual chromium PASS.
 - Risks: «non presentato» appointments still occupy the agenda slot (intended); statistics that count non-annullato appointments include them.
 - Next: PO verifies on phone.
+
+## STATO-CURE-PDF — 2026-12-15 — Claude (chat)
+- Task: STATO-CURE-PDF. Previous agent: none. Branch: `claude/stato-cure-pdf`.
+- Objective: printable/downloadable PDFs — patient «stato delle cure» (kind, clear) and internal «situazione incassi» table.
+- Files: new src/lib/documenti/statoCurePdf.js, tests/statoCurePdf.test.mjs; DaPrendere.jsx/.css (print bar, PDF buttons, viewer), Incassi.jsx, ControlloGestione.jsx, App.jsx (pass `si`), tests/visual/da-prendere.mjs.
+- Database: none.
+- Tests: npm test 2256/2256, build PASS, visual da-prendere PASS (chromium).
+- Risks: PDFs are not archived in documenti_medici (on purpose: financial summary, not a medical document).
+- Next: PO verifies on phone, then "Mergia".
