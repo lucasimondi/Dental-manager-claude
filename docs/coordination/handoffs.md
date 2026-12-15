@@ -5508,3 +5508,6 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2256/2256, build PASS, visual da-prendere PASS (chromium).
 - Risks: PDFs are not archived in documenti_medici (on purpose: financial summary, not a medical document).
 - Next: PO verifies on phone, then "Mergia".
+
+## STATO-CURE-PDF fase 2 — 2026-12-15 — Claude (chat)
+- Branch `claude/stato-cure-pdf-scheda`. Files: SchedaPaz.jsx (button + lazy viewer), statoCurePdf.js (closing sentence instead of «Come saldare»). Database: none. Tests: 2256/2256, build PASS.

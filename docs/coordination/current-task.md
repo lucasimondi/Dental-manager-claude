@@ -1,3 +1,11 @@
+# Current task — STATO-CURE-PDF fase 2: PDF dalla scheda paziente, via «Come saldare» (2026-12-15)
+- OWNER Claude (chat); branch `claude/stato-cure-pdf-scheda` from master bbce2e5 (= PR #426 merged).
+- REQUEST PO 2026-12-15 (verbatim): "Metti anche PDF nella scheda paziente , togli però il come pagare messo così , trova un'altro modo e vai".
+- DONE (no DB change, no RLS change, no new formula): SchedaPaz gets «Stato cure PDF» in Piani and Pagamenti (accepted plans with their already-loaded get_saldo_piano rows; generator and viewer loaded only on tap). Patient PDF: «Come saldare» box and IBAN removed, replaced by a kind closing sentence (saldo alla prossima visita, tempi concordabili; or thanks when all paid).
+- VALIDATION: npm test 2256/2256; build PASS; PDF rendered and checked from synthetic data.
+- NEXT: merge ("e vai").
+- ROLLBACK: revert the PR.
+
 # Current task — STATO-CURE-PDF stato delle cure e situazione incassi in PDF (2026-12-15)
 - OWNER Claude (chat); branch `claude/stato-cure-pdf` from master 8acc534.
 - REQUEST PO 2026-12-15 (verbatim): "Metti la possibilità di stampare creando PDF del lo stato di fatto con cose da eseguire eseguite il costo fatto bene per il paziente che sia gentile e bello da vedere e per Isa che sia bello , inoltre anche una tabella dello stato di fatto bella anche quella per uso interno in PDF che si possa scaricare".
