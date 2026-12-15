@@ -445,6 +445,7 @@ export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setA
           ['studio', 'brief', 'Studio'],
           ['home', 'home', 'Home'],
           ['documenti', 'file', 'Documenti'],
+          ['testi_pdf', 'prt', 'Testi PDF'],
           ['privacy', 'lock', 'Privacy GDPR'],
           ['prenotazione', 'link', 'Prenotazione online'],
           ['aspetto', 'palette', 'Aspetto'],
@@ -941,6 +942,36 @@ export default function Impostazioni({ studioInfo, setStudioInfo, appTypes, setA
           <FarmaciPreferitiSettings si={si} onSalva={salvaFarmaciPreferiti} />
         </div>
       )}
+      </>
+      )}
+
+      {/* STATO-CURE-PDF (PO 2026-12-15): testo libero in fondo ai PDF dello
+          stato delle cure e della situazione incassi. Vuoto = nessun testo. */}
+      {area === 'studio' && sezione === 'testi_pdf' && (
+      <>
+      <div style={{ marginTop: 0, marginBottom: 14 }}>
+        <div style={{ fontSize: 20, fontWeight: 800 }}>Testi in fondo ai PDF</div>
+        <div style={{ fontSize: 12, color: C.txl, marginTop: 2 }}>Quello che scrivi qui compare in fondo al PDF, prima dei saluti. Lascia vuoto per non scrivere niente.</div>
+      </div>
+      <Crd style={{ marginBottom: 14 }}>
+        {[
+          ['testo_fondo_stato_cure', 'Stato delle cure (per il paziente)', 'es. Per qualsiasi domanda sulle cure ci trova in studio dal lunedì al venerdì.'],
+          ['testo_fondo_situazione_incassi', 'Situazione incassi (uso interno)', 'es. Richiamare entro venerdì chi non ha risposto.'],
+        ].map(([key, label, placeholder], i) => (
+          <Fld key={key} label={label}>
+            <textarea
+              rows={4}
+              maxLength={600}
+              value={docSet[key] || ''}
+              placeholder={placeholder}
+              aria-label={label}
+              onChange={(e) => SD({ [key]: e.target.value })}
+              style={{ width: '100%', padding: '11px 12px', border: `1.5px solid ${C.brd}`, borderRadius: 10, fontSize: 13, color: C.txt, background: C.sur, boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit', marginBottom: i === 0 ? 4 : 0 }}
+            />
+          </Fld>
+        ))}
+      </Crd>
+      <Btn ch="Salva testi PDF" ic="save" onClick={save} full sz="lg" />
       </>
       )}
 
