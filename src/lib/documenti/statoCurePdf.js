@@ -108,7 +108,7 @@ function pianiDelPaziente(pazienteId, rows, plans) {
 }
 
 /**
- * Stato delle cure per il paziente.
+ * Stato delle cure per il paziente (da Incassi o dalla scheda paziente).
  * buildStatoCurePdf({ si, paziente, rows, plans, payments, data? }) -> { dataUrl, filename, titolo, tipoDoc }
  * rows: righe di get_saldi_aperti_studio (si usano solo quelle del paziente).
  */
@@ -232,18 +232,15 @@ export function buildStatoCurePdf({ si = {}, paziente = {}, rows = [], plans = [
     y += 6;
   }
 
-  // ── Come saldare + saluto ──
-  if (resta > 0) {
-    const righeIban = si.iban ? 1 : 0;
-    spazio(28 + righeIban * 5);
-    const hBox = 19 + righeIban * 5;
-    rett(M, y, CW, hBox, TINTA, 4);
-    font('bold', 10); col(PRI_SCURO); t('Come saldare', M + 7, y + 7.5);
-    font('normal', 9.2); col(INK);
-    t('In studio, in contanti, con bancomat o carta, oppure con un bonifico.', M + 7, y + 13.2);
-    if (si.iban) { t(`IBAN ${String(si.iban).replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim()}  ·  intestato a ${si.nome || 'lo studio'}`, M + 7, y + 18.2, { maxWidth: CW - 14 }); }
-    y += hBox + 9;
-  }
+  // ── Saluto (PO 2026-12-15: niente riquadro «Come saldare»; una frase gentile) ──
+  const chiusura = resta > 0
+    ? 'Alla prossima visita potrà regolare il saldo nel modo che preferisce. Se le è più comodo, possiamo anche concordare insieme i tempi: ci basta parlarne.'
+    : 'È tutto in regola: la ringraziamo per la puntualità.';
+  const righeChiusura = doc.splitTextToSize(chiusura, CW);
+  spazio(righeChiusura.length * 5 + 4);
+  font('normal', 10); col(TESTO2);
+  righeChiusura.forEach((r) => { t(r, M, y); y += 5; });
+  y += 4;
   spazio(si.firma_b64 ? 26 : 14);
   font('normal', 10); col(TESTO2);
   t('Grazie per la fiducia. A presto,', M, y); y += 6;
