@@ -1,3 +1,11 @@
+# Current task — STATO-CURE-PDF fase 3: via la frase sul saldo (2026-12-15)
+- OWNER Claude (chat); branch `claude/stato-cure-pdf-senza-frase` from master 8d7cc08 (= PR #427 merged).
+- REQUEST PO 2026-12-15 (verbatim): "Togli quella frase non mi piace ancora piuttosto non mettere niente".
+- FOLLOW-UP PO 2026-12-15 23:44 (verbatim): "E comunwhe lasciami un Tab in impostazioni  dove possa decidere di scrivere qualcosa nei PDF al fondo".
+- DONE: patient PDF no longer has any sentence about paying. New Impostazioni tab «Testi PDF»: free text (max 600) for the bottom of «Stato delle cure» and of «Situazione incassi», saved in studio_info.documenti_settings (existing jsonb, new keys testo_fondo_stato_cure / testo_fondo_situazione_incassi); empty = nothing printed. No DB schema change.
+- VALIDATION: npm test 2257/2257 (new test for the bottom text), build PASS.
+- NEXT: PO "Mergia". ROLLBACK: revert the PR.
+
 # Current task — STATO-CURE-PDF fase 2: PDF dalla scheda paziente, via «Come saldare» (2026-12-15)
 - OWNER Claude (chat); branch `claude/stato-cure-pdf-scheda` from master bbce2e5 (= PR #426 merged).
 - REQUEST PO 2026-12-15 (verbatim): "Metti anche PDF nella scheda paziente , togli però il come pagare messo così , trova un'altro modo e vai".

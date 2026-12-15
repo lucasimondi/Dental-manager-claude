@@ -232,15 +232,14 @@ export function buildStatoCurePdf({ si = {}, paziente = {}, rows = [], plans = [
     y += 6;
   }
 
-  // ── Saluto (PO 2026-12-15: niente riquadro «Come saldare»; una frase gentile) ──
-  const chiusura = resta > 0
-    ? 'Alla prossima visita potrà regolare il saldo nel modo che preferisce. Se le è più comodo, possiamo anche concordare insieme i tempi: ci basta parlarne.'
-    : 'È tutto in regola: la ringraziamo per la puntualità.';
-  const righeChiusura = doc.splitTextToSize(chiusura, CW);
-  spazio(righeChiusura.length * 5 + 4);
-  font('normal', 10); col(TESTO2);
-  righeChiusura.forEach((r) => { t(r, M, y); y += 5; });
-  y += 4;
+  // ── Testo libero dello studio (Impostazioni › Testi PDF), poi saluto ──
+  const testoFondo = doc.splitTextToSize(String(si?.documenti_settings?.testo_fondo_stato_cure || '').trim(), CW);
+  if (testoFondo.length && testoFondo[0]) {
+    spazio(testoFondo.length * 5 + 6);
+    font('normal', 10); col(TESTO2);
+    testoFondo.forEach((r) => { t(r, M, y); y += 5; });
+    y += 5;
+  }
   spazio(si.firma_b64 ? 26 : 14);
   font('normal', 10); col(TESTO2);
   t('Grazie per la fiducia. A presto,', M, y); y += 6;
@@ -359,6 +358,15 @@ export function buildSituazioneIncassiPdf({ si = {}, rows = [], plans = [], pati
   if (y + 8 < FONDO_PAG) {
     font('normal', 7.6); col(TENUE);
     t('Da prendere ora = cure già eseguite e non ancora pagate. Da fare = cure preventivate non ancora eseguite e non pagate. Giorni = da quanto è aperto il piano (in rosa oltre 30). Importi da Poliedra, sconti già ripartiti.', M, y, { maxWidth: CW });
+  }
+
+  const notaInterna = String(si?.documenti_settings?.testo_fondo_situazione_incassi || '').trim();
+  if (notaInterna) {
+    font('normal', 9.5);
+    const righeNota = doc.splitTextToSize(notaInterna, CW);
+    y += 8;
+    if (y + righeNota.length * 4.6 > FONDO_PAG) { doc.addPage(); y = 18; }
+    col(INK); righeNota.forEach((r) => { t(r, M, y); y += 4.6; });
   }
 
   piede(doc, k, si, M, H, 'Situazione incassi  ·  uso interno');

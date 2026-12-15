@@ -31,3 +31,13 @@ test('situazione incassi: una riga per piano aperto, totali dal server', () => {
   assert.match(pdf, /Piano B/);
   assert.match(pdf, /340/); // da prendere ora = 250 + 90
 });
+
+test('testo in fondo dalle Impostazioni: compare solo se scritto', () => {
+  const base = { paziente: { id: 1, nome: 'Maria', cognome: 'Prova' }, rows, plans, payments: [], data: '2026-12-15' };
+  const con = decode(buildStatoCurePdf({ ...base, si: { ...si, documenti_settings: { testo_fondo_stato_cure: 'Ci trova in studio dal lunedi' } } }).dataUrl);
+  assert.match(con, /Ci trova in studio dal lunedi/);
+  const senza = decode(buildStatoCurePdf({ ...base, si }).dataUrl);
+  assert.doesNotMatch(senza, /prossima visita|Come saldare/);
+  const interno = decode(buildSituazioneIncassiPdf({ si: { ...si, documenti_settings: { testo_fondo_situazione_incassi: 'Richiamare entro venerdi' } }, rows, plans, patients: [] }).dataUrl);
+  assert.match(interno, /Richiamare entro venerdi/);
+});

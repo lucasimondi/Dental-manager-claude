@@ -5511,3 +5511,6 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 
 ## STATO-CURE-PDF fase 2 — 2026-12-15 — Claude (chat)
 - Branch `claude/stato-cure-pdf-scheda`. Files: SchedaPaz.jsx (button + lazy viewer), statoCurePdf.js (closing sentence instead of «Come saldare»). Database: none. Tests: 2256/2256, build PASS.
+
+## STATO-CURE-PDF fase 3 — 2026-12-15 — Claude (chat)
+- Branch `claude/stato-cure-pdf-senza-frase`. Files: statoCurePdf.js (no payment sentence; optional bottom texts), Impostazioni.jsx (tab «Testi PDF»), tests/statoCurePdf.test.mjs. Database: none (keys inside existing documenti_settings jsonb). Tests 2257/2257, build PASS. Next: PO "Mergia".
