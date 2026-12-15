@@ -1,3 +1,12 @@
+# Current task — PDF-PLAYSTORE Poliedra PDF pronto per la vendita (2026-12-15)
+- OWNER Claude Code; branch `claude/dreamy-albattani-948opi` from master (merges PDF-APP `ccr-b675ad27-8bmhoi`); draft PR #425.
+- REQUEST PO 2026-12-15 (verbatim): "Si ma fammi una preview qui continuiamo deve essere perfetto perché lo voglio vendere su PlayStore".
+- DONE: merge of PDF-APP into today's master (conflicts only in coordination docs, all entries kept; App.jsx back under 200 lines). npm test 2264/2264; build + build:personal PASS; visual personal-app-pdf PASS (CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium).
+- FOUND: the APK opens https://personal.poliedrasoft.it/pdf/, which requires the Personal login (private, PO only): a Play Store user cannot use it. Home shows private sources (Archivio, Documenti personali, Poliedron). The «Recenti» empty text is covered by the floating button.
+- PRODUCT_OWNER_DECISION_REQUIRED: who the store app is for (public without account vs Poliedra customers), business model (free/paid/subscription, Google Play Billing), Play developer account and fixed upload key, privacy policy URL.
+- NOT VERIFIED: real phone; APK build (CI on PR #425).
+- ROLLBACK: revert the PR; uninstall the APK. No DB change.
+
 # Current task — PDF-APP gestore PDF separato da Scan + APK «Poliedra PDF» (2026-12-07)
 - OWNER Claude Code; branch `ccr-b675ad27-8bmhoi` (from master 2dbf8de = PR #378 merged).
 - REQUEST PO 2026-12-07 (verbatim): "Allora controlla a che punto siamo con il gestore PDF , voglio ancora modificare la grafica della pagina del PDF 3 poi fare apk per averlo come scelta in apri con" → answers: "Il gestore PDF lo dobbiamo separare da Scan , ma in realtà poi possono essere richiamati dalle rispettive app in app" and APK = "App separata «Poliedra PDF»".
