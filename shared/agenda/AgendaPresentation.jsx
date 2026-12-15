@@ -471,8 +471,9 @@ const IconaWhatsApp = () => <svg viewBox="0 0 24 24" width="20" height="20" aria
 
 // Elenco dal basso degli appuntamenti di un blocco raggruppato. Ogni riga: tocco sul nome = apre
 // l'appuntamento; tasti Chiama (tel:) e WhatsApp. `righe`: { id, colore, ora, fine, nome, dettagli,
-// telefono, telHref, onOpen, onWhatsApp }.
-export function AppointmentGroupSheet({ titolo, sottotitolo, righe, onClose }) {
+// telefono, telHref, onOpen, onWhatsApp | waHref }. `onAggiungi`: tasto per un nuovo appuntamento in quella fascia
+// (il blocco copre gli spazi vuoti, quindi da lì non si potrebbe toccare lo slot).
+export function AppointmentGroupSheet({ titolo, sottotitolo, righe, onClose, onAggiungi, aggiungiLabel = 'Aggiungi appuntamento' }) {
   useEffect(() => {
     const esc = e => { if (e.key === 'Escape') onClose?.(); };
     window.addEventListener('keydown', esc);
@@ -493,9 +494,12 @@ export function AppointmentGroupSheet({ titolo, sottotitolo, righe, onClose }) {
             {r.telHref
               ? <a className="agenda-group-azione agenda-group-call" href={r.telHref} aria-label={`Chiama ${r.nome}`} title="Chiama" onClick={e => e.stopPropagation()}><IconaTelefono /></a>
               : <button type="button" className="agenda-group-azione agenda-group-call" disabled aria-label={`Chiama ${r.nome}: telefono non disponibile`} title="Telefono non disponibile"><IconaTelefono /></button>}
-            <button type="button" className="agenda-group-azione agenda-group-wa" disabled={!r.onWhatsApp} onClick={r.onWhatsApp} aria-label={`WhatsApp a ${r.nome}`} title={r.onWhatsApp ? 'WhatsApp' : 'Telefono non disponibile'}><IconaWhatsApp /></button>
+            {r.waHref
+              ? <a className="agenda-group-azione agenda-group-wa" href={r.waHref} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp a ${r.nome}`} title="WhatsApp" onClick={e => e.stopPropagation()}><IconaWhatsApp /></a>
+              : <button type="button" className="agenda-group-azione agenda-group-wa" disabled={!r.onWhatsApp} onClick={r.onWhatsApp} aria-label={`WhatsApp a ${r.nome}`} title={r.onWhatsApp ? 'WhatsApp' : 'Telefono non disponibile'}><IconaWhatsApp /></button>}
           </div>)}
         </div>
+        {onAggiungi && <button type="button" className="agenda-group-add" onClick={onAggiungi}><span aria-hidden="true">+</span> {aggiungiLabel}</button>}
       </div>
       <button type="button" className="agenda-slot-sheet-cancel" onClick={onClose}>Chiudi</button>
     </div>

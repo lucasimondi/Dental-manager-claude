@@ -248,3 +248,6 @@
 .agenda-group-sheet .agenda-group-wa { color: #128C7E; background: rgba(37, 211, 102, .14); }
 .agenda-group-sheet .agenda-group-azione:disabled { opacity: .35; cursor: default; }
 .agenda-group-sheet .agenda-group-azione:focus-visible, .agenda-group-sheet .agenda-group-open:focus-visible { outline: 2px solid var(--brand-primary, #185FA5); outline-offset: -2px; }
+.agenda-group-sheet .agenda-group-add { min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 6px; border-top: .5px solid color-mix(in srgb, var(--text-primary, #0f172a) 14%, transparent); font-size: 17px; font-weight: 600; color: var(--brand-primary, #185FA5); flex-shrink: 0; }
+.agenda-group-sheet .agenda-group-add span { font-size: 22px; font-weight: 500; line-height: 1; }
+.agenda-group-sheet a.agenda-group-azione { text-decoration: none; }

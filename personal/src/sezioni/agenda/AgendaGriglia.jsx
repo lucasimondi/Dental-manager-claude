@@ -5,14 +5,15 @@ import DayEvents from '../../../../shared/agenda/DayEvents.jsx';
 import { useTimeline } from '../../../../shared/agenda/useTimeline.js';
 import { keepOccupiedWeekends } from '../../../../shared/agenda/visibility.js';
 import { leggiDomenicaNascosta, salvaDomenicaNascosta, applicaDomenica } from '../../../../shared/agenda/domenica.js';
-import { layoutAgendaDay, layoutAppointments, raggruppaSovrapposti } from '../../../../shared/agenda/geometry.js';
+import { layoutAgendaDay, layoutAppointments, raggruppaSovrapposti, oraFineAppuntamento, ordinaPerOrario, riepilogoGruppo } from '../../../../shared/agenda/geometry.js';
+import { linkTelefono, linkWhatsApp } from '../../../../shared/agenda/contatti.js';
 import { euro } from '../../lib/coreArchivio.js';
 import RicercaAgenda from '../../../../shared/ricerca/RicercaAgenda.jsx';
 import CreaSheet, { CreaButton } from '../../../../shared/crea/CreaSheet.jsx';
 import { sectionDestination } from '../../../../shared/agenda/navigation.js';
 // POL-VITA-010: Personal adapter; original presentation is owned by shared/agenda.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { DayStrip, ViewPicker, TimeGrid, MonthCalendar, AppointmentBlock, AppointmentGroupBlock, etichettaBreve, EventBlock, useSlotHeight, AgendaSearchBar, MonthDetailCard, MonthDateLabel, MonthToolbar, CalendarEmptyState } from '../../../../shared/agenda/AgendaPresentation.jsx';
+import { DayStrip, ViewPicker, TimeGrid, MonthCalendar, AppointmentBlock, AppointmentGroupBlock, AppointmentGroupSheet, etichettaBreve, EventBlock, useSlotHeight, AgendaSearchBar, MonthDetailCard, MonthDateLabel, MonthToolbar, CalendarEmptyState } from '../../../../shared/agenda/AgendaPresentation.jsx';
 import { getVisibleWeekDays } from '../../../../shared/agenda/visibleDays.js';
 import { daIso, piuGiorni, oggi, coloreEvento, nomeEtichetta, elementiDelGiorno, giorniSettimana } from '../../lib/agenda.js';
 export { ViewPicker };
@@ -38,6 +39,8 @@ export function GrigliaPoliedra({ view, setView, giorno, setGiorno, mese, setMes
   const slots = [];
   for (let h = oraInizio; h < oraFine; h++) for (let m = 0; m < 60; m += slotMin) slots.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
   const containerRef = useRef(null), overlayRef = useRef(null);
+  // AGENDA-GRUPPO-ELENCO: { data, ids } del blocco raggruppato toccato in Settimana.
+  const [gruppoAperto, setGruppoAperto] = useState(null);
   const [overlayHeight, setOverlayHeight] = useState(0);
   const [availH, setAvailH] = useState(() => Math.max(360, window.innerHeight - 126));
   const [now, setNow] = useState(new Date());
@@ -117,7 +120,7 @@ export function GrigliaPoliedra({ view, setView, giorno, setGiorno, mese, setMes
       {gruppi.map(g => {
         const top = (g.start - oraInizio * 60) / slotMin * effectiveSlotH;
         if (top < 0 || top >= slots.length * effectiveSlotH) return null;
-        return <AppointmentGroupBlock key={'grp-' + g.items[0].a.id} top={top} height={Math.max((g.end - g.start) / slotMin * effectiveSlotH - 2, effectiveSlotH * .6)} items={g.items.map(({ a }) => ({ a, co: colore(a), label: a.cognome ? etichettaBreve(a.cognome, nomeDi(a)) : (a.paziente || a.tipo || '—'), onOpen: e => { e.stopPropagation(); ctx.apri({ tipo: 'appuntamento', a }); } }))} />;
+        return <AppointmentGroupBlock key={'grp-' + g.items[0].a.id} top={top} height={Math.max((g.end - g.start) / slotMin * effectiveSlotH - 2, effectiveSlotH * .6)} items={g.items.map(({ a }) => ({ a, co: colore(a), label: a.cognome ? etichettaBreve(a.cognome, nomeDi(a)) : (a.paziente || a.tipo || '—') }))} onOpenGroup={() => setGruppoAperto({ data: ds, ids: g.items.map(x => x.a.id) })} />;
       })}
       {packed.filter(x => x.a.agendaEvent).map(item => {
         const x = { dato: item.a.agendaEvent, id: item.a.id, inizio: item.start, fine: item.end };
@@ -147,7 +150,24 @@ export function GrigliaPoliedra({ view, setView, giorno, setGiorno, mese, setMes
     ...(dati.bimbe || []).filter(x => x.data === el.day).map(x => ({ id: x.id, title: x.titolo, color: x.colore, onOpen: () => ctx.vai('bimbe') })), // BIMBE-SCUOLA
     ...el.tuttoIlGiorno.map(evento => ({ id: 'e-' + evento.id, title: evento.titolo, color: coloreEvento(evento, etichette), onOpen: () => ctx.apri({ tipo: 'evento', evento }) })),
   ] }))} />;
+  // AGENDA-GRUPPO-ELENCO (PO 2026-12-15): elenco del blocco raggruppato, come in Studio.
+  const elencoGruppo = (() => {
+    if (!gruppoAperto) return null;
+    const lista = gruppoAperto.ids.map(id => dati.appuntamenti.find(a => a.id === id)).filter(Boolean).sort(ordinaPerOrario);
+    if (!lista.length) return null;
+    const { titolo, sottotitolo } = riepilogoGruppo(gruppoAperto.data, lista);
+    const chiudi = () => setGruppoAperto(null);
+    const righe = lista.map(a => ({
+      id: a.id, colore: a.colore || coloriTipi[a.tipo] || (retro ? '#000080' : '#185FA5'), ora: String(a.ora || '').slice(0, 5), fine: oraFineAppuntamento(a.ora, a.durata),
+      nome: a.paziente || a.cognome || '—', dettagli: a.tipo || '', telefono: a.telefono ? String(a.telefono).trim() : '',
+      telHref: linkTelefono(a.telefono), waHref: linkWhatsApp(a.telefono),
+      onOpen: () => { chiudi(); ctx.apri({ tipo: 'appuntamento', a }); },
+    }));
+    const aggiungi = () => { chiudi(); ctx.apri({ tipo: 'evento', cosa: 'appuntamento', evento: { data_inizio: gruppoAperto.data, ora_inizio: String(lista[0].ora || '').slice(0, 5), cerca: '' } }); };
+    return <AppointmentGroupSheet titolo={titolo} sottotitolo={sottotitolo} righe={righe} onClose={chiudi} onAggiungi={aggiungi} />;
+  })();
   return <div className="agenda-mobile-page" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, position: 'relative', '--agenda-mobile-overlay-clearance': `${overlayHeight}px` }}>
+    {elencoGruppo}
     {view === 'mese' ? <>
       <MonthToolbar date={daIso(month)} overlayRef={overlayRef} searchBar={ricerca}><button onClick={() => changeMonth(oggi())} style={{ background: '#E6F1FB', border: 'none', borderRadius: 14, padding: '5px 10px', color: '#185FA5', fontWeight: 700, fontSize: 10 }}>Oggi</button>{pick}</MonthToolbar>
       <div className="agenda-mobile-month-surface"><MonthCalendar palette={palette} date={daIso(month)} selDay={giorno} today={oggi()} onNavigate={monthNavigate} onSelect={ds => { setGiorno(ds); setView('giorno'); }} daySummary={ds => { const el = elementiDelGiorno(ds, dati); return { count: el.aOrario.filter(x => x.tipo === 'appuntamento').length, marks: [...el.scadenze.map(s => ({ id: `scadenza-${s.id}`, colore: '#b54708' })), ...(dati.bimbe || []).filter(x => x.data === ds).map(x => ({ id: x.id, colore: x.colore })), ...el.tuttoIlGiorno, ...el.aOrario.filter(x => x.tipo === 'evento').map(x => x.dato)].map(e => ({ id: e.id, colore: e.colore || coloreEvento(e, etichette) })) }; }} />

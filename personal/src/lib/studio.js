@@ -71,10 +71,12 @@ export async function appuntamentiTra(da, a) {
     .select('id, data, ora, durata, tipo, colore, note, stato, paziente_id, visibile_studio, visibile_personal')
     .gte('data', da).lte('data', a).order('data').order('ora'));
   const ids = [...new Set(app.map((x) => x.paziente_id).filter(Boolean))];
-  const pazienti = ids.length ? esito(await studioDb.from('patients').select('id, nome, cognome').in('id', ids)) : [];
+  const pazienti = ids.length ? esito(await studioDb.from('patients').select('id, nome, cognome, telefono').in('id', ids)) : [];
   const nome = new Map(pazienti.map((p) => [p.id, [p.nome, p.cognome].filter(Boolean).join(' ')]));
   const cognome = new Map(pazienti.map((p) => [p.id, p.cognome || p.nome || null]));
-  return app.filter((x) => x.stato !== 'annullato').map((x) => ({ ...x, paziente: nome.get(x.paziente_id) || null, cognome: cognome.get(x.paziente_id) || null }));
+  // AGENDA-GRUPPO-ELENCO: telefono per Chiama/WhatsApp nell'elenco degli appuntamenti raggruppati.
+  const telefono = new Map(pazienti.map((p) => [p.id, p.telefono || null]));
+  return app.filter((x) => x.stato !== 'annullato').map((x) => ({ ...x, paziente: nome.get(x.paziente_id) || null, cognome: cognome.get(x.paziente_id) || null, telefono: telefono.get(x.paziente_id) || null }));
 }
 
 // Una sola riga, aperta dal widget Android: stesse colonne e stessa RLS dell'elenco.

@@ -1,3 +1,13 @@
+# Current task — AGENDA-GRUPPO-ELENCO fase 2: anche Personal + «Aggiungi appuntamento» (2026-12-15)
+- OWNER Claude Code; branch `claude/agenda-gruppo-personal-179733059832231` from master 6a4e199 (= PR #421 merged, phase 1; the phase-1 branch could not be force-reset, so a new branch).
+- REQUEST PO 2026-12-15 (verbatim): "Fai su tutto anche personal ma personal è condivisa non è la stessa ? Inoltre serve anche se si deve aggiungere appuntamento bisogna poterlo fare".
+- ANSWER to the PO question: the grid drawing (blocks, list sheet) is shared (`shared/agenda`), but each app connects it with its own data and actions, so Personal had to be connected separately.
+- DONE (no DB change, no RLS change): list sheet gets «+ Aggiungi appuntamento» (the grouped block covers the empty slots of that span). Studio: opens the existing «Nuovo appuntamento» form directly (day + start time of the group, editable; follow-up mode unchanged). Personal (Settimana, where it groups): same list (colour, start/end, patient, tipo, phone, Chiama tel:, WhatsApp wa.me link, disabled without phone), tap on name → existing appointment page, «Aggiungi appuntamento» → existing new studio appointment page («Appuntamento paziente») at that day/time. Personal now reads `patients.telefono` together with nome/cognome in `appuntamentiTra` (same Studio session, same RLS; Studio already shows it). New `shared/agenda/contatti.js` (linkTelefono, linkWhatsApp: same rules as Studio).
+- VALIDATION: npm test 2254/2254; build + build:personal PASS; visual tests/visual/agenda-gruppo.mjs (Studio light/dark incl. Aggiungi → «Nuovo appuntamento» 16/12 10:00; Personal: list, tel/wa links, open appointment, Aggiungi → «Appuntamento paziente» 16/10 09:00) PASS; tests/visual/agenda.compare.mjs (chromium; fixture now forwards `cosa`) PASS.
+- NOT VERIFIED: real phone; webkit runs (browser not available here).
+- NEXT: PO "Mergia".
+- ROLLBACK: revert the PR.
+
 # Current task — AGENDA-GRUPPO-ELENCO elenco degli appuntamenti raggruppati in Settimana (2026-12-15)
 - OWNER Claude Code; branch `claude/gifted-ritchie-doms18` from master 18b7f27.
 - REQUEST PO 2026-12-15 (verbatim): "Agenda poliedra : quando ci sono più appuntamenti in settimana che si uniscono quando si clicca sopra si devono vedere tutti in elenco e poi così si può cliccare su uno in particolare fammi vedere come" → mockup (two phones: block → list) → "Si mostra anche telefono e whatsapp".
