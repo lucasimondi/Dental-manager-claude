@@ -5489,3 +5489,13 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2254/2254; builds PASS; visual agenda-gruppo + agenda.compare (chromium) PASS.
 - RISKS: Personal now shows patient phone numbers in the grouped list (already visible in Studio to the same account).
 - NEXT ACTION: PO "Mergia" → PR + merge + Vercel check.
+
+
+## Handoff — SCHEDA-VISITA-SEMPLIFICATA (2026-12-15)
+- Task: SCHEDA-VISITA-SEMPLIFICATA. Previous agent: none. Branch: claude/scheda-visita-semplificata.
+- Objective: simpler appointment sheet (PO requests quoted in current-task.md).
+- Files: src/components/AppointmentWorkspace.jsx, AppointmentWorkspace.css, new AppointmentVisitExtras.jsx, Agenda.jsx (header, toolbar, Annulla sheet, «Non presentato» option), App.jsx (props, segnaNonPresentato), tests/visual/appointment-workspace.mjs + fixture.
+- Database: none (appointments.stato is free text; new value «non presentato»; richiami rows via existing sync setter).
+- Tests: npm test 2254/2254, build PASS, visual chromium PASS.
+- Risks: «non presentato» appointments still occupy the agenda slot (intended); statistics that count non-annullato appointments include them.
+- Next: PO verifies on phone.

@@ -88,6 +88,9 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
   // AGENDA-GRUPPO-ELENCO: { data, ids } del blocco raggruppato toccato (Settimana su telefono).
   const [gruppoAperto, setGruppoAperto] = useState(null);
   const [workspaceBusy, setWorkspaceBusy] = useState(false); // appuntamento con menu contestuale aperto (WA/Mail/Modifica/Sposta/Elimina)
+  const [annullaApp, setAnnullaApp] = useState(null); // SCHEDA-VISITA-SEMPLIFICATA: pannello «Annulla appuntamento»
+  const workspaceCloseRef = useRef(null);
+  const chiudiScheda = () => { if (workspaceCloseRef.current) workspaceCloseRef.current(); else setMenuApp(null); };
   const [poliedronQuery, setPoliedronQuery] = useState('');
   const [poliedronSubmitting, setPoliedronSubmitting] = useState(false);
   const isSettimana = days.length > 1;
@@ -354,20 +357,29 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
           >
             <div onClick={e => e.stopPropagation()} role={renderAppointmentWorkspace && p ? "dialog" : undefined} aria-modal={renderAppointmentWorkspace && p ? true : undefined} aria-label={renderAppointmentWorkspace && p ? "Appuntamento" : undefined} className={`pol-modal-sheet agenda-appointment-menu-sheet${renderAppointmentWorkspace && p ? ' appointment-workspace-sheet' : ''}`} style={{ background: C.sur, width: '100%', maxWidth: renderAppointmentWorkspace && p ? 1040 : 480, overflow: 'hidden' }}>
               <div className="agenda-appointment-menu-header" style={{ padding: '14px 18px', borderBottom: `1px solid ${C.brd}`, display: 'flex', alignItems: 'center', gap: 9 }}>
+                {renderAppointmentWorkspace && p ? <>
+                  <button type="button" className="appointment-patient-avatar" style={{ background: co }} aria-label={`Apri scheda di ${p.nome} ${p.cognome}`} disabled={workspaceBusy || !onOpenPatient} onClick={() => runPatientAction(onOpenPatient)}>{`${(p.nome || '?')[0]}${(p.cognome || '')[0] || ''}`.toUpperCase()}</button>
+                  <button type="button" className="appointment-patient-title" disabled={workspaceBusy || !onOpenPatient} onClick={() => runPatientAction(onOpenPatient)}>
+                    <strong>{p.nome} {p.cognome}</strong>
+                    <span>{fmtD(menuApp.data)} · {menuApp.ora} · {menuApp.tipo}</span>
+                  </button>
+                  <button type="button" className="appointment-header-icon" aria-label="Modifica appuntamento" disabled={workspaceBusy} onClick={() => { apriEdit(menuApp); setMenuApp(null); }}><Ic n="edit" s={16} c={C.txt} /></button>
+                  <button type="button" className="appointment-header-icon" aria-label="Chiudi appuntamento" disabled={workspaceBusy} onClick={chiudiScheda}>✕</button>
+                </> : <>
                 <div className="appointment-patient-marker" style={{ width: 10, height: 10, borderRadius: '50%', background: co, flexShrink: 0 }} />
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 800, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p ? `${p.nome} ${p.cognome}` : 'Paziente'}</div>
                   <div style={{ fontSize: 11.5, color: C.txm }}>{fmtD(menuApp.data)} · {menuApp.ora} · {menuApp.tipo}</div>
                 </div>
-                {renderAppointmentWorkspace && p && <button type="button" className="appointment-name-call" title={phone ? `Chiama ${p.nome}` : 'Telefono non disponibile'} aria-label="Chiama" disabled={workspaceBusy || !phone} onClick={() => { if (phone) window.location.href = `tel:${phone}`; }}><Ic n="ph" s={14} c={C.pri} /></button>}
-                {renderAppointmentWorkspace && p && <button type="button" aria-label="Chiudi appuntamento" disabled={workspaceBusy} onClick={() => setMenuApp(null)} style={{ marginLeft: 'auto', minWidth: 44, minHeight: 44, border: 0, borderRadius: 10, cursor: 'pointer' }}>✕</button>}
+                </>}
               </div>
               {renderAppointmentWorkspace && p && <nav className="appointment-patient-toolbar" aria-label="Azioni paziente e appuntamento">
-                {azioni.filter(az => ['wa', 'edit', 'sposta'].includes(az.id)).map(az => <button key={az.id} type="button" title={az.label} aria-label={az.id === 'edit' ? 'Modifica appuntamento' : az.label} className={az.id === 'wa' ? 'appointment-whatsapp-button' : az.id === 'del' ? 'appointment-delete-button' : undefined} disabled={workspaceBusy || az.dis} onClick={az.onClick}><Ic n={az.ic} s={14} c={az.col} /><span>{az.label}</span></button>)}
-                <button type="button" disabled={workspaceBusy || !onOpenPatient} onClick={() => runPatientAction(onOpenPatient)}><Ic n="pz" s={14} c={C.pri} /><span>Scheda</span></button>
+                <button type="button" aria-label="Chiama" disabled={workspaceBusy || !phone} onClick={() => { if (phone) window.location.href = `tel:${phone}`; }}><Ic n="ph" s={16} c={C.pri} /><span>Chiama</span></button>
+                {azioni.filter(az => ['wa', 'sposta'].includes(az.id)).map(az => <button key={az.id} type="button" aria-label={az.label} className={az.id === 'wa' ? 'appointment-whatsapp-button' : undefined} disabled={workspaceBusy || az.dis} onClick={az.onClick}><Ic n={az.ic} s={16} c={az.col} /><span>{az.label}</span></button>)}
+                <button type="button" aria-label="Annulla appuntamento" className="appointment-cancel-button" disabled={workspaceBusy} onClick={() => setAnnullaApp({ motivo: 'Disdetto dal paziente', avvisa: !!phone })}><Ic n="x" s={16} c="currentColor" /><span>Annulla</span></button>
               </nav>}
               <div className="agenda-appointment-menu-actions" style={{ padding: 8 }}>
-                {renderAppointmentWorkspace && p ? renderAppointmentWorkspace(p, menuApp, () => setMenuApp(null), setWorkspaceBusy) : <>
+                {renderAppointmentWorkspace && p ? renderAppointmentWorkspace(p, menuApp, () => setMenuApp(null), setWorkspaceBusy, fn => { workspaceCloseRef.current = fn; }) : <>
                 <div className="agenda-patient-actions" aria-label="Prestazioni e documenti del paziente" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, padding: 4, marginBottom: 8 }}>
                   {APPOINTMENT_PATIENT_ACTIONS.map(action => {
                     const disabled = !p || !onPatientAction || (action.id === 'prescription' && !canPrescribe);
@@ -438,6 +450,20 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
                 ))}
                 </LegacyActions>
               </div>
+              {annullaApp && renderAppointmentWorkspace && p && <div className="visit-sheet-layer"><div className="visit-sheet" role="dialog" aria-modal="true" aria-label="Annulla appuntamento">
+                <h2>Annulla appuntamento</h2>
+                <p className="visit-muted">{p.nome} {p.cognome} · {fmtD(menuApp.data)}, {menuApp.ora}</p>
+                <div className="visit-label">Motivo</div>
+                <div className="visit-radio-list" role="radiogroup" aria-label="Motivo">{['Disdetto dal paziente', 'Annullato dallo studio'].map(m => <button key={m} type="button" role="radio" aria-checked={annullaApp.motivo === m} className={annullaApp.motivo === m ? 'on' : ''} onClick={() => setAnnullaApp(v => ({ ...v, motivo: m }))}>{m}</button>)}</div>
+                <label className="visit-switch"><span><strong>Avvisa su WhatsApp</strong><small>{p.telefono ? 'Apre il messaggio per il paziente' : 'Nessun numero di telefono'}</small></span><input type="checkbox" checked={annullaApp.avvisa && !!p.telefono} disabled={!p.telefono} onChange={e => setAnnullaApp(v => ({ ...v, avvisa: e.target.checked }))} /></label>
+                <button type="button" className="visit-danger-button" onClick={() => {
+                  const app = menuApp, avvisa = annullaApp.avvisa && !!p.telefono, motivo = annullaApp.motivo;
+                  setAppointments(prev => prev.map(a => a.id === app.id ? { ...a, stato: 'annullato', note: [a.note, motivo].filter(Boolean).join(' · ') } : a));
+                  setAnnullaApp(null); setMenuApp(null);
+                  if (avvisa) apriWA(app);
+                }}>Annulla appuntamento</button>
+                <button type="button" className="visit-sheet-close" onClick={() => setAnnullaApp(null)}>Tieni l'appuntamento</button>
+              </div></div>}
               <div aria-hidden="true" className="agenda-appointment-menu-safe-area" style={{ height: 'env(safe-area-inset-bottom,12px)' }} />
             </div>
           </div>
@@ -1562,6 +1588,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
               <Sel value={form.stato} onChange={e => F({ stato: e.target.value })}>
                 <option value="confermato">Confermato</option>
                 <option value="da confermare">Da confermare</option>
+                <option value="non presentato">Non presentato</option>
                 <option value="annullato">Annullato</option>
               </Sel>
             </Fld>
