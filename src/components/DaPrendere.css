@@ -8,9 +8,9 @@
   --dp-pagato: #4fb58c; --dp-pagato-ink: #0d3324;
   --dp-prendere: #6d55d8; --dp-prendere-ink: #ffffff;
   --dp-fare: #e2789f; --dp-fare-ink: #3d0f24;
-  --dp-surface: var(--pol-surface, #fff);
+  --dp-surface: var(--pol-surface);
   --dp-surface-2: var(--pol-bg-alt, #fbf8ff);
-  --dp-ink: var(--pol-ink, #1e1b2e);
+  --dp-ink: var(--pol-ink);
   --dp-muted: var(--pol-ink-muted, #5b5670);
   --dp-line: var(--pol-line, rgba(90,67,192,.12));
   --dp-line-strong: var(--pol-line-strong, rgba(90,67,192,.22));
@@ -154,4 +154,18 @@
   .dp-table tfoot th { display: none; }
   .dp-legend { padding: 12px 4px 0; border: 0; }
   .dp-lista .pol-ui-state { background: var(--dp-surface); border: 1px solid var(--dp-line); border-radius: var(--pol-radius-card, 14px); }
+}
+
+/* STATO-CURE-PDF */
+.dp-stampa { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 12px 16px; border-radius: 14px; background: var(--pol-surface); border: 1px solid var(--dp-line); }
+.dp-stampa__testo { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; color: var(--pol-ink-muted); }
+.dp-stampa__testo strong { font-size: 15px; color: var(--pol-ink); }
+.dp-pdf { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--dp-line-strong); background: var(--pol-surface); color: var(--pol-brand-pri); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.dp-pdf:hover { background: var(--pol-bg-alt); }
+.dp-pdf:focus-visible { outline: 2px solid var(--pol-brand-pri); outline-offset: 2px; }
+.dp-pdf:disabled { opacity: .5; cursor: not-allowed; }
+.dp-st-wrap { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .dp-stampa { flex-direction: column; align-items: stretch; }
+  .dp-pdf { min-height: 44px; padding: 0 14px; }
 }
