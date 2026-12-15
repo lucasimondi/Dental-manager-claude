@@ -1,4 +1,4 @@
-// SCAN-HUB — Pixel 7: Scan opens on its Home (Scanner, PDF e firma, Carta d'identità, tool grid,
+// SCAN-HUB — Pixel 7: Scan opens on its Home (Scanner, Gestore PDF, Carta d'identità, tool grid,
 // Da album / Da file, Recenti, camera button). Carta d'identità: synthetic front and back → one A4
 // PDF, «Scarica» puts it in Recenti (device only). Estrai testo: synthetic sheet → local OCR text.
 import { chromium, devices } from 'playwright';
@@ -25,8 +25,8 @@ try {
   await page.route('**/*', (route) => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto('http://127.0.0.1:5178/tests/visual/personal-scan.html');
   await page.getByText('Inizia la tua prima scansione').waitFor();
-  for (const n of ['Estrai testo', 'Firma PDF', 'Comprimi PDF', 'Da album', 'Da file']) await page.getByRole('button', { name: n }).first().waitFor();
-  assert.equal(await page.locator('.scan-griglia .scan-strumento').count(), 8);
+  for (const n of ['Estrai testo', 'Unisci in un PDF', 'Gestore PDF', 'Da album', 'Da file']) await page.getByRole('button', { name: n }).first().waitFor();
+  assert.equal(await page.locator('.scan-griglia .scan-strumento').count(), 6); // PDF-APP: firma/pagine/comprimi sono nell'app PDF
   assert.ok(await page.getByRole('button', { name: 'Scatta e scansiona' }).isVisible());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'no horizontal overflow on Home');
   await page.screenshot({ path: `${out}/1-home.png` });

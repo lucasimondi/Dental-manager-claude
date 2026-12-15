@@ -5499,3 +5499,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2254/2254, build PASS, visual chromium PASS.
 - Risks: «non presentato» appointments still occupy the agenda slot (intended); statistics that count non-annullato appointments include them.
 - Next: PO verifies on phone.
+
+## 2026-12-07 — Claude Code — PDF-APP (gestore PDF separato da Scan) + APK «Poliedra PDF»
+- TASK PDF-APP; OWNER Claude Code; previous task BIMBE-FAMIGLIA (merged #378); BRANCH `ccr-b675ad27-8bmhoi` from 2dbf8de.
+- OBJECTIVE: PO "Il gestore PDF lo dobbiamo separare da Scan, ma in realtà poi possono essere richiamati dalle rispettive app in app" + APK «Poliedra PDF» for «Apri con».
+- FILES: personal/src/lib/{appPdf,useInstalla}.js, personal/src/pdf/{AppPdf,PdfHome}.jsx, pdf/{app-pdf.css,nativo.js,ingresso.js}, scan/{RecentiFile,ScanHome,Scan}.jsx, sezioni/scan/{index,PdfApp}.jsx, lib/{barra,iconeColore,condividi}.js, IconeFinestre.jsx, App.jsx, main.jsx, pro.css, personal/index.html, public/pdf*, public/{pdf,poliedron/pdf}/sw-notifiche.js, public/scan*.webmanifest, vercel.json, vite.config.js, scripts/icona-pdf.mjs, android/pdf/** (new), .github/workflows/android-pdf.yml (new), tests.
+- DATABASE: none. TESTS: npm test 2100/2100; builds PASS; visual personal-app-pdf, scan-hub, personal-scan, personal-pdf PASS.
+- RISKS: APK compiled only by CI (no SDK here); debug-signed. Installed Scan PWAs keep the old «PDF e firma» shortcut until the manifest refreshes (still works: opens the manager in Scan).
+- NEXT ACTION: PO asks for the PR → CI builds the APK (artifact on the PR) → PO "Mergia" → APK at release pdf-android; PO installs /pdf/ and the APK and tries «Apri con».
+

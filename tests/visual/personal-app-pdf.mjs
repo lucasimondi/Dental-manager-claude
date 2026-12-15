@@ -1,0 +1,47 @@
+// PDF-APP — Pixel 7, light and dark: «Poliedron PDF» opens on its Home (Apri un PDF, Firma, Compila modulo,
+// tool grid, Dal telefono / Poliedron / Da Scan, PDF recenti). A synthetic PDF chosen from «Firma» opens the
+// manager with the signature pad; «Scansiona» opens Scan's scanner inside the PDF app. Nothing leaves the device.
+import { chromium, devices } from 'playwright';
+import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
+const out = 'tests/visual/results-personal-app-pdf'; await mkdir(out, { recursive: true });
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5181', '--strictPort'], { stdio: 'ignore' });
+let browser;
+const pdfFinto = async () => { const d = await PDFDocument.create(); const p = d.addPage([595, 842]); p.drawText('MODULO DI PROVA', { x: 60, y: 760, size: 22, font: await d.embedFont(StandardFonts.HelveticaBold) }); return Buffer.from(await d.save()); };
+try {
+  for (let i = 0; i < 100; i++) { try { if ((await fetch('http://127.0.0.1:5181')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
+  browser = await chromium.launch({ ...(process.env.CHROMIUM_EXECUTABLE ? { executablePath: process.env.CHROMIUM_EXECUTABLE } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  for (const schema of ['light', 'dark']) {
+    const context = await browser.newContext({ ...devices['Pixel 7'], colorScheme: schema }); const page = await context.newPage(); const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('**/*', (route) => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.goto('http://127.0.0.1:5181/tests/visual/personal-app-pdf.html');
+    await page.getByText('Nessun PDF recente').waitFor();
+    assert.ok(await page.evaluate(() => document.body.classList.contains('scan-app') && document.body.classList.contains('pdf-app')));
+    for (const n of ['Apri un PDF', 'Firma', 'Compila modulo', 'Pagine', 'Testo e timbro', 'Comprimi', 'Unisci in un PDF', 'Scansiona', 'Dal telefono', 'Poliedron', 'Da Scan']) await page.getByRole('button', { name: n }).first().waitFor();
+    assert.equal(await page.locator('.scan-griglia .scan-strumento').count(), 8);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'no horizontal overflow on Home');
+    await page.screenshot({ path: `${out}/${schema}-1-home.png` });
+    if (schema === 'light') {
+      // Firma → choose a PDF → manager opens with the signature pad.
+      const chooser = page.waitForEvent('filechooser');
+      await page.locator('.pdf-hero-firma').click();
+      await (await chooser).setFiles({ name: 'modulo.pdf', mimeType: 'application/pdf', buffer: await pdfFinto() });
+      await page.locator('.pdf-manager').waitFor();
+      await page.locator('[aria-label="Firma, sigla o data"]').waitFor(); // the signature pad opens by itself
+      await page.screenshot({ path: `${out}/${schema}-2-firma.png` });
+      // Unisci in un PDF → Scan's scanner page inside the PDF app (fresh page, same context).
+      const p2 = await context.newPage(); p2.on('pageerror', (e) => errors.push(e.message));
+      await p2.goto('http://127.0.0.1:5181/tests/visual/personal-app-pdf.html');
+      await p2.getByText(/Nessun PDF recente|modulo/).first().waitFor();
+      await p2.locator('.pdf-strumento-unisci').click();
+      await p2.locator('.pp-pagina-titolo', { hasText: 'Scanner' }).waitFor();
+      await p2.screenshot({ path: `${out}/${schema}-3-scanner.png` });
+    }
+    assert.deepEqual(errors, [], errors.join('\n'));
+    await context.close();
+  }
+  console.log('personal-app-pdf PASS');
+} finally { await browser?.close(); server.kill(); }

@@ -1,0 +1,35 @@
+# Poliedra PDF — Android (prima versione)
+
+App Android separata dall'agenda (decisione PO 2026-12-07: «App separata Poliedra PDF»). Serve a far comparire il gestore PDF di Poliedron fra le scelte di **Apri con** e **Condividi** di Android: Download, File, Gmail, WhatsApp. È una WebView sull'app web `https://personal.poliedrasoft.it/pdf/` («Poliedron PDF»), non una copia del gestore.
+
+## Cosa fa
+
+- **Apri con → Poliedra PDF** (PDF) e **Condividi → Poliedra PDF** (PDF e foto, anche più di uno). Un PDF si apre nel gestore, mentre più file o le foto vanno nello scanner per farne un PDF solo.
+- Dentro l'app funzionano anche **Apri PDF o foto** (selettore di Android), **Condividi** (foglio di condivisione di Android) e **Scarica** (Android chiede dove salvare).
+- Il salvataggio nell'archivio avviene nella pagina, con l'accesso di Personal (stessa email e password; la sessione della WebView è separata da quella di Chrome).
+
+## Sicurezza (stesse regole dell'APK agenda)
+
+- WebView solo su `https://personal.poliedrasoft.it`. Gli indirizzi esterni si aprono fuori. Un errore SSL blocca la pagina. Niente cleartext, `file://` o `content://` nella WebView.
+- Il ponte è `addWebMessageListener("PoliedraPdf")`, limitato all'origine esatta e al frame principale. Non si usa `addJavascriptInterface`.
+- Nessuna credenziale nell'app nativa, nessun backup (`allowBackup=false`, regole di estrazione dati vuote), `FLAG_SECURE`.
+- Il file ricevuto si legge dal `content://` solo durante l'intent, in memoria, fino a 40 MB in tutto (come `MAX_PDF_BYTES`) e 20 file. Si accettano solo PDF, JPEG, PNG, WebP e HEIC.
+- Per **Condividi** il file passa da `cache/condivisi/`, condivisa con `FileProvider` (non esportato, permesso di lettura temporaneo). La cartella si svuota alla condivisione successiva e a ogni avvio.
+
+## Build e installazione
+
+JDK 17, Android SDK 35, Gradle 8.11.1:
+
+```
+gradle -p android/pdf :app:assembleDebug :app:lintDebug
+```
+
+La CI **Android Poliedra PDF** compila e verifica l'APK su ogni PR che tocca `android/pdf/**`. Dopo il merge su master lo pubblica come file `poliedra-pdf.apk` nella pre-release fissa `pdf-android` (pagina Releases del repository): scaricalo e aprilo direttamente. È un APK di prova firmato in debug, non la versione del Play Store. Un aggiornamento può richiedere di disinstallare la copia precedente, finché non c'è una chiave di firma fissa (decisione PO).
+
+Funziona solo dopo il rilascio della pagina web `/pdf/` (app «Poliedron PDF»).
+
+## Prove manuali (non coperte dalla CI)
+
+Sull'OPPO di Luca: Apri con da Download, da Gmail e da WhatsApp; Condividi con più foto; firma; Condividi verso WhatsApp; Scarica; accesso a Personal dentro l'app.
+
+Rollback: disinstallare l'app. Nessun dato viene modificato.

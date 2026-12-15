@@ -4,6 +4,9 @@ export function ambitoPersonal(path = globalThis.location?.pathname || '/persona
   // SCAN-PDF: Scan riceve i PDF condivisi nel proprio ambito (Condividi → Scan).
   if (/^\/poliedron\/scan(\/|$)/.test(path)) return '/poliedron/scan/';
   if (/^\/scan(\/|$)/.test(path)) return '/scan/';
+  // PDF-APP: l'app PDF riceve i file nel proprio ambito (Condividi → PDF).
+  if (/^\/poliedron\/pdf(\/|$)/.test(path)) return '/poliedron/pdf/';
+  if (/^\/pdf(\/|$)/.test(path)) return '/pdf/';
   return path.startsWith('/poliedron/personal') ? '/poliedron/personal/' : '/personal/';
 }
 export async function registraIngresso(nav = globalThis.navigator, path) {

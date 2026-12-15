@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'it.poliedrasoft.pdf'
+    compileSdk 35
+    defaultConfig { applicationId 'it.poliedrasoft.pdf'; minSdk 26; targetSdk 35; versionCode 1; versionName '0.1.0' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.13.1' // FileProvider: condividere il PDF firmato con altre app
+}
