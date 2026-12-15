@@ -1,12 +1,11 @@
-.treatment-price-picker { min-width:0; }
-.treatment-price-results { margin-top:8px; border:1px solid #d1cbed; border-radius:14px; background:#f8f7fd; overflow:hidden; font-weight:400; }
-.treatment-price-caption { display:flex; justify-content:space-between; gap:8px; padding:9px 12px; color:#5641bf; font-size:11px; font-weight:750; }
-.treatment-price-caption span { font-weight:450; color:#6a7f95; }
-.treatment-price-results [role="listbox"] { max-height:190px; overflow-y:auto; overscroll-behavior:auto; touch-action:pan-y; }
-.treatment-price-results [role="option"] { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:11px 12px; min-height:52px; border:0; border-top:1px solid #e4e1f3; background:white; color:#28214b; text-align:left; font:inherit; cursor:pointer; }
-.treatment-price-results [role="option"]:hover,.treatment-price-results [role="option"][aria-selected="true"] { background:#efecfb; }
-.treatment-price-results [role="option"]:focus-visible { outline:2px solid #4b31cf; outline-offset:-3px; }
-.treatment-price-results strong { display:block; font-size:14px; font-weight:650; line-height:1.35; }
-.treatment-price-results small { display:block; margin-top:3px; font-size:11px; color:#728398; }
-.treatment-price-results b { flex-shrink:0; font-size:13px; font-weight:750; }
-.treatment-price-empty { margin:8px 0 0; font-size:12px; line-height:1.5; font-weight:400; color:#64748b; }
+.treatment-price-picker { min-width:0; position:relative; }
+/* Suggerimenti discreti, sopra il contenuto (non spingono giù il modulo). */
+.treatment-price-results { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:20; border:1px solid var(--border-soft,#e4dcf5); border-radius:10px; background:var(--surface-card,#fff); box-shadow:var(--pol-shadow-sm,0 3px 10px rgba(90,67,192,.07)); overflow:hidden; font-weight:400; }
+.treatment-price-results [role="listbox"] { max-height:176px; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; }
+.treatment-price-results [role="option"] { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:8px 12px; min-height:44px; border:0; border-top:1px solid var(--border-soft,#efeafb); background:transparent; color:var(--text-primary,#1e1b2e); text-align:left; font:inherit; font-size:14px; cursor:pointer; }
+.treatment-price-results [role="option"]:first-child { border-top:0; }
+.treatment-price-results [role="option"] > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.treatment-price-results [role="option"]:hover,.treatment-price-results [role="option"][aria-selected="true"] { background:var(--pol-blue-50,#ece6ff); }
+.treatment-price-results [role="option"]:focus-visible { outline:2px solid var(--brand-primary,#6d55d8); outline-offset:-3px; }
+.treatment-price-results b { flex-shrink:0; font-size:13px; font-weight:650; color:var(--text-secondary,#5b5670); font-variant-numeric:tabular-nums; }
+.treatment-price-empty { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:20; padding:8px 12px; border:1px solid var(--border-soft,#e4dcf5); border-radius:10px; background:var(--surface-card,#fff); box-shadow:var(--pol-shadow-sm,0 3px 10px rgba(90,67,192,.07)); margin:0; font-size:12px; line-height:1.4; font-weight:400; color:var(--text-secondary,#5b5670); }

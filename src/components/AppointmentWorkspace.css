@@ -140,12 +140,9 @@
 .visit-plan-list { list-style:none; margin:8px 0 0; padding:0; }
 .visit-plan-list li { display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 0; border-top:1px solid var(--border-soft); }
 .visit-dot { flex:none; width:10px; height:10px; border-radius:50%; background:var(--pol-line-strong); }
-.visit-dot.oggi { background:var(--pol-success); }
 .visit-plan-text { flex:1; min-width:0; display:grid; gap:2px; }
 .visit-plan-text strong { font-size:15px; overflow-wrap:anywhere; }
 .visit-plan-text small { font-size:13px; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
-.visit-done-button { flex:none; min-height:40px; padding:0 12px; border-radius:var(--pol-radius-control); border:1px solid color-mix(in srgb,var(--brand-primary) 25%,transparent); background:var(--pol-blue-50); color:var(--pol-blue-600); font:inherit; font-size:13px; font-weight:750; cursor:pointer; }
-.visit-done-badge { flex:none; padding:8px 12px; border-radius:var(--pol-radius-control); background:var(--pol-success-bg); color:#166534; font-size:13px; font-weight:750; }
 .appointment-primary-fields { border-radius:var(--pol-radius-lg) !important; box-shadow:var(--pol-shadow-sm); }
 .appointment-primary-fields h2 { font-size:20px !important; }
 .visit-all-button { align-self:end; margin-bottom:12px; min-height:46px; padding:0 12px; border-radius:var(--pol-radius-control); border:1px solid color-mix(in srgb,var(--brand-primary) 25%,transparent); background:var(--pol-blue-50); color:var(--pol-blue-600); font:inherit; font-size:13px; font-weight:750; cursor:pointer; white-space:nowrap; flex:0 0 auto !important; }
@@ -189,3 +186,15 @@
 .visit-ok { margin:0; color:#166534; font-weight:650; } .visit-error { margin:0; color:var(--pol-danger); font-weight:650; }
 .visit-sheet button:disabled, .visit-noshow:disabled { opacity:.5; cursor:not-allowed; }
 @media (min-width:768px) { .visit-sheet { border-radius:var(--pol-radius-sheet); margin-bottom:24px; } .visit-sheet-layer { align-items:center; } }
+
+/* SCHEDA-VISITA-RITOCCHI: stato della cura in un tocco (da fare → in corso → fatto oggi → da fare). */
+.visit-card-links { display:flex; flex-wrap:wrap; gap:4px 14px; justify-content:flex-end; }
+.visit-dot.in_corso { background:#d97706; }
+.visit-dot.fatto { background:var(--pol-success); }
+.visit-state { flex:none; min-width:104px; min-height:40px; padding:0 12px; border-radius:var(--pol-radius-control); font:inherit; font-size:13px; font-weight:750; cursor:pointer; border:1px solid color-mix(in srgb,var(--brand-primary) 25%,transparent); background:var(--pol-blue-50); color:var(--pol-blue-600); }
+.visit-state.in_corso { background:var(--pol-warn-bg); color:var(--pol-warn); border-color:#f0c98a; }
+.visit-state.fatto { background:var(--pol-success-bg); color:#166534; border-color:#b9dfa0; }
+.visit-state:disabled { opacity:.5; cursor:not-allowed; }
+.visit-plan .visit-card-head { flex-direction:column; align-items:stretch; gap:8px; }
+.visit-plan .visit-card-links { justify-content:flex-start; gap:8px; }
+.visit-plan .visit-card-links .visit-link { min-height:40px; padding:0 12px; border-radius:999px; border:1px solid color-mix(in srgb,var(--brand-primary) 25%,transparent); background:var(--surface-card); }

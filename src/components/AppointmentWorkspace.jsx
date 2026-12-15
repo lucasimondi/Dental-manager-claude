@@ -68,7 +68,7 @@ function MedicalFields({ api, patient }) {
   </div>;
 }
 
-export default function AppointmentWorkspace({ patient, appointment, plans = [], pricelist: pricelistBase = [], si, onSave, onClose, onBusyChange = () => {}, documentClient, setPlans, onNoShow, db, studioId, registerClose }) {
+export default function AppointmentWorkspace({ patient, appointment, plans = [], pricelist: pricelistBase = [], si, onSave, onClose, onBusyChange = () => {}, documentClient, setPlans, onNoShow, db, studioId, registerClose, onOpenPatient }) {
   const pricelist = usePricelistPaziente(pricelistBase, patient); // LISTINI-CONVENZIONI
   const eligible = plans.filter(p => p && String(p.pazienteId) === String(patient?.id) && ['attivo','accettato'].includes(p.stato));
   const assignment = planAssignmentForPatient(plans.filter(Boolean), patient?.id);
@@ -100,12 +100,16 @@ export default function AppointmentWorkspace({ patient, appointment, plans = [],
     try {
       const result = await onSave({...draft, implantPreset:dentist, confermaGiaPreventivate});
       setDraft(v => ({ ...v, items:[blankRow()], ...(result.treatmentId ? {planId:String(result.treatmentId)} : {}), quoteItems:[blankRow()], amount:'', paymentNote:'', paymentPlanId:'context' }));
-      if (close) onClose(); else setMessage(result.skipped ? `Salvato. ${result.skipped} prestazioni già presenti nel piano: non duplicate.` : result.completed ? 'Dati salvati.' : 'Nessun dato da salvare.');
+      if (close) { onClose(); return true; } setMessage(result.skipped ? `Salvato. ${result.skipped} prestazioni già presenti nel piano: non duplicate.` : result.completed ? 'Dati salvati.' : 'Nessun dato da salvare.');
     } catch(e) {
       setUncertain(!!e.writesStarted); setGiaPreventivate(e.code === 'GIA_PREVENTIVATE');
       setError(e.writesStarted ? `${e.completed || 0} operazioni confermate. ${e.message} Verifica i dati salvati prima di ripetere: nessun nuovo invio automatico.` : e.message);
+      return false;
     } finally { locked.current=false;setSaving(false);onBusyChange(false); }
+    return true;
   };
+  // Apri scheda / piano: prima salva quello che è compilato (come la X), poi cambia pagina.
+  const leaveTo = async tab => { if (saving || uncertain) return; if (dirty && !(await save(false))) return; onClose(); onOpenPatient(tab); };
   const touchedRow = r => [r.description, r.price, r.tooth].some(v => String(v || '').trim());
   const dirty = draft.items.some(touchedRow) || draft.quoteItems.some(touchedRow) || String(draft.amount || '').trim() !== '';
   closeRef.current = () => { if (saving) return; if (dirty && !uncertain) save(true); else onClose(); };
@@ -116,7 +120,7 @@ export default function AppointmentWorkspace({ patient, appointment, plans = [],
   const resto = String(draft.amount || '').trim() && Number.isFinite(incassato) ? Math.round((totaleVisita - incassato) * 100) / 100 : null;
   return <section className="appointment-rapid-form" aria-label="Scheda appuntamento">
     <SaldoPaziente patient={patient} plans={plans} />
-    <PianoCura patient={patient} plans={plans} setPlans={setPlans} />
+    <PianoCura patient={patient} plans={plans} setPlans={setPlans} onOpenPatient={onOpenPatient ? ()=>leaveTo('info') : undefined} onOpenPlan={onOpenPatient ? ()=>leaveTo('piani') : undefined} />
     <fieldset disabled={saving || uncertain}>
       {(patient.anamnesiAllarme || patient.note) && <div className="appointment-workspace-alert">{patient.anamnesiAllarme ? 'Allarme anamnesi: '+(patient.anamnesiAllarmeDettagli || []).map(d=>[d.titolo,d.nota].filter(Boolean).join(': ')).join('; ') : patient.note}</div>}
       <datalist id={listId}>{pricelist.map(p => <option key={p.id} value={p.nome}>{p.prezzo} €</option>)}</datalist>

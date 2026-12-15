@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { fetchSaldiPiani, aggregateSaldi } from '../lib/domain/incassiService.js';
-import { markTreatmentItemCompleted } from '../lib/domain/treatmentPlanService.js';
+import { prossimoStatoVoce } from '../lib/domain/visitaStato.js';
 import { acquisisciDocumento, titoloDaFile, validaFile, ACCETTA_FILE } from '../lib/documentiStudio.js';
 import { linkWhatsApp } from '../../shared/agenda/contatti.js';
 import { today } from '../lib/utils.js';
@@ -35,23 +35,28 @@ export function righePiano(plans, patientId) {
   piani.forEach((piano) => (piano.voci || []).forEach((voce, index) => {
     totali += 1;
     if (voce.eseguita) fatte += 1;
-    if (!voce.eseguita || voce.dataEsec === oggi) righe.push({ planId: piano.id, index, titolo: piano.titolo, nome: [voce.prestazione, voce.dente].filter(Boolean).join(' '), prezzo: Number(voce.prezzo || 0), oggi: !!voce.eseguita });
+    if (!voce.eseguita || voce.dataEsec === oggi) righe.push({ planId: piano.id, index, titolo: piano.titolo, nome: [voce.prestazione, voce.dente].filter(Boolean).join(' '), prezzo: Number(voce.prezzo || 0), oggi: !!voce.eseguita, stato: voce.eseguita ? 'fatto' : String(voce.stato || '').toLowerCase().replace(' ', '_') === 'in_corso' ? 'in_corso' : 'da_fare' });
   }));
   return { righe, fatte, totali, piani: piani.length };
 }
 
-export function PianoCura({ patient, plans, setPlans, onOpenPlan }) {
+// SCHEDA-VISITA-RITOCCHI (PO 2026-12-15): un tocco fa avanzare lo stato — da fare → in corso (arancione)
+// → fatto oggi (verde) → di nuovo da fare, per correggere un errore. «In corso» usa voce.stato='in_corso',
+// lo stesso valore che mapLegacyTreatmentStatus già riconosce; «fatto» usa markTreatmentItemCompleted.
+const STATI = { da_fare: { label: 'Da fare', next: 'In corso' }, in_corso: { label: 'In corso', next: 'Fatto oggi' }, fatto: { label: 'Fatto oggi ✓', next: 'Da fare' } };
+export function PianoCura({ patient, plans, setPlans, onOpenPatient, onOpenPlan }) {
   const { righe, fatte, totali, piani } = righePiano(plans, patient.id);
-  if (!piani || !totali) return null;
-  const segna = (riga) => setPlans?.((cur) => cur.map((p) => (String(p.id) === String(riga.planId) ? markTreatmentItemCompleted(p, riga.index).plan : p)));
+  const azioni = <div className="visit-card-links">{onOpenPatient && <button type="button" className="visit-link" onClick={onOpenPatient}>Apri scheda</button>}{onOpenPlan && <button type="button" className="visit-link" onClick={onOpenPlan}>Apri piano di cura</button>}</div>;
+  if (!piani || !totali) return (onOpenPatient || onOpenPlan) ? <section className="visit-card visit-plan" aria-label="Piano di cura"><div className="visit-card-head"><h2>Piano di cura</h2>{azioni}</div><p className="visit-muted">{piani ? 'Nessuna cura nel piano.' : 'Nessun piano attivo.'}</p></section> : null;
+  const avanza = (riga) => setPlans?.((cur) => cur.map((p) => (String(p.id) === String(riga.planId) ? prossimoStatoVoce(p, riga.index) : p)));
   return <section className="visit-card visit-plan" aria-label="Piano di cura">
-    <div className="visit-card-head"><h2>Piano di cura</h2>{onOpenPlan && <button type="button" className="visit-link" onClick={onOpenPlan}>Apri piano</button>}</div>
-    <p className="visit-muted">{fatte} di {totali} cure fatte</p>
+    <div className="visit-card-head"><h2>Piano di cura</h2>{azioni}</div>
+    <p className="visit-muted">{fatte} di {totali} cure fatte · tocca lo stato per cambiarlo</p>
     <div className="visit-progress" aria-hidden="true"><span style={{ width: `${Math.round((fatte / totali) * 100)}%` }} /></div>
     <ul className="visit-plan-list">{righe.slice(0, 8).map((r) => <li key={`${r.planId}-${r.index}`}>
-      <span className={`visit-dot${r.oggi ? ' oggi' : ''}`} aria-hidden="true" />
-      <span className="visit-plan-text"><strong>{r.nome || 'Prestazione'}</strong><small>{euro(r.prezzo)} · {r.oggi ? 'fatta oggi' : 'da fare'}</small></span>
-      {r.oggi ? <span className="visit-done-badge">Oggi ✓</span> : <button type="button" className="visit-done-button" disabled={!setPlans} aria-label={`Fatto oggi: ${r.nome}`} onClick={() => segna(r)}>Fatto oggi</button>}
+      <span className={`visit-dot ${r.stato}`} aria-hidden="true" />
+      <span className="visit-plan-text"><strong>{r.nome || 'Prestazione'}</strong><small>{euro(r.prezzo)}</small></span>
+      <button type="button" className={`visit-state ${r.stato}`} disabled={!setPlans} aria-label={`${r.nome}: ${STATI[r.stato].label}. Tocca per: ${STATI[r.stato].next}`} onClick={() => avanza(r)}>{STATI[r.stato].label}</button>
     </li>)}</ul>
   </section>;
 }
