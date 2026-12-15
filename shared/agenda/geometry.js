@@ -58,3 +58,29 @@ export function raggruppaSovrapposti(packed) {
   chiudi();
   return { singoli, gruppi };
 }
+
+// AGENDA-GRUPPO-ELENCO (PO 2026-12-15): ora di fine "HH:MM" di un appuntamento (ora + durata in minuti).
+export function oraFineAppuntamento(ora, durata) {
+  if (!/^\d{1,2}:\d{2}/.test(String(ora || ''))) return '';
+  const [h, m] = String(ora).split(':').map(Number);
+  const fine = (h * 60 + (Number.isFinite(m) ? m : 0) + Math.max(Number(durata) || 0, 0)) % (24 * 60);
+  return `${String(Math.floor(fine / 60)).padStart(2, '0')}:${String(fine % 60).padStart(2, '0')}`;
+}
+
+// Ordine dell'elenco: per ora di inizio, poi per ora di fine.
+export function ordinaPerOrario(x, y) {
+  return String(x.ora || '').slice(0, 5).localeCompare(String(y.ora || '').slice(0, 5)) || oraFineAppuntamento(x.ora, x.durata).localeCompare(oraFineAppuntamento(y.ora, y.durata));
+}
+
+// Titolo e sottotitolo dell'elenco che si apre toccando un blocco di appuntamenti raggruppati.
+export function riepilogoGruppo(giornoISO, appuntamenti) {
+  const lista = [...(appuntamenti || [])].sort(ordinaPerOrario);
+  const d = new Date(`${giornoISO}T12:00`);
+  const giorno = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  const titolo = giorno ? giorno.charAt(0).toUpperCase() + giorno.slice(1) : '';
+  if (!lista.length) return { titolo, sottotitolo: '' };
+  const inizio = String(lista[0].ora || '').slice(0, 5);
+  const fine = lista.map(a => oraFineAppuntamento(a.ora, a.durata)).sort().at(-1);
+  const n = lista.length;
+  return { titolo, sottotitolo: `${n} ${n === 1 ? 'appuntamento' : 'appuntamenti'} · ${inizio}–${fine}` };
+}

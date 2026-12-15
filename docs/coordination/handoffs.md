@@ -5470,3 +5470,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - RISKS: new RLS surface for family accounts (only bimbe tables/bucket, scoped to live 'bimbe' cards; spese only for 'adulto'); girls' documents/referti readable by every active family account (PO choice); symbol stored as a hidden card field.
 - NEXT ACTION: PO "Vai" → apply migration, verify policies with rolled-back simulations; PO "Mergia" → PR + merge + Vercel check; then accesses.
 - Addendum BIMBE-COMPLETA (2026-12-14): PO "Vai" → migration `bimbe_completa` applied on archivio-documenti; structure, grants and a rolled-back RLS simulation (adult, girl, unknown) verified as expected, nothing persisted. Next: PO "Mergia".
+
+## 2026-12-15 — Claude Code — AGENDA-GRUPPO-ELENCO
+- TASK AGENDA-GRUPPO-ELENCO; OWNER Claude Code; previous task RICETTA-FIRMATA (Claude Code, merged #418); BRANCH `claude/gifted-ritchie-doms18` from 18b7f27.
+- OBJECTIVE: tap on grouped appointments (Settimana on phone) → list of all, with phone, Chiama, WhatsApp; tap one → open it.
+- FILES: shared/agenda/{AgendaPresentation.jsx,agenda.css,geometry.js}, src/components/Agenda.jsx, tests/agendaGruppoElenco.test.mjs (new), tests/visual/agenda-gruppo.{html,fixture.jsx,mjs} (new), coordination.
+- DATABASE: none.
+- TESTS: npm test 2252/2252; build + build:personal PASS; visual agenda-gruppo PASS (light/dark).
+- RISKS: UI only; Personal keeps the old per-row behaviour (no onOpenGroup).
+- NEXT ACTION: PO preview check → "Mergia".
