@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useInstalla } from '../lib/useInstalla.js';
 import { Pagina } from '../Pagina.jsx';
+import { useIndietroPagine } from '../lib/indietro.js';
 import { archivioDb } from '../lib/supabasePersonal.js';
 import { conteggiFascicoli } from '../lib/archivio.js';
 import { CHAT_VUOTA } from '../lib/chat.js';
@@ -54,6 +55,10 @@ export function Scan({ email }) {
   const aggiorna = useCallback(() => setVersione((v) => v + 1), []);
   const apri = useCallback((p) => { contatore.current += 1; setErrore(null); setPagine((st) => [...st, { ...p, chiave: contatore.current }]); }, []);
   const indietro = useCallback(() => { setErrore(null); setPagine((st) => st.slice(0, -1)); }, []);
+  // SCAN-INDIETRO (PO 2026-12-15: «non riesco più a tornare indietro»): il tasto Indietro del telefono chiude la pagina
+  // in cima e torna alla Home, invece di uscire dall'app. Finestre e gestore PDF sopra hanno il loro passo.
+  const quante = useRef(0); quante.current = pagine.length;
+  useIndietroPagine(pagine.length > 0, () => { const restano = quante.current - 1; indietro(); return restano > 0; });
   const sostituisci = useCallback((p) => {
     contatore.current += 1;
     setPagine((st) => {

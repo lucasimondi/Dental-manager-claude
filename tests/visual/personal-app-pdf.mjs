@@ -39,6 +39,11 @@ try {
       await p2.locator('.pdf-strumento-unisci').click();
       await p2.locator('.pp-pagina-titolo', { hasText: 'Scanner' }).waitFor();
       await p2.screenshot({ path: `${out}/${schema}-3-scanner.png` });
+      // SCAN-INDIETRO (PO 2026-12-15): Poliedron › Annulla, poi il tasto Indietro del telefono torna alla Home (prima usciva dall'app).
+      await p2.getByRole('button', { name: 'Poliedron' }).last().click(); await p2.locator('.scan-finestra').waitFor();
+      await p2.locator('.scan-finestra-annulla').click(); await p2.locator('.scan-finestra').waitFor({ state: 'detached' });
+      await p2.goBack(); await p2.waitForTimeout(300);
+      assert.ok(p2.url().includes('personal-app-pdf'), 'Indietro resta nell\'app'); assert.equal(await p2.locator('.pp-pagina-titolo').count(), 0); await p2.locator('.pdf-home').waitFor();
     }
     assert.deepEqual(errors, [], errors.join('\n'));
     await context.close();

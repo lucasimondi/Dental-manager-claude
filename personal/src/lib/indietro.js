@@ -5,7 +5,7 @@
 // sopra, o ci sono altre finestre): allora l'Indietro si «riarma».
 // Un solo passo nella cronologia per tutta la pila (non uno per finestra): chiudere le finestre in
 // qualsiasi ordine non fa mai uscire dalla pagina (prima un passo di troppo lasciava la pagina bianca).
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 const MARCA = 'poliedraIndietro';
 const pila = [];
@@ -42,6 +42,17 @@ export function apriPasso(gestisci) {
 export function useIndietro(attivo, onIndietro) {
   const rif = useRef(onIndietro); rif.current = onIndietro;
   useEffect(() => {
+    if (!attivo) return undefined;
+    return apriPasso(() => Boolean(rif.current?.()));
+  }, [attivo]);
+}
+
+// La pila di pagine di un'app (Scan, PDF): si registra PRIMA delle finestre che si aprono nella stessa pagina
+// (layout effect, prima degli effetti dei figli), così il gestore PDF resta sopra e chiede ancora conferma
+// se ci sono modifiche non salvate.
+export function useIndietroPagine(attivo, onIndietro) {
+  const rif = useRef(onIndietro); rif.current = onIndietro;
+  useLayoutEffect(() => {
     if (!attivo) return undefined;
     return apriPasso(() => Boolean(rif.current?.()));
   }, [attivo]);

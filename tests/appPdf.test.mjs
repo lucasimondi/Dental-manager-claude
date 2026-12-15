@@ -146,3 +146,10 @@ test('APK: modulo separato, Apri con / Condividi per i PDF, stessa sicurezza del
   assert.match(readFileSync('personal/src/pdf/AppPdf.jsx', 'utf8'), /collegaApk\(/);
   assert.match(readFileSync('personal/src/lib/condividi.js', 'utf8'), /__poliedraSalva/);
 });
+
+test('Indietro del telefono: le pagine di PDF e Scan tornano alla Home invece di uscire', () => {
+  for (const f of ['personal/src/pdf/AppPdf.jsx', 'personal/src/scan/Scan.jsx']) {
+    assert.match(readFileSync(f, 'utf8'), /useIndietroPagine\(pagine\.length > 0, /, f);
+  }
+  assert.match(readFileSync('personal/src/lib/indietro.js', 'utf8'), /export function useIndietroPagine[\s\S]*useLayoutEffect/);
+});
