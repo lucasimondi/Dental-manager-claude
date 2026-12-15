@@ -26,7 +26,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      # PDF-PLAYSTORE: chiave fissa dai segreti del repository (mai nel codice). Senza segreti: chiave debug.
+      - name: Fixed signing key
+        env:
+          KS_B64: ${{ secrets.POLIEDRA_PDF_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            printf '%s' "$KS_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/pdf.keystore"
+            echo "PDF_KEYSTORE_FILE=$RUNNER_TEMP/pdf.keystore" >> "$GITHUB_ENV"
+            echo "Firma con la chiave fissa di Poliedra PDF"
+          else
+            echo "::warning::Nessuna chiave fissa (segreto POLIEDRA_PDF_KEYSTORE_B64): APK firmato con la chiave debug"
+          fi
       - run: gradle -p android/pdf :app:assembleDebug :app:lintDebug --no-daemon
+        env:
+          PDF_KEYSTORE_PASSWORD: ${{ secrets.POLIEDRA_PDF_KEYSTORE_PASSWORD }}
       # Installability evidence in the log: signature schemes and the manifest Android will read.
       - name: Verify APK
         run: |
@@ -60,4 +74,4 @@ jobs:
           gh release view pdf-android >/dev/null 2>&1 || gh release create pdf-android --target "$GITHUB_SHA" --prerelease \
             --title "Poliedra PDF (Android)" --notes "APK di prova di Poliedra PDF («Apri con» per i PDF), aggiornato a ogni modifica Android su master. Scarica poliedra-pdf.apk e aprilo direttamente: non c'è nessuno zip da estrarre."
           gh release upload pdf-android poliedra-pdf.apk --clobber
-          gh release edit pdf-android --notes "APK di prova di Poliedra PDF («Apri con» per i PDF) (commit ${GITHUB_SHA::7}). Scarica poliedra-pdf.apk e aprilo direttamente: non c'è nessuno zip da estrarre. Firmato in debug: è una versione di prova, non quella del Play Store."
+          gh release edit pdf-android --notes "APK di prova di Poliedra PDF («Apri con» per i PDF) (commit ${GITHUB_SHA::7}). Scarica poliedra-pdf.apk e aprilo direttamente: non c'è nessuno zip da estrarre. Versione di prova per uso personale, non quella del Play Store."

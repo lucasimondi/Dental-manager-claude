@@ -24,7 +24,7 @@ JDK 17, Android SDK 35, Gradle 8.11.1:
 gradle -p android/pdf :app:assembleDebug :app:lintDebug
 ```
 
-La CI **Android Poliedra PDF** compila e verifica l'APK su ogni PR che tocca `android/pdf/**`. Dopo il merge su master lo pubblica come file `poliedra-pdf.apk` nella pre-release fissa `pdf-android` (pagina Releases del repository): scaricalo e aprilo direttamente. È un APK di prova firmato in debug, non la versione del Play Store. Un aggiornamento può richiedere di disinstallare la copia precedente, finché non c'è una chiave di firma fissa (decisione PO).
+La CI **Android Poliedra PDF** compila e verifica l'APK su ogni PR che tocca `android/pdf/**`. Dopo il merge su master lo pubblica come file `poliedra-pdf.apk` nella pre-release fissa `pdf-android` (pagina Releases del repository): scaricalo e aprilo direttamente. È un APK di prova firmato in debug, non la versione del Play Store. Chiave di firma fissa (PO 2026-12-15): la CI la ricava dai segreti `POLIEDRA_PDF_KEYSTORE_B64` (il file PKCS12 in base64, alias `poliedra-pdf`) e `POLIEDRA_PDF_KEYSTORE_PASSWORD`; la chiave non va mai nel repository, che è pubblico. Con la chiave fissa un APK nuovo si installa sopra il vecchio; senza segreti la CI firma in debug e serve disinstallare. La copia di riserva del file la tiene il PO fuori da GitHub.
 
 Funziona solo dopo il rilascio della pagina web `/pdf/` (app «Poliedron PDF»).
 

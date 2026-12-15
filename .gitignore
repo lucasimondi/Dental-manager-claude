@@ -21,3 +21,8 @@ tests/visual/results-dock-pastello/
 tests/visual/results-pastello-giro/
 tests/visual/results-scheda-telefono/
 tests/visual/results-listini-convenzioni/
+
+# Chiavi di firma Android: mai nel repository (pubblico)
+*.keystore
+*.jks
+*.p12
