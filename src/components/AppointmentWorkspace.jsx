@@ -7,6 +7,7 @@ import TreatmentPricePicker from './TreatmentPricePicker.jsx';
 import { usePricelistPaziente } from '../lib/listini.js';
 import { implantQuoteRows, isImplantQuoteRequest } from '../lib/domain/implantQuote.js';
 import { planAssignmentForPatient } from '../lib/domain/incassiActions.js';
+import { SaldoPaziente, PianoCura, AcquisisciInScheda, NonPresentato, righePiano, euro } from './AppointmentVisitExtras.jsx';
 const PatientPlanEntry = lazy(() => import('./PatientPlanEntry.jsx'));
 const AppointmentDocuments = lazy(() => import('./AppointmentDocuments.jsx'));
 const DocMedico = lazy(() => import('./DocMedico.jsx'));
@@ -27,7 +28,7 @@ function ImplantPreview({ row }) {
   </div>;
 }
 
-export function EntryRows({ rows, onChange, listId, pricelist, dentist, name, allowDuplicate = true, compactTeeth = false, collapseTeeth = false, newRowTooth = '' }) {
+export function EntryRows({ rows, onChange, listId, pricelist, dentist, name, allowDuplicate = true, compactTeeth = false, collapseTeeth = false, newRowTooth = '', noTeethPicker = false }) {
   const update = (index, patch) => onChange(rows.map((r,i) => i === index ? { ...r, ...patch } : r));
   return <div className="appointment-entry-rows">{rows.map((row,index) => {
     const implant = dentist && isImplantQuoteRequest(row.description);
@@ -37,8 +38,8 @@ export function EntryRows({ rows, onChange, listId, pricelist, dentist, name, al
       onChange={description => { const item = pricelist.find(p => p.nome === description); update(index, { description, ...(item && !isImplantQuoteRequest(description) && item.prezzo != null ? { price: String(item.prezzo) } : {}) }); }}
       onSelect={item => update(index, { description: item.nome, ...(!isImplantQuoteRequest(item.nome) && item.prezzo != null ? { price: String(item.prezzo) } : {}) })} /></Field>
     <div className="appointment-field-pair"><Field label={implant ? `Totale impianto ${index + 1} (€)` : `Prezzo ${name.toLowerCase()} ${index + 1} (€)`}><input type="number" min={implant?650:0} step="0.01" inputMode="decimal" placeholder={implant?'Inserisci totale':'0,00'} value={row.price} onChange={e => update(index, { price: e.target.value })} /></Field>{dentist && <Field label={`Dente ${name.toLowerCase()} ${index + 1} (facoltativo)`}><input value={row.tooth} placeholder="es. 16" onChange={e => update(index, { tooth: e.target.value })} /></Field>}</div>
-    {dentist && compactTeeth && (collapseTeeth ? <details className="appointment-tooth-picker"><summary>{row.tooth ? `Denti: ${row.tooth} · Modifica selezione` : 'Seleziona altri denti'}</summary><Odontogramma compact selected={selectedTeeth} onChange={()=>{}} onDenteChange={tooth=>update(index,{tooth})} /></details> : <Odontogramma compact selected={selectedTeeth} onChange={()=>{}} onDenteChange={tooth=>update(index,{tooth})} />)}
-    {dentist && !compactTeeth && <details className="appointment-tooth-picker"><summary>Odontogramma {name.toLowerCase()} {index+1}{row.tooth ? ` · ${row.tooth}` : ''}</summary><Odontogramma touchFriendly selected={selectedTeeth} onChange={()=>{}} onDenteChange={tooth=>update(index,{tooth})} /></details>}
+    {dentist && !noTeethPicker && compactTeeth && (collapseTeeth ? <details className="appointment-tooth-picker"><summary>{row.tooth ? `Denti: ${row.tooth} · Modifica selezione` : 'Seleziona altri denti'}</summary><Odontogramma compact selected={selectedTeeth} onChange={()=>{}} onDenteChange={tooth=>update(index,{tooth})} /></details> : <Odontogramma compact selected={selectedTeeth} onChange={()=>{}} onDenteChange={tooth=>update(index,{tooth})} />)}
+    {dentist && !noTeethPicker && !compactTeeth && <details className="appointment-tooth-picker"><summary>Odontogramma {name.toLowerCase()} {index+1}{row.tooth ? ` · ${row.tooth}` : ''}</summary><Odontogramma touchFriendly selected={selectedTeeth} onChange={()=>{}} onDenteChange={tooth=>update(index,{tooth})} /></details>}
     {implant && <ImplantPreview row={row} />}
     <div className="appointment-row-actions">{allowDuplicate && <button type="button" className="appointment-text-button" onClick={() => onChange([...rows.slice(0,index+1), {...row}, ...rows.slice(index+1)])}>Duplica {name.toLowerCase()} {index+1}</button>}
     {rows.length > 1 && <button type="button" className="appointment-text-button" onClick={() => onChange(rows.filter((_,i) => i !== index))}>Rimuovi {name.toLowerCase()} {index + 1}</button>}</div>
@@ -67,7 +68,7 @@ function MedicalFields({ api, patient }) {
   </div>;
 }
 
-export default function AppointmentWorkspace({ patient, appointment, plans = [], pricelist: pricelistBase = [], si, onSave, onClose, onBusyChange = () => {}, documentClient }) {
+export default function AppointmentWorkspace({ patient, appointment, plans = [], pricelist: pricelistBase = [], si, onSave, onClose, onBusyChange = () => {}, documentClient, setPlans, onNoShow, db, studioId, registerClose }) {
   const pricelist = usePricelistPaziente(pricelistBase, patient); // LISTINI-CONVENZIONI
   const eligible = plans.filter(p => p && String(p.pazienteId) === String(patient?.id) && ['attivo','accettato'].includes(p.stato));
   const assignment = planAssignmentForPatient(plans.filter(Boolean), patient?.id);
@@ -75,6 +76,8 @@ export default function AppointmentWorkspace({ patient, appointment, plans = [],
   const [quoteEditor,setQuoteEditor] = useState(false);
   const [medicalOpen,setMedicalOpen] = useState(false),[saving,setSaving] = useState(false),[uncertain,setUncertain] = useState(false),[message,setMessage] = useState(''),[error,setError] = useState(''),[giaPreventivate,setGiaPreventivate] = useState(false);
   const [documentsOpen,setDocumentsOpen] = useState(false), [documentsReload,setDocumentsReload] = useState(0);
+  const [cameraOpen,setCameraOpen] = useState(false), [noShowOpen,setNoShowOpen] = useState(false);
+  const closeRef = useRef(null);
   const locked = useRef(false), listId = useId();
   const documentsRef = useRef(null), quoteRef = useRef(null), medicalRef = useRef(null), paymentRef = useRef(null);
   const openSection = ref => {
@@ -84,6 +87,8 @@ export default function AppointmentWorkspace({ patient, appointment, plans = [],
     ref.current.querySelector('summary')?.focus({ preventScroll: true });
   };
   useEffect(() => lockPageScroll(), []);
+  // SCHEDA-VISITA-SEMPLIFICATA: la X dell'appuntamento salva quello che è compilato e chiude (anche senza «Concludi visita»).
+  useEffect(() => { if (!registerClose) return undefined; registerClose(() => closeRef.current?.()); return () => registerClose(null); }, [registerClose]);
   const patch = value => { setDraft(v => ({ ...v,...value })); setMessage(''); setError(''); setGiaPreventivate(false); };
   const dentist = !si?.vertical || si.vertical === 'dentistico';
   const hasImplant = dentist && [...draft.items,...draft.quoteItems].some(r=>isImplantQuoteRequest(r.description));
@@ -101,26 +106,39 @@ export default function AppointmentWorkspace({ patient, appointment, plans = [],
       setError(e.writesStarted ? `${e.completed || 0} operazioni confermate. ${e.message} Verifica i dati salvati prima di ripetere: nessun nuovo invio automatico.` : e.message);
     } finally { locked.current=false;setSaving(false);onBusyChange(false); }
   };
+  const touchedRow = r => [r.description, r.price, r.tooth].some(v => String(v || '').trim());
+  const dirty = draft.items.some(touchedRow) || draft.quoteItems.some(touchedRow) || String(draft.amount || '').trim() !== '';
+  closeRef.current = () => { if (saving) return; if (dirty && !uncertain) save(true); else onClose(); };
+  const fattoOggiPiano = righePiano(plans, patient.id).righe.filter(r => r.oggi).reduce((s, r) => s + r.prezzo, 0);
+  const nuovePrestazioni = draft.items.filter(r => r.description.trim()).reduce((s, r) => s + (Number(r.price) || 0), 0);
+  const totaleVisita = fattoOggiPiano + nuovePrestazioni;
+  const incassato = Number(draft.amount);
+  const resto = String(draft.amount || '').trim() && Number.isFinite(incassato) ? Math.round((totaleVisita - incassato) * 100) / 100 : null;
   return <section className="appointment-rapid-form" aria-label="Scheda appuntamento">
-    <nav className="appointment-section-shortcuts" aria-label="Compila o consulta">
-      <button type="button" onClick={()=>setQuoteEditor(true)}><strong>+ Preventivo</strong><span>Prepara le voci</span></button>
-      <button type="button" onClick={()=>openSection(medicalRef)}><strong>Ricetta e documenti</strong><span>Compila e genera PDF</span></button>
-      <button type="button" onClick={()=>openSection(documentsRef)}><strong>Documenti salvati</strong><span>Preventivi e ricette</span></button>
-      <button type="button" onClick={()=>openSection(paymentRef)}><strong>Registra incasso</strong><span>Importo e metodo</span></button>
-    </nav>
-    <details ref={documentsRef} className="appointment-form-section appointment-document-access" onToggle={e=>{if(e.currentTarget.open)setDocumentsOpen(true)}}><summary><span>Documenti del paziente</span><small>Preventivi · ricette</small></summary>{documentsOpen && <Suspense fallback={<p role="status">Caricamento documenti…</p>}><AppointmentDocuments patient={patient} plans={plans} si={si} reloadToken={documentsReload} client={documentClient} /></Suspense>}</details>
+    <SaldoPaziente patient={patient} plans={plans} />
+    <PianoCura patient={patient} plans={plans} setPlans={setPlans} />
     <fieldset disabled={saving || uncertain}>
       {(patient.anamnesiAllarme || patient.note) && <div className="appointment-workspace-alert">{patient.anamnesiAllarme ? 'Allarme anamnesi: '+(patient.anamnesiAllarmeDettagli || []).map(d=>[d.titolo,d.nota].filter(Boolean).join(': ')).join('; ') : patient.note}</div>}
       <datalist id={listId}>{pricelist.map(p => <option key={p.id} value={p.nome}>{p.prezzo} €</option>)}</datalist>
-      <div className="appointment-primary-fields"><h2>Prestazioni</h2><p className="appointment-field-help">Compila le cure di oggi, scegli dal listino o inserisci una voce libera.</p><EntryRows rows={draft.items} onChange={items=>patch({items})} listId={listId} pricelist={pricelist} dentist={dentist} name="Prestazione" />
+      <div className="appointment-primary-fields"><h2>Fatto oggi</h2><p className="appointment-field-help">Cerca nel listino o scrivi una voce libera.</p><EntryRows rows={draft.items} onChange={items=>patch({items})} listId={listId} pricelist={pricelist} dentist={dentist} name="Prestazione" allowDuplicate={false} noTeethPicker />
         <details hidden={hasImplant && !hasTreatment} className="appointment-plan-options" open={eligible.length > 1 && !draft.planId}><summary>Piano: {draft.planId === 'new' ? 'nuovo' : eligible.find(p=>String(p.id)===draft.planId)?.titolo || 'scegli'}</summary><Field label="Salva prestazioni nel piano"><select value={draft.planId} onChange={e=>patch({planId:e.target.value})}><option value="">Scegli piano</option>{eligible.map(p=><option key={p.id} value={p.id}>{p.titolo}</option>)}<option value="new">Nuovo piano</option></select></Field>{draft.planId === 'new' && <Field label="Nome nuovo piano"><input value={draft.planTitle} onChange={e=>patch({planTitle:e.target.value})} /></Field>}</details>
       </div>
-      <details ref={paymentRef} open className="appointment-form-section appointment-payment-section"><summary><span>Incasso</span><small>{draft.amount ? `${draft.amount} €` : 'Facoltativo'}</small></summary><div className="appointment-section-fields"><div className="appointment-field-pair"><Field label="Incassato (€)"><input type="number" min="0" step="0.01" inputMode="decimal" placeholder="Lascia vuoto se non incassi" value={draft.amount} onChange={e=>patch({amount:e.target.value})} /></Field><Field label="Metodo"><select value={draft.method} onChange={e=>patch({method:e.target.value})}>{['Contanti','Carta','Bonifico','POS','Assegno'].map(m=><option key={m}>{m}</option>)}</select></Field></div><Field label="Collega incasso"><select value={draft.paymentPlanId} onChange={e=>patch({paymentPlanId:e.target.value})}><option value="context">{hasTreatment ? 'Piano delle prestazioni compilate sopra' : hasImplant ? 'Preventivo impianto compilato sopra' : assignment.mode === 'auto' ? 'Piano attivo del paziente' : assignment.mode === 'none' ? 'Senza piano' : 'Scegli piano'}</option><option value="treatment">Piano delle prestazioni compilate sopra</option><option value="quote">Preventivo compilato in questa scheda</option>{(assignment.options || (assignment.mode === 'auto' ? plans.filter(p=>p.id===assignment.pianoId) : [])).map(p=><option key={p.id} value={p.id}>{p.titolo}</option>)}</select></Field><Field label="Nota incasso"><input value={draft.paymentNote} onChange={e=>patch({paymentNote:e.target.value})} /></Field></div></details>
+      <details ref={paymentRef} open className="appointment-form-section appointment-payment-section"><summary><span>Incasso</span><small>{draft.amount ? `${draft.amount} €` : 'Facoltativo'}</small></summary><div className="appointment-section-fields"><div className="appointment-field-pair"><Field label="Incassato (€)"><input type="number" min="0" step="0.01" inputMode="decimal" placeholder="Lascia vuoto se non incassi" value={draft.amount} onChange={e=>patch({amount:e.target.value})} /></Field>{totaleVisita > 0 && <button type="button" className="visit-all-button" onClick={()=>patch({amount:String(totaleVisita)})}>Tutto {euro(totaleVisita)}</button>}<Field label="Metodo"><select value={draft.method} onChange={e=>patch({method:e.target.value})}>{['Contanti','Carta','Bonifico','POS','Assegno'].map(m=><option key={m}>{m}</option>)}</select></Field></div><Field label="Collega incasso"><select value={draft.paymentPlanId} onChange={e=>patch({paymentPlanId:e.target.value})}><option value="context">{hasTreatment ? 'Piano delle prestazioni compilate sopra' : hasImplant ? 'Preventivo impianto compilato sopra' : assignment.mode === 'auto' ? 'Piano attivo del paziente' : assignment.mode === 'none' ? 'Senza piano' : 'Scegli piano'}</option><option value="treatment">Piano delle prestazioni compilate sopra</option><option value="quote">Preventivo compilato in questa scheda</option>{(assignment.options || (assignment.mode === 'auto' ? plans.filter(p=>p.id===assignment.pianoId) : [])).map(p=><option key={p.id} value={p.id}>{p.titolo}</option>)}</select></Field><Field label="Nota incasso"><input value={draft.paymentNote} onChange={e=>patch({paymentNote:e.target.value})} /></Field>{resto !== null && totaleVisita > 0 && <p className={`visit-rest ${resto > 0 ? 'debt' : resto < 0 ? 'deposit' : 'ok'}`} role="status">{resto > 0 ? `Restano ${euro(resto)} da incassare: vanno nel saldo del paziente.` : resto < 0 ? `Acconto di ${euro(-resto)} sulle prossime cure.` : 'Visita saldata.'}</p>}</div></details>
       <details ref={medicalRef} className="appointment-form-section" onToggle={e=>{if(e.currentTarget.open)setMedicalOpen(true)}}><summary><span>Ricetta e documenti</span><small>Compila qui</small></summary><div className="appointment-section-fields">{medicalOpen && <Suspense fallback={<p role="status">Caricamento campi documento…</p>}><DocMedico onDocumentSaved={()=>setDocumentsReload(v=>v+1)} paz={patient} si={si} initialType="ricetta" embedded renderInline={api=><MedicalFields api={api} patient={patient} />} /></Suspense>}</div></details>
       <details ref={quoteRef} className="appointment-form-section"><summary><span>Preventivo</span><small>Manuale o listino</small></summary><div className="appointment-section-fields"><Field label="Titolo preventivo"><input value={draft.quoteTitle} onChange={e=>patch({quoteTitle:e.target.value})} /></Field><EntryRows rows={draft.quoteItems} onChange={quoteItems=>patch({quoteItems})} listId={listId} pricelist={pricelist} dentist={dentist} name="Voce preventivo" /></div></details>
     </fieldset>
+    <nav className="visit-card visit-docs" aria-label="Documenti">
+      <button type="button" onClick={()=>openSection(medicalRef)}><strong>Ricetta o certificato</strong><small>Compila e genera il PDF</small></button>
+      <button type="button" onClick={()=>setQuoteEditor(true)}><strong>Nuovo preventivo</strong><small>Manuale o dal listino</small></button>
+      <button type="button" onClick={()=>openSection(documentsRef)}><strong>Foto e documenti</strong><small>Preventivi, ricette e foto salvate</small></button>
+    </nav>
+    <details ref={documentsRef} className="appointment-form-section appointment-document-access" onToggle={e=>{if(e.currentTarget.open)setDocumentsOpen(true)}}><summary><span>Documenti del paziente</span><small>Preventivi · ricette</small></summary>{documentsOpen && <Suspense fallback={<p role="status">Caricamento documenti…</p>}><AppointmentDocuments patient={patient} plans={plans} si={si} reloadToken={documentsReload} client={documentClient} /></Suspense>}</details>
+    {onNoShow && <button type="button" className="visit-noshow" disabled={saving || uncertain} onClick={()=>setNoShowOpen(true)}>Non si è presentato</button>}
     {error && <p className="appointment-save-error" role="alert" style={{ whiteSpace: 'pre-line' }}>{error}</p>}{giaPreventivate && <button type="button" className="appointment-save-anyway" disabled={saving} onClick={()=>save(false,true)}>Aggiungi comunque</button>}{message && <p role="status">{message}</p>}
     {quoteEditor && <Suspense fallback={<p role="status">Apertura preventivo…</p>}><PatientPlanEntry patient={patient} mode="quote" plans={plans} pricelist={pricelist} si={si} documentClient={documentClient} onSave={onSave} onClose={()=>{setQuoteEditor(false);setDocumentsReload(v=>v+1);}} /></Suspense>}
-    <div className="appointment-save-bar"><button type="button" className="appointment-secondary-button" disabled={saving || uncertain} onClick={()=>save(false)}>{saving?'Salvataggio…':'Salva'}</button><button type="button" className="appointment-primary-button" disabled={saving || uncertain} onClick={()=>save(true)}>Salva e chiudi</button></div>
+    {db && studioId && <button type="button" className="visit-camera" aria-label="Scatta foto o documento" onClick={()=>setCameraOpen(true)}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>}
+    <div className="appointment-save-bar"><div className="visit-total"><small>{saving ? 'Salvataggio…' : 'Totale visita'}</small><strong>{euro(totaleVisita)}</strong></div><button type="button" className="appointment-primary-button" disabled={saving || uncertain} onClick={()=>save(true)}>Concludi visita</button></div>
+    {cameraOpen && <AcquisisciInScheda patient={patient} db={db} studioId={studioId} onSaved={()=>setDocumentsReload(v=>v+1)} onClose={()=>setCameraOpen(false)} />}
+    {noShowOpen && <NonPresentato patient={patient} appointment={appointment} onConfirm={onNoShow} onClose={done=>{setNoShowOpen(false);if(done)onClose();}} />}
   </section>;
 }

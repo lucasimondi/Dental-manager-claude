@@ -116,3 +116,76 @@
 
 .appointment-name-call { display:grid; place-items:center; flex-shrink:0; width:36px; height:36px; padding:0; border:1px solid var(--border-soft); border-radius:50%; background:var(--surface-card); cursor:pointer; }
 .appointment-name-call:disabled { opacity:.45; cursor:not-allowed; }
+
+/* SCHEDA-VISITA-SEMPLIFICATA (PO 2026-12-15) — coordinato Pastello: solo token, nessun colore nuovo. */
+.appointment-workspace-sheet .agenda-appointment-menu-header { background:var(--surface-card); gap:12px !important; }
+.appointment-patient-avatar { flex:none; width:48px; height:48px; border:0; border-radius:16px; color:#fff; font:inherit; font-size:17px; font-weight:800; cursor:pointer; }
+.appointment-patient-title { flex:1; min-width:0; display:grid; gap:3px; text-align:left; background:none; border:0; padding:0; color:var(--text-primary); font:inherit; cursor:pointer; }
+.appointment-patient-title strong { font-size:22px; line-height:1.15; letter-spacing:-.4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.appointment-patient-title span { font-size:13px; color:var(--text-secondary); }
+.appointment-header-icon { flex:none; width:44px; height:44px; border:0; border-radius:10px; background:transparent; color:var(--text-primary); font-size:18px; cursor:pointer; display:grid; place-items:center; }
+.appointment-header-icon:hover { background:var(--pol-blue-50); }
+.appointment-patient-toolbar button { font-size:12px !important; min-height:56px !important; border-radius:14px !important; }
+.appointment-patient-toolbar .appointment-cancel-button { background:var(--pol-danger-bg); color:var(--pol-danger); border-color:color-mix(in srgb,var(--pol-danger) 18%,transparent); }
+.appointment-rapid-form { position:relative; display:grid; gap:12px; padding-bottom:4px; }
+.appointment-rapid-form > * { margin-top:0 !important; }
+.visit-saldo { justify-self:start; margin:0; padding:6px 12px; border-radius:999px; background:var(--pol-danger-bg); color:var(--pol-danger); font-size:13px; font-weight:750; font-variant-numeric:tabular-nums; }
+.visit-card { background:var(--surface-card); border:1px solid var(--border-soft); border-radius:var(--pol-radius-lg); box-shadow:var(--pol-shadow-sm); padding:16px; }
+.visit-card h2 { margin:0; font-size:20px; letter-spacing:-.2px; }
+.visit-card-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.visit-link { background:none; border:0; color:var(--brand-primary); font:inherit; font-size:13px; font-weight:700; cursor:pointer; min-height:44px; }
+.visit-muted { margin:4px 0 0; font-size:13px; color:var(--text-secondary); line-height:1.4; }
+.visit-progress { margin-top:8px; height:6px; border-radius:999px; background:var(--pol-blue-50); overflow:hidden; }
+.visit-progress span { display:block; height:100%; border-radius:inherit; background:var(--brand-primary); }
+.visit-plan-list { list-style:none; margin:8px 0 0; padding:0; }
+.visit-plan-list li { display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 0; border-top:1px solid var(--border-soft); }
+.visit-dot { flex:none; width:10px; height:10px; border-radius:50%; background:var(--pol-line-strong); }
+.visit-dot.oggi { background:var(--pol-success); }
+.visit-plan-text { flex:1; min-width:0; display:grid; gap:2px; }
+.visit-plan-text strong { font-size:15px; overflow-wrap:anywhere; }
+.visit-plan-text small { font-size:13px; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
+.visit-done-button { flex:none; min-height:40px; padding:0 12px; border-radius:var(--pol-radius-control); border:1px solid color-mix(in srgb,var(--brand-primary) 25%,transparent); background:var(--pol-blue-50); color:var(--pol-blue-600); font:inherit; font-size:13px; font-weight:750; cursor:pointer; }
+.visit-done-badge { flex:none; padding:8px 12px; border-radius:var(--pol-radius-control); background:var(--pol-success-bg); color:#166534; font-size:13px; font-weight:750; }
+.appointment-primary-fields { border-radius:var(--pol-radius-lg) !important; box-shadow:var(--pol-shadow-sm); }
+.appointment-primary-fields h2 { font-size:20px !important; }
+.visit-all-button { align-self:end; margin-bottom:12px; min-height:46px; padding:0 12px; border-radius:var(--pol-radius-control); border:1px solid color-mix(in srgb,var(--brand-primary) 25%,transparent); background:var(--pol-blue-50); color:var(--pol-blue-600); font:inherit; font-size:13px; font-weight:750; cursor:pointer; white-space:nowrap; flex:0 0 auto !important; }
+.visit-rest { margin:0; padding:10px 12px; border-radius:var(--pol-radius-control); font-size:13px; font-weight:650; font-variant-numeric:tabular-nums; }
+.visit-rest.debt { background:var(--pol-danger-bg); color:var(--pol-danger); }
+.visit-rest.deposit { background:var(--pol-warn-bg); color:var(--pol-warn); }
+.visit-rest.ok { background:var(--pol-success-bg); color:#166534; }
+.visit-docs { padding:4px 16px; display:grid; }
+.visit-docs button { display:grid; gap:2px; text-align:left; min-height:58px; padding:10px 0; border:0; border-top:1px solid var(--border-soft); background:none; color:var(--text-primary); font:inherit; cursor:pointer; }
+.visit-docs button:first-child { border-top:0; }
+.visit-docs strong { font-size:15px; }
+.visit-docs small { font-size:13px; color:var(--text-secondary); }
+.visit-noshow { min-height:52px; border-radius:var(--pol-radius-md); border:1px dashed var(--pol-azure-500); background:transparent; color:var(--pol-azure-600); font:inherit; font-size:15px; font-weight:750; cursor:pointer; }
+.visit-camera { position:fixed; right:16px; bottom:calc(104px + env(safe-area-inset-bottom)); z-index:10001; width:56px; height:56px; border:0; border-radius:50%; background:var(--brand-primary); color:#fff; display:grid; place-items:center; cursor:pointer; box-shadow:var(--pol-shadow); }
+.appointment-save-bar { align-items:center; }
+.visit-total { flex:1; min-width:0; display:grid; }
+.visit-total small { font-size:13px; color:var(--text-secondary); }
+.visit-total strong { font-size:24px; letter-spacing:-.4px; font-variant-numeric:tabular-nums; }
+.appointment-save-bar .appointment-primary-button { flex:0 0 auto; padding:0 20px; min-height:52px; }
+.visit-sheet-layer { position:fixed; inset:0; z-index:10050; background:var(--surface-overlay); display:flex; align-items:flex-end; justify-content:center; }
+.visit-sheet { width:100%; max-width:520px; box-sizing:border-box; background:var(--surface-card); color:var(--text-primary); border-radius:var(--pol-radius-sheet) var(--pol-radius-sheet) 0 0; padding:20px 20px max(24px,env(safe-area-inset-bottom)); box-shadow:var(--pol-shadow-lg); display:grid; gap:10px; max-height:92dvh; overflow-y:auto; }
+.visit-sheet h2 { margin:0; font-size:20px; }
+.visit-label { margin-top:6px; font-size:13px; font-weight:750; color:var(--text-secondary); }
+.visit-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.visit-chips button { min-height:40px; padding:0 12px; border-radius:999px; border:1px solid color-mix(in srgb,var(--brand-primary) 25%,transparent); background:var(--surface-card); color:var(--pol-blue-600); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.visit-chips button.on { background:var(--brand-primary); color:#fff; border-color:var(--brand-primary); font-weight:750; }
+.visit-segment { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.visit-segment button, .visit-radio-list button { min-height:48px; border-radius:var(--pol-radius-control); border:1px solid var(--border-soft); background:var(--surface-card); color:var(--text-primary); font:inherit; font-size:14px; cursor:pointer; }
+.visit-radio-list { display:grid; gap:8px; }
+.visit-radio-list button { text-align:left; padding:0 14px; }
+.visit-segment button.on, .visit-radio-list button.on { border:2px solid var(--brand-primary); background:var(--pol-blue-50); color:var(--pol-blue-600); font-weight:750; }
+.visit-option { display:grid; gap:2px; text-align:left; min-height:64px; padding:10px 14px; border-radius:var(--pol-radius-md); border:1px solid var(--border-soft); background:var(--surface-card); color:var(--text-primary); font:inherit; cursor:pointer; }
+.visit-option strong { font-size:15px; } .visit-option small { font-size:13px; color:var(--text-secondary); }
+.visit-switch { display:flex; align-items:center; gap:12px; min-height:52px; cursor:pointer; }
+.visit-switch > span { flex:1; display:grid; gap:2px; } .visit-switch strong { font-size:15px; } .visit-switch small { font-size:13px; color:var(--text-secondary); }
+.visit-switch input { width:22px; height:22px; accent-color:var(--brand-primary); }
+.visit-danger-button, .visit-accent-button { min-height:52px; border:0; border-radius:var(--pol-radius-md); color:#fff; font:inherit; font-size:16px; font-weight:750; cursor:pointer; }
+.visit-danger-button { background:var(--pol-danger); }
+.visit-accent-button { background:var(--pol-azure-600); }
+.visit-sheet-close { min-height:44px; border:0; background:none; color:var(--pol-blue-600); font:inherit; font-size:15px; font-weight:650; cursor:pointer; }
+.visit-ok { margin:0; color:#166534; font-weight:650; } .visit-error { margin:0; color:var(--pol-danger); font-weight:650; }
+.visit-sheet button:disabled, .visit-noshow:disabled { opacity:.5; cursor:not-allowed; }
+@media (min-width:768px) { .visit-sheet { border-radius:var(--pol-radius-sheet); margin-bottom:24px; } .visit-sheet-layer { align-items:center; } }
