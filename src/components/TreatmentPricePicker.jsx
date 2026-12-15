@@ -8,14 +8,17 @@ const money = value => Number.isFinite(Number(value)) && value !== '' && value !
 export default function TreatmentPricePicker({ id, label, value, pricelist = [], onChange, onSelect }) {
   const listId = useId(), resultsRef = useRef(null), rootRef = useRef(null);
   const [open, setOpen] = useState(false), [active, setActive] = useState(-1);
-  const options = searchTreatmentPrices(pricelist, value);
+  // SCHEDA-VISITA-RITOCCHI (PO 2026-12-15): suggerimenti solo mentre si scrive (almeno 2 lettere), al massimo 4, discreti.
+  const typed = String(value || '').trim().length >= 2;
+  const options = typed ? searchTreatmentPrices(pricelist, value, 4) : [];
   const expanded = open && options.length > 0;
   useEffect(() => {
     if (!open) return;
-    const click = event => { if (!rootRef.current?.contains(event.target)) setOpen(false); };
-    // Close after the outside click has activated its intended control, never on focus/blur.
-    document.addEventListener('click', click);
-    return () => document.removeEventListener('click', click);
+    // Fase di cattura: il foglio dell'appuntamento ferma la propagazione dei click, quindi l'elenco
+    // restava aperto. Chiudere non sposta nulla (l'elenco è sopra il contenuto), il tocco arriva al suo controllo.
+    const away = event => { if (!rootRef.current?.contains(event.target)) setOpen(false); };
+    document.addEventListener('pointerdown', away, true);
+    return () => document.removeEventListener('pointerdown', away, true);
   }, [open]);
   useLayoutEffect(() => {
     const list = resultsRef.current, option = list?.children[active];
@@ -28,7 +31,7 @@ export default function TreatmentPricePicker({ id, label, value, pricelist = [],
   return <div ref={rootRef} className="treatment-price-picker">
     <input id={id} role="combobox" aria-label={label} aria-autocomplete="list" aria-expanded={expanded} aria-controls={expanded ? listId : undefined} aria-activedescendant={expanded && active >= 0 && active < options.length ? `${listId}-${active}` : undefined}
       autoComplete="off" placeholder="Cerca nel listino o scrivi una prestazione" value={value}
-      onFocus={() => { setOpen(true); setActive(-1); }} onChange={event => { onChange(event.target.value); setOpen(true); setActive(-1); }}
+      onFocus={() => { setOpen(true); setActive(-1); }} onBlur={() => setTimeout(() => { if (!rootRef.current?.contains(document.activeElement)) setOpen(false); }, 150)} onChange={event => { onChange(event.target.value); setOpen(true); setActive(-1); }}
       onKeyDown={event => {
         if (event.nativeEvent.isComposing) return;
         if (event.key === 'Tab') setOpen(false);
@@ -36,12 +39,12 @@ export default function TreatmentPricePicker({ id, label, value, pricelist = [],
         if (event.key === 'Enter' && expanded && active >= 0 && options[active]) { event.preventDefault(); select(options[active]); }
         if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); setActive(-1); }
       }} />
-    {expanded && <div className="treatment-price-results"><div className="treatment-price-caption">Dal tuo listino <span>tocca per inserire</span></div>
+    {expanded && <div className="treatment-price-results">
       <div ref={resultsRef} id={listId} role="listbox" aria-label="Suggerimenti dal listino">{options.map((item, index) => <button type="button" role="option" tabIndex={-1} aria-selected={active === index} id={`${listId}-${index}`} key={`${item.id ?? item.nome}-${index}`}
         onMouseDown={event => event.preventDefault()} onClick={() => select(item)}>
-        <span><strong>{item.nome}</strong>{(item.cat || item.cod) && <small>{[item.cat, item.cod].filter(Boolean).join(' · ')}</small>}</span><b>{money(item.prezzo)}</b>
+        <span>{item.nome}</span><b>{money(item.prezzo)}</b>
       </button>)}</div>
     </div>}
-    {open && !options.length && <p className="treatment-price-empty">{pricelist.length ? 'Nessuna corrispondenza. Puoi usare la voce che hai scritto e inserire il prezzo.' : 'Il listino è vuoto. Puoi scrivere una prestazione e il prezzo.'}</p>}
+    {open && typed && !options.length && <p className="treatment-price-empty">{pricelist.length ? 'Non è nel listino: va bene come voce libera.' : 'Il listino è vuoto. Puoi scrivere una prestazione e il prezzo.'}</p>}
   </div>;
 }

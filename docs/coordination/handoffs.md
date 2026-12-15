@@ -5499,3 +5499,6 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Tests: npm test 2254/2254, build PASS, visual chromium PASS.
 - Risks: «non presentato» appointments still occupy the agenda slot (intended); statistics that count non-annullato appointments include them.
 - Next: PO verifies on phone.
+
+## Handoff — SCHEDA-VISITA-RITOCCHI (2026-12-15)
+- Branch claude/scheda-visita-ritocchi. Files: TreatmentPricePicker.jsx/.css, AppointmentVisitExtras.jsx, AppointmentWorkspace.jsx/.css, App.jsx, src/lib/domain/visitaStato.js, tests/visitaStato.test.mjs, tests/visual/appointment-workspace.mjs + fixture. Database: none. Tests: npm test 2256/2256, build PASS, visual chromium PASS. Risk: undoing «fatto oggi» sets eseguita false (affects eseguito in saldo, as intended for a correction). Next: PO "Mergia".

@@ -34,6 +34,11 @@ try{
    await quoteEditor.waitFor({state:'detached'});
    await page.locator('.agenda-appointment-menu-actions').evaluate(el=>el.scrollTop=0);
    await page.screenshot({path:`${out}/${engine}-${width}-apertura.png`});
+   // SCHEDA-VISITA-RITOCCHI: i suggerimenti compaiono solo scrivendo e si chiudono toccando altrove.
+   await page.getByLabel('Prestazione 1',{exact:true}).focus();assert.equal(await page.getByRole('listbox',{name:'Suggerimenti dal listino'}).count(),0);
+   await page.getByLabel('Prestazione 1',{exact:true}).fill('Prest');await page.getByRole('listbox',{name:'Suggerimenti dal listino'}).waitFor();
+   await ws.getByRole('heading',{name:'Fatto oggi',exact:true}).click();await page.getByRole('listbox',{name:'Suggerimenti dal listino'}).waitFor({state:'detached'});
+   assert.equal(await ws.getByRole('button',{name:'Apri piano di cura',exact:true}).isVisible(),true);assert.equal(await ws.getByRole('button',{name:'Apri scheda',exact:true}).isVisible(),true);
    await page.getByLabel('Prestazione 1',{exact:true}).fill('Bozza conservata');
    const docs=ws.locator('details.appointment-document-access');await docs.locator('summary').first().click();
    await docs.getByRole('button',{name:'Apri Ricetta archiviata',exact:true}).waitFor();
@@ -76,6 +81,9 @@ try{
    assert.equal(await page.locator('.agenda-appointment-menu-header').getByRole('button',{name:'Modifica appuntamento',exact:true}).isVisible(),true);
    await page.getByRole('button',{name:'Annulla appuntamento',exact:true}).click();const cancel=page.getByRole('dialog',{name:'Annulla appuntamento',exact:true});await cancel.waitFor();await page.screenshot({path:`${out}/${engine}-${width}-annulla.png`});await cancel.getByRole('button',{name:"Tieni l'appuntamento",exact:true}).click();await cancel.waitFor({state:'detached'});
    await page.getByRole('button',{name:'Chiudi appuntamento',exact:true}).click();
+   await open('&voci=1');const stato=n=>ws.getByRole('button',{name:new RegExp('^Otturazione 36: '+n)});
+   await stato('Da fare').click();await stato('In corso').waitFor();await page.screenshot({path:`${out}/${engine}-${width}-in-corso.png`});await stato('In corso').click();await stato('Fatto oggi').waitFor();await stato('Fatto oggi').click();await stato('Da fare').waitFor();
+   await ws.getByRole('button',{name:'Apri piano di cura',exact:true}).click();await page.locator('.appointment-workspace-sheet').waitFor({state:'detached'});assert.equal(await page.evaluate(()=>window.__openedTab),'piani');
    // HOME-AGENDA-CENTRIC (PO 2026-11-07): su telefono niente tasto +; si tocca un orario libero e si sceglie cosa creare.
    if(width<720){
     assert.equal(await page.getByRole('button',{name:'Nuovo',exact:true}).count(),0);
