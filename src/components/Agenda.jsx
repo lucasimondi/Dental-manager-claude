@@ -77,7 +77,7 @@ function AppointmentMenuLayer({ portal, children }) {
   return portal ? createPortal(children, document.body) : children;
 }
 
-function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setAppointments, patients, getColore, getOperatore, getPoltrona, apriNuovo, apriEdit, apriWA, apriMail, apriSposta, delApp, selDay, setSelDay, setView, today: t, features, impegni, apriEditImpegno, onSwipeDay, selModeWA, selAppIds, toggleSelApp, isMobile, oraColW, onOpenPatient, onPatientAction, renderAppointmentWorkspace, onOpenRecall, onOpenActivity, onPoliedronCommand, mobileOverlayHeight, followUpMode, onOccupiedSlot, canPrescribe = true, etichetteImp = [], regoleLinea = [], lineeOn = false, lineeNascoste = false }) {
+function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setAppointments, patients, getColore, getOperatore, getPoltrona, apriNuovo, apriNuovoAppuntamento, apriEdit, apriWA, apriMail, apriSposta, delApp, selDay, setSelDay, setView, today: t, features, impegni, apriEditImpegno, onSwipeDay, selModeWA, selAppIds, toggleSelApp, isMobile, oraColW, onOpenPatient, onPatientAction, renderAppointmentWorkspace, onOpenRecall, onOpenActivity, onPoliedronCommand, mobileOverlayHeight, followUpMode, onOccupiedSlot, canPrescribe = true, etichetteImp = [], regoleLinea = [], lineeOn = false, lineeNascoste = false }) {
   const containerRef = useRef(null); // unico scroll container
   const resizeRef = useRef(null);
   const [now, setNow] = useState(new Date());
@@ -304,7 +304,9 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
             onWhatsApp: p?.telefono && apriWA ? () => { chiudi(); apriWA(a); } : null,
           };
         });
-        return <AppointmentGroupSheet titolo={titolo} sottotitolo={sottotitolo} righe={righe} onClose={chiudi} />;
+        // Il blocco copre gli spazi della fascia: da qui si aggiunge un appuntamento (giorno e ora d'inizio, modificabili).
+        const aggiungi = apriNuovoAppuntamento ? () => { chiudi(); apriNuovoAppuntamento(gruppoAperto.data, String(lista[0].ora || '').slice(0, 5)); } : null;
+        return <AppointmentGroupSheet titolo={titolo} sottotitolo={sottotitolo} righe={righe} onClose={chiudi} onAggiungi={aggiungi} />;
       })()}
       {/* Menu contestuale appuntamento — si apre al tap (non al drag) su un blocco appuntamento */}
       {menuApp && (() => {
@@ -1116,7 +1118,7 @@ export default function Agenda({ patients, setPatients, appointments, setAppoint
   // Anche il foglio «Crea» dell'orario libero blocca la pagina e nasconde icona Poliedron e dock.
   useEffect(() => (sceltaSlot ? lockPageScroll() : undefined), [sceltaSlot]);
   const toccaSlot = (data, ora) => { if (!isMobile || followUpRequest) { apriNuovo(data, ora); return; } setSceltaSlot({ data, ora }); };
-  const gridProps = { slots, slotH, slotMin, oraInizio: timelineStart, appointments: appointmentsAgenda, setAppointments, patients, getColore, getOperatore, getPoltrona, apriNuovo: toccaSlot, apriEdit, apriWA, apriMail, apriSposta, delApp: del, selDay, setSelDay, setView, today: t, impegni, apriEditImpegno, selModeWA, selAppIds, toggleSelApp, isMobile, oraColW, onOpenPatient, onPatientAction, renderAppointmentWorkspace, onOpenRecall, onOpenActivity, onPoliedronCommand, mobileOverlayHeight, canPrescribe: !si?.vertical || VERTICALI_CON_RICETTA.has(si.vertical), etichetteImp, regoleLinea, lineeOn, lineeNascoste: beautyNascosto, followUpMode: !!followUpRequest, onOccupiedSlot: () => setToast('Questo spazio è occupato. Scegli un altro orario.') };
+  const gridProps = { slots, slotH, slotMin, oraInizio: timelineStart, appointments: appointmentsAgenda, setAppointments, patients, getColore, getOperatore, getPoltrona, apriNuovo: toccaSlot, apriNuovoAppuntamento: apriNuovo, apriEdit, apriWA, apriMail, apriSposta, delApp: del, selDay, setSelDay, setView, today: t, impegni, apriEditImpegno, selModeWA, selAppIds, toggleSelApp, isMobile, oraColW, onOpenPatient, onPatientAction, renderAppointmentWorkspace, onOpenRecall, onOpenActivity, onPoliedronCommand, mobileOverlayHeight, canPrescribe: !si?.vertical || VERTICALI_CON_RICETTA.has(si.vertical), etichetteImp, regoleLinea, lineeOn, lineeNascoste: beautyNascosto, followUpMode: !!followUpRequest, onOccupiedSlot: () => setToast('Questo spazio è occupato. Scegli un altro orario.') };
 
   // AGENDA-UNICA (PO 2026-11-08): sul telefono anche le scadenze dell'archivio personale, flottanti
   // come gli impegni del giorno; toccandole si apre Conti in Personal (stesso indirizzo).

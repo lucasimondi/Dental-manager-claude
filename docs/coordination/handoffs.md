@@ -5479,3 +5479,13 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TESTS: npm test 2252/2252; build + build:personal PASS; visual agenda-gruppo PASS (light/dark).
 - RISKS: UI only; Personal keeps the old per-row behaviour (no onOpenGroup).
 - NEXT ACTION: PO preview check → "Mergia".
+
+## 2026-12-15 — Claude Code — AGENDA-GRUPPO-ELENCO fase 2
+- Phase 1 merged as PR #421, merge commit 6a4e199 (Vercel Production success).
+- TASK AGENDA-GRUPPO-ELENCO fase 2; OWNER Claude Code; BRANCH `claude/agenda-gruppo-personal-179733059832231` from 6a4e199.
+- OBJECTIVE: same list in Personal; «Aggiungi appuntamento» from the list in both apps.
+- FILES: shared/agenda/{AgendaPresentation.jsx,agenda.css,contatti.js (new)}, src/components/Agenda.jsx, personal/src/sezioni/agenda/AgendaGriglia.jsx, personal/src/lib/studio.js, tests/agendaGruppoElenco.test.mjs, tests/visual/{agenda-gruppo.mjs,agenda.fixture.jsx}, coordination.
+- DATABASE: none (Personal reads patients.telefono under the existing RLS).
+- TESTS: npm test 2254/2254; builds PASS; visual agenda-gruppo + agenda.compare (chromium) PASS.
+- RISKS: Personal now shows patient phone numbers in the grouped list (already visible in Studio to the same account).
+- NEXT ACTION: PO "Mergia" → PR + merge + Vercel check.
