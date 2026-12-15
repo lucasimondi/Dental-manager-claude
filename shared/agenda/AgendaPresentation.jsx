@@ -2,6 +2,7 @@ import TastoCall from './TastoCall.jsx';
 import CalendarIcon from './CalendarIcon.jsx';
 import { agendaDestination } from './navigation.js';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { getVisibleWeekDays } from './visibleDays.js';
 import './agenda.css';
 import { C_LIGHT as DEFAULT_PALETTE } from './palette.js';
@@ -440,20 +441,65 @@ export function AppointmentBlock({ a, label, aCapo = false, compatto = false, co
 
 // PO 2026-11-09 (variante B): appuntamenti sovrapposti in Settimana su telefono, un solo blocco
 // con una riga toccabile per ciascuno (pallino del suo colore, ora, «Cognome I.»).
-export function AppointmentGroupBlock({ items, top, height }) {
+// AGENDA-GRUPPO-ELENCO (PO 2026-12-15): con `onOpenGroup` tutto il blocco è un unico tasto che apre
+// l'elenco completo (anche quelli finiti nel «+N»); senza, ogni riga apre il suo appuntamento come prima.
+export function AppointmentGroupBlock({ items, top, height, onOpenGroup }) {
   const testa = height >= 40 ? 13 : 0;
   const spazio = Math.max(12, height - 6 - testa);
   const entrano = Math.max(1, Math.floor(spazio / 12));
   const visibili = items.length <= entrano ? items : items.slice(0, Math.max(1, entrano - 1));
   const altri = items.length - visibili.length;
   const righe = Math.max(1, Math.min(4, Math.floor((entrano - (altri ? 1 : 0)) / visibili.length)));
-  return <div data-appointment-group={items.map(x => x.a.id).join(',')} onClick={e => e.stopPropagation()} title={items.map(x => [x.a.ora, x.label, x.a.tipo].filter(Boolean).join(' · ')).join('\n')} style={{ position: 'absolute', top, left: 2, right: 2, height, zIndex: 2, background: 'var(--agenda-group-bg, #1f2937)', color: '#fff', borderRadius: 6, boxShadow: '0 0 0 1px var(--agenda-ring, #fff)', padding: '3px 3px 3px 4px', boxSizing: 'border-box', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 0 }}>
+  const tuttoTasto = typeof onOpenGroup === 'function';
+  const apri = e => { e.stopPropagation(); if (tuttoTasto) onOpenGroup(e); };
+  const tasti = tuttoTasto ? { role: 'button', tabIndex: 0, 'aria-label': `${items.length} appuntamenti sovrapposti: apri l'elenco`, onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(e); } } } : {};
+  const riga = { boxSizing: 'border-box', width: '100%', fontSize: 10, lineHeight: '12px', fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', flexShrink: 0, ...testoACapo(righe, true) };
+  return <div data-appointment-group={items.map(x => x.a.id).join(',')} onClick={apri} {...tasti} title={items.map(x => [x.a.ora, x.label, x.a.tipo].filter(Boolean).join(' · ')).join('\n')} style={{ position: 'absolute', top, left: 2, right: 2, height, zIndex: 2, background: 'var(--agenda-group-bg, #1f2937)', color: '#fff', borderRadius: 6, boxShadow: '0 0 0 1px var(--agenda-ring, #fff)', padding: '3px 3px 3px 4px', boxSizing: 'border-box', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 0, cursor: tuttoTasto ? 'pointer' : undefined }}>
     {testa > 0 && <div style={{ fontSize: 9, lineHeight: '12px', fontWeight: 600, opacity: 0.75, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flexShrink: 0 }}>{items.length} appunt.</div>}
-    {visibili.map(x => <button key={x.a.id} type="button" data-appointment-id={x.a.id} onClick={x.onOpen} lang="it" style={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', fontSize: 10, lineHeight: '12px', fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', flexShrink: 0, ...testoACapo(righe, true) }}>
-      <span aria-hidden="true" style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 3, marginRight: 3, verticalAlign: 1, background: labelColor(x.co), boxShadow: '0 0 0 1px rgba(255,255,255,0.7)' }} />{String(x.a.ora || '').slice(0, 5)} {x.label}
-    </button>)}
+    {visibili.map(x => {
+      const testo = <><span aria-hidden="true" style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 3, marginRight: 3, verticalAlign: 1, background: labelColor(x.co), boxShadow: '0 0 0 1px rgba(255,255,255,0.7)' }} />{String(x.a.ora || '').slice(0, 5)} {x.label}</>;
+      return tuttoTasto
+        ? <div key={x.a.id} data-appointment-id={x.a.id} lang="it" style={riga}>{testo}</div>
+        : <button key={x.a.id} type="button" data-appointment-id={x.a.id} onClick={x.onOpen} lang="it" style={{ all: 'unset', cursor: 'pointer', ...riga }}>{testo}</button>;
+    })}
     {altri > 0 && <div style={{ fontSize: 9, lineHeight: '12px', fontWeight: 600, opacity: 0.75, flexShrink: 0 }}>+{altri}</div>}
   </div>;
+}
+
+const IconaTelefono = () => <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg>;
+const IconaWhatsApp = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z" /></svg>;
+
+// Elenco dal basso degli appuntamenti di un blocco raggruppato. Ogni riga: tocco sul nome = apre
+// l'appuntamento; tasti Chiama (tel:) e WhatsApp. `righe`: { id, colore, ora, fine, nome, dettagli,
+// telefono, telHref, onOpen, onWhatsApp }.
+export function AppointmentGroupSheet({ titolo, sottotitolo, righe, onClose }) {
+  useEffect(() => {
+    const esc = e => { if (e.key === 'Escape') onClose?.(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  // Portale nel body: fuori dalla griglia, sopra intestazione e tasti flottanti.
+  return createPortal(<div className="agenda-slot-sheet-backdrop" onClick={onClose}>
+    <div className="agenda-slot-sheet agenda-group-sheet" role="dialog" aria-modal="true" aria-label={[titolo, sottotitolo].filter(Boolean).join(', ')} onClick={e => e.stopPropagation()}>
+      <div className="agenda-slot-sheet-group">
+        <div className="agenda-slot-sheet-title agenda-group-sheet-title"><b>{titolo}</b><span>{sottotitolo}</span></div>
+        <div className="agenda-group-sheet-list">
+          {righe.map(r => <div key={r.id} className="agenda-group-row" data-group-row={r.id}>
+            <button type="button" className="agenda-group-open" onClick={r.onOpen} aria-label={`Apri appuntamento ${r.ora} ${r.nome}`}>
+              <span className="agenda-group-bar" style={{ background: labelColor(r.colore) }} aria-hidden="true" />
+              <span className="agenda-group-ora">{r.ora}{r.fine && <small>{r.fine}</small>}</span>
+              <span className="agenda-group-who"><b>{r.nome}</b>{r.dettagli && <span>{r.dettagli}</span>}<span className="agenda-group-tel">{r.telefono || 'Nessun telefono'}</span></span>
+            </button>
+            {r.telHref
+              ? <a className="agenda-group-azione agenda-group-call" href={r.telHref} aria-label={`Chiama ${r.nome}`} title="Chiama" onClick={e => e.stopPropagation()}><IconaTelefono /></a>
+              : <button type="button" className="agenda-group-azione agenda-group-call" disabled aria-label={`Chiama ${r.nome}: telefono non disponibile`} title="Telefono non disponibile"><IconaTelefono /></button>}
+            <button type="button" className="agenda-group-azione agenda-group-wa" disabled={!r.onWhatsApp} onClick={r.onWhatsApp} aria-label={`WhatsApp a ${r.nome}`} title={r.onWhatsApp ? 'WhatsApp' : 'Telefono non disponibile'}><IconaWhatsApp /></button>
+          </div>)}
+        </div>
+      </div>
+      <button type="button" className="agenda-slot-sheet-cancel" onClick={onClose}>Chiudi</button>
+    </div>
+  </div>, document.body);
 }
 
 export function useSlotHeight(containerRef, isMobile, slots, slotH, resetKey) {

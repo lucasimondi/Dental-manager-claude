@@ -10,7 +10,7 @@ import { useTimeline } from '../../shared/agenda/useTimeline.js';
 import AgendaVisibility from '../../shared/agenda/AgendaVisibility.jsx';
 import { agendaVisible, keepOccupiedWeekends } from '../../shared/agenda/visibility.js';
 import { leggiDomenicaNascosta, salvaDomenicaNascosta, applicaDomenica } from '../../shared/agenda/domenica.js';
-import { layoutAgendaDay, layoutAppointments as layoutOverlap, raggruppaSovrapposti } from '../../shared/agenda/geometry.js';
+import { layoutAgendaDay, layoutAppointments as layoutOverlap, raggruppaSovrapposti, oraFineAppuntamento, riepilogoGruppo, ordinaPerOrario } from '../../shared/agenda/geometry.js';
 import { readAgendaLocation, sectionDestination, aggiungiPerTe } from '../../shared/agenda/navigation.js';
 import { leggiScadenzePersonali, scadenzeDelGiorno, impegniBimbeDelGiorno } from '../lib/scadenzePersonali.js';
 import RicercaAgenda from '../../shared/ricerca/RicercaAgenda.jsx';
@@ -20,7 +20,7 @@ import { cercaPazienti as cercaPazientiLocali } from '../lib/ricercaPazienti.js'
 import LineaRisorsa from '../../shared/agenda/LineaRisorsa.jsx';
 import { regoleLinee, lineeAttive, separaLinee, posizioneLinea, spessoreLinea, COLORE_LINEA_PREDEFINITO, eLinea } from '../../shared/agenda/lineeRisorse.js';
 import { normalizzaVista, leggiVista, salvaVista, filtriIniziali, operatoriVisibili, EVENTO_VISTA } from '../lib/vistaAgenda.js';
-import { DayStrip, ViewPicker, TimeGrid, MonthCalendar, EventBlock, AppointmentBlock, AppointmentGroupBlock, etichettaBreve, useSlotHeight, AgendaSwitch, AgendaSearchBar, MonthDetailCard, MonthDateLabel, MonthToolbar, CalendarEmptyState, useGridSwipe } from '../../shared/agenda/AgendaPresentation.jsx';
+import { DayStrip, ViewPicker, TimeGrid, MonthCalendar, EventBlock, AppointmentBlock, AppointmentGroupBlock, AppointmentGroupSheet, etichettaBreve, useSlotHeight, AgendaSwitch, AgendaSearchBar, MonthDetailCard, MonthDateLabel, MonthToolbar, CalendarEmptyState, useGridSwipe } from '../../shared/agenda/AgendaPresentation.jsx';
 import { createPortal } from 'react-dom';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { Btn, Crd, Fld, Inp, Sel, Txt, Modal, Toast, Bdg, Ic, PhStr, TimePicker, SelettorePaziente, EmptyState, PageHeader } from './ui';
@@ -85,6 +85,8 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
   const [moving, setMoving] = useState(null); // { id, startY, startOra }
   const movedRef = useRef(false); // distingue click da drag: true se il mouse si e' spostato oltre la soglia
   const [menuApp, setMenuApp] = useState(null);
+  // AGENDA-GRUPPO-ELENCO: { data, ids } del blocco raggruppato toccato (Settimana su telefono).
+  const [gruppoAperto, setGruppoAperto] = useState(null);
   const [workspaceBusy, setWorkspaceBusy] = useState(false); // appuntamento con menu contestuale aperto (WA/Mail/Modifica/Sposta/Elimina)
   const [poliedronQuery, setPoliedronQuery] = useState('');
   const [poliedronSubmitting, setPoliedronSubmitting] = useState(false);
@@ -234,7 +236,8 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
                   const top = ((g.start - oraInizio * 60) / slotMin) * effectiveSlotH;
                   const height = Math.max(((g.end - g.start) / slotMin) * effectiveSlotH - 2, effectiveSlotH * 0.6);
                   if (top < 0 || top >= slots.length * effectiveSlotH) return null;
-                  return <AppointmentGroupBlock key={'grp-' + g.items[0].a.id} top={top} height={height} items={g.items.map(({ a }) => ({ a, co: getColore(a), label: etichetta(patients.find(x => x.id === a.pazienteId)), onOpen: e => { e.stopPropagation(); if (followUpMode) { onOccupiedSlot?.(); return; } setMenuApp(a); } }))} />;
+                  // AGENDA-GRUPPO-ELENCO (PO 2026-12-15): un tocco sul blocco apre l'elenco di tutti.
+                  return <AppointmentGroupBlock key={'grp-' + g.items[0].a.id} top={top} height={height} items={g.items.map(({ a }) => ({ a, co: getColore(a), label: etichetta(patients.find(x => x.id === a.pazienteId)) }))} onOpenGroup={() => { if (followUpMode) { onOccupiedSlot?.(); return; } setGruppoAperto({ data: ds, ids: g.items.map(x => x.a.id) }); }} />;
                 })}                {packed.filter(x => x.a.agendaEvent).map(({ a, col, totalCols }) => {
                   const imp = a.agendaEvent;
                   const inizioMin = orarioInMinutiUI(imp.oraInizio) - oraInizio * 60;
@@ -284,6 +287,25 @@ function GridView({ days, slots, slotH, slotMin, oraInizio, appointments, setApp
           </>;
         }} />
       </div>
+      {gruppoAperto && (() => {
+        const lista = gruppoAperto.ids.map(id => appointments.find(a => a.id === id)).filter(Boolean).sort(ordinaPerOrario);
+        if (!lista.length) return null;
+        const { titolo, sottotitolo } = riepilogoGruppo(gruppoAperto.data, lista);
+        const chiudi = () => setGruppoAperto(null);
+        const righe = lista.map(a => {
+          const p = patients.find(x => x.id === a.pazienteId);
+          const tel = normalizePhoneForTel(p?.telefono);
+          const nome = p ? `${p.nome || ''} ${p.cognome || ''}`.trim() || '—' : '—';
+          return {
+            id: a.id, colore: getColore(a), ora: String(a.ora || '').slice(0, 5), fine: oraFineAppuntamento(a.ora, a.durata), nome,
+            dettagli: [a.tipo, getOperatore?.(a)?.nome, getPoltrona?.(a)?.nome].filter(Boolean).join(' · '),
+            telefono: p?.telefono ? String(p.telefono).trim() : '', telHref: tel ? `tel:${tel}` : null,
+            onOpen: () => { chiudi(); setMenuApp(a); },
+            onWhatsApp: p?.telefono && apriWA ? () => { chiudi(); apriWA(a); } : null,
+          };
+        });
+        return <AppointmentGroupSheet titolo={titolo} sottotitolo={sottotitolo} righe={righe} onClose={chiudi} />;
+      })()}
       {/* Menu contestuale appuntamento — si apre al tap (non al drag) su un blocco appuntamento */}
       {menuApp && (() => {
         const p = patients.find(x => x.id === menuApp.pazienteId);
