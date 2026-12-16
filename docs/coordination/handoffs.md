@@ -5514,3 +5514,11 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 
 ## STATO-CURE-PDF fase 3 — 2026-12-15 — Claude (chat)
 - Branch `claude/stato-cure-pdf-senza-frase`. Files: statoCurePdf.js (no payment sentence; optional bottom texts), Impostazioni.jsx (tab «Testi PDF»), tests/statoCurePdf.test.mjs. Database: none (keys inside existing documenti_settings jsonb). Tests 2257/2257, build PASS. Next: PO "Mergia".
+
+## Handoff — LINEA-SPESSORE (2026-12-16)
+- Task: LINEA-SPESSORE. Previous agent: none. Branch: claude/linea-estetica-spessore-uniforme.
+- Objective: same on-screen width for all aesthetics (lilla) lines in the agenda.
+- Completed: line painted as border-right instead of background (device-pixel snapping made some lines 1 device px wider).
+- Files: shared/agenda/LineaRisorsa.jsx, docs/coordination/current-task.md, docs/coordination/handoffs.md.
+- Database changes: none. Tests: npm test 2257/2257, build + build:personal PASS.
+- Unresolved/risks: not checked on a real phone. Next action: PO "Mergia".

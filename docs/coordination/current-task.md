@@ -1,3 +1,12 @@
+# Current task — LINEA-SPESSORE linee estetica tutte uguali (2026-12-16)
+- OWNER Claude (chat); branch `claude/linea-estetica-spessore-uniforme` from master b538341.
+- REQUEST PO 2026-12-16 (verbatim): "Le linee in agenda quelle lilla di estetica non hanno tutte la stessa larghezza assottiglia quelle più larghe".
+- CAUSE: the line was a background `width: spessore` box; day columns sit at fractional x, and Chrome snaps the box to device pixels, so at DPR 2.625 a 2 px line paints 5 or 6 device px depending on the day (reproduced in headless Chrome).
+- DONE (no DB change, no RLS change): `shared/agenda/LineaRisorsa.jsx` draws the line as `border-right` on a zero-width span; border widths snap to the same device-pixel count everywhere (same test: all 5 px). Thickness values unchanged (spessoreLinea). Studio + Personal share the component.
+- VALIDATION: npm test 2257/2257; build + build:personal PASS; headless Chrome DPR 2.625 comparison.
+- NOT VERIFIED: real phone.
+- NEXT: PO "Mergia". ROLLBACK: revert the PR.
+
 # Current task — STATO-CURE-PDF fase 3: via la frase sul saldo (2026-12-15)
 - OWNER Claude (chat); branch `claude/stato-cure-pdf-senza-frase` from master 8d7cc08 (= PR #427 merged).
 - REQUEST PO 2026-12-15 (verbatim): "Togli quella frase non mi piace ancora piuttosto non mettere niente".
