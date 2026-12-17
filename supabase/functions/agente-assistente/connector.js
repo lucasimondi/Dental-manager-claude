@@ -4,6 +4,7 @@ import { preparePagamenti, executePagamenti, PAGAMENTI_TOOLS } from './pagamenti
 import { prepareAgenda, executeAgenda } from './agenda.js';
 import { preparePazienti, executePazienti, PAZIENTI_TOOLS } from './pazienti.js';
 import { RICETTA_FIRMATA_TOOL, prepareRicettaFirmata, executeRicettaFirmata } from './ricettaFirmata.js';
+import { LEGGI_FARMACI_FREQUENTI_TOOL, SALVA_FARMACO_FREQUENTE_TOOL, leggiFarmaciFrequenti, prepareFarmacoFrequente, executeFarmacoFrequente } from './farmaciFrequenti.js';
 import { signProposal, verifyProposal, claimProposal, studioToday } from './confirmation.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const schema = properties => ({ type: 'object', properties, additionalProperties: false });
@@ -13,7 +14,7 @@ const DRAFTS = {
   prepara_appuntamento: ['crea_appuntamento','agenda'], prepara_modifica_appuntamento: ['modifica_appuntamento','agenda'], prepara_annulla_appuntamento: ['elimina_appuntamento','agenda'],
   prepara_paziente: ['crea_paziente','pazienti'], prepara_modifica_paziente: ['modifica_paziente','pazienti'], prepara_nota_paziente: ['aggiungi_nota_paziente','pazienti'],
   prepara_richiamo: ['crea_richiamo','pazienti'], prepara_promemoria: ['crea_promemoria','pazienti'], prepara_impegno: ['crea_impegno_personale','pazienti'],
-  prepara_ricetta_firmata: ['crea_ricetta_firmata','ricetta'],
+  prepara_ricetta_firmata: ['crea_ricetta_firmata','ricetta'], prepara_farmaco_frequente: ['salva_farmaco_frequente','farmaci'],
 };
 // Drafts that act on one existing patient (checked in the studio before preparing). The others
 // either create the patient, act on an appointment, or have an optional patient (promemoria).
@@ -46,11 +47,13 @@ export function connectorTools(allowedNames, tools) {
   if (allowedNames.has('scheda_paziente')) {
     for (const [name, description] of [['ultimi_appuntamenti_paziente','Ultimi dieci appuntamenti passati del paziente. Una data di agenda non prova la data di chirurgia: chiedi conferma.'],['impianti_paziente','Impianti registrati del paziente.'],['piani_paziente','Piani/preventivi reali del paziente.']]) output.push({ name, description, inputSchema: patientSchema, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } });
   }
+  if (allowedNames.has('farmaci_frequenti')) output.push({ name: 'farmaci_frequenti', description: LEGGI_FARMACI_FREQUENTI_TOOL.description, inputSchema: LEGGI_FARMACI_FREQUENTI_TOOL.input_schema, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } });
   for (const [name, [action]] of Object.entries(DRAFTS)) {
-    const source = [...tools, STRUMENTO_IMPIANTI, ...PIANI_TOOLS, ...PAGAMENTI_TOOLS, ...PAZIENTI_TOOLS, RICETTA_FIRMATA_TOOL].find(t => t.name === action);
+    const source = [...tools, STRUMENTO_IMPIANTI, ...PIANI_TOOLS, ...PAGAMENTI_TOOLS, ...PAZIENTI_TOOLS, RICETTA_FIRMATA_TOOL, SALVA_FARMACO_FREQUENTE_TOOL].find(t => t.name === action);
     const extra = action === 'registra_impianti_paziente' ? STRUMENTO_IMPIANTI.description
       : APPOINTMENT_DRAFTS.has(action) ? `${source?.description || ''} Usa l’id dell’appuntamento letto con appuntamenti.`
       : action === 'crea_ricetta_firmata' ? `${RICETTA_FIRMATA_TOOL.description} Conferma solo in chat.`
+      : action === 'salva_farmaco_frequente' ? `${SALVA_FARMACO_FREQUENTE_TOOL.description} Conferma solo in chat.`
       : DOMAIN_OF(action) === 'pazienti' ? (source?.description || '').replace(/Eseguito subito se i dati sono validi\. /, '') : '';
     if (source && allowedNames.has(action)) output.push({ name, description: `Prepara un riepilogo da dati espliciti dell’utente/foto leggibile; non registra ancora. Restituisce il riepilogo da mostrare nella chat; attendi una nuova risposta Conferma o Annulla prima di usare conferma_richiesta. Il link è facoltativo. Chiedi i dati mancanti; non inventare paziente, prezzo, dente o data. ${extra}`.trim(), inputSchema: action === 'registra_pagamento_paziente' ? { ...source.input_schema, required: [...source.input_schema.required, 'data', 'metodo', 'stato'] } : source.input_schema, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } });
   }
@@ -64,6 +67,7 @@ async function prepareDomain(client, name, domain, args, studioId) {
   return domain === 'impianti' ? prepareImpianti(client, args, studioId, observed)
     : domain === 'pazienti' ? preparePazienti(client, name, args, studioId, observed)
     : domain === 'ricetta' ? prepareRicettaFirmata(client, args, studioId)
+    : domain === 'farmaci' ? prepareFarmacoFrequente(client, args, studioId)
     : domain === 'piani' ? preparePiani(client, name, args, studioId, observed)
     : domain === 'pagamenti' ? preparePagamenti(client, name, args, studioId, observed)
     : prepareAgenda(client, name, args, studioId, observed);
@@ -85,7 +89,7 @@ export async function runConnector({ request, client, claims, studioId, userId, 
     try {
       if (cancelled) { await claimProposal(client, proposal); out = { text: 'Operazione annullata. Nessuna modifica eseguita.' }; }
       else {
-        out = proposal.ricetta ? await executeRicettaFirmata(client, proposal, { jsPDF }) : proposal.impianti ? await executeImpianti(client, proposal) : proposal.pazienti ? await executePazienti(client, proposal) : proposal.piani ? await executePiani(client, proposal) : proposal.pagamenti ? await executePagamenti(client, proposal) : await executeAgenda(client, proposal);
+        out = proposal.ricetta ? await executeRicettaFirmata(client, proposal, { jsPDF }) : proposal.farmaci ? await executeFarmacoFrequente(client, proposal) : proposal.impianti ? await executeImpianti(client, proposal) : proposal.pazienti ? await executePazienti(client, proposal) : proposal.piani ? await executePiani(client, proposal) : proposal.pagamenti ? await executePagamenti(client, proposal) : await executeAgenda(client, proposal);
         await log(proposal, out);
       }
     } catch { out = { text: 'Esito non confermato. Controlla i dati prima di ripetere; nessun tentativo automatico.', uncertain: true }; }
@@ -100,6 +104,7 @@ export async function runConnector({ request, client, claims, studioId, userId, 
     if (error || !data) throw new Error('Richiesta non disponibile.');
     return { id: data.id, result: data.result, expires_at: data.expires_at, status: data.status === 'pending' && Date.parse(data.expires_at) <= Date.now() ? 'expired' : data.status };
   }
+  if (request.name === 'farmaci_frequenti') return leggiFarmaciFrequenti(client, studioId);
   const draft = DRAFTS[request.name];
   const patientRead = ['ultimi_appuntamenti_paziente','impianti_paziente','piani_paziente'].includes(request.name);
   if (!draft && !patientRead) {

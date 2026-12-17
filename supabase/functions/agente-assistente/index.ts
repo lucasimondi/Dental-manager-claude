@@ -1332,6 +1332,10 @@ Prossimi giorni: ${prossimiGiorni}.${noteLivello}${noteAzione}${memoriaAttiva ? 
       // the app already allows writes and prescriptions. Never added to the app chat tools.
       const connectorNames = new Set(allowedNames);
       if (prescrive && scrittureAmmesse && await puoFirmare(supabase, studioId)) connectorNames.add('crea_ricetta_firmata');
+      // FARMACI-FREQUENTI-CONNETTORE: leggere la lista se si prescrive; aggiungere/modificare
+      // solo il titolare, dove l'app ammette scritture. Mai negli strumenti della chat in app.
+      if (prescrive && lettureAmmesse) connectorNames.add('farmaci_frequenti');
+      if (connectorNames.has('crea_ricetta_firmata')) connectorNames.add('salva_farmaco_frequente');
       const out = await runConnector({ request: connector, client: supabase, claims: delegatedClaims, studioId, userId: user.id, allowedNames: connectorNames, jsPDF, tools: toolsFinali, secret: SUPABASE_SERVICE_ROLE_KEY, read: (name, args) => eseguiTool(supabase, name, args, studioId, user.id, azioniAttive), verifyGrant: verifyConnectorGrant, log: (proposal, out) => registraAttivita(supabase, proposal, out) });
       return json(out);
     }
