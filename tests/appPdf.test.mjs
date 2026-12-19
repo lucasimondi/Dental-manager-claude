@@ -153,3 +153,11 @@ test('Indietro del telefono: le pagine di PDF e Scan tornano alla Home invece di
   }
   assert.match(readFileSync('personal/src/lib/indietro.js', 'utf8'), /export function useIndietroPagine[\s\S]*useLayoutEffect/);
 });
+
+test('APK: Android 15 a tutto schermo, la pagina non finisce sotto la barra dell\'ora', () => {
+  const java = readFileSync('android/pdf/app/src/main/java/it/poliedrasoft/pdf/MainActivity.java', 'utf8');
+  assert.match(java, /radice\.setOnApplyWindowInsetsListener/);
+  assert.match(java, /WindowInsets\.Type\.systemBars\(\) \| WindowInsets\.Type\.displayCutout\(\)/);
+  assert.match(java, /setContentView\(radice\)/);
+  assert.doesNotMatch(java, /web\.setOnApplyWindowInsetsListener|setContentView\(web\)/);
+});
