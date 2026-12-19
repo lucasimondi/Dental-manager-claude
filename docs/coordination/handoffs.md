@@ -5530,3 +5530,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Files: shared/agenda/LineaRisorsa.jsx, docs/coordination/current-task.md, docs/coordination/handoffs.md.
 - Database changes: none. Tests: npm test 2257/2257, build + build:personal PASS.
 - Unresolved/risks: not checked on a real phone. Next action: PO "Mergia".
+
+## Handoff — PDF-PLAYSTORE passo 1 (2026-12-19)
+- TASK PDF-PLAYSTORE; OWNER Claude Code; BRANCH `claude/dreamy-albattani-948opi` (PR #425, merged 65c5876).
+- OBJECTIVE: PO "lo voglio vendere su PlayStore" → step 1 "farla come apk da installare su telefono, in modo che io la usi costantemente".
+- COMPLETED: PDF-APP (branch ccr-b675ad27-8bmhoi) merged with master; phone Back returns to Home from every PDF/Scan tool page (`useIndietroPagine`); APK signed with a fixed key from Actions secrets POLIEDRA_PDF_KEYSTORE_B64 / POLIEDRA_PDF_KEYSTORE_PASSWORD (repo is public: key never committed; *.keystore/*.jks/*.p12 gitignored); APK 0.1.1 published at release pdf-android. Store design mockup: https://claude.ai/artifact/1hJSEJ1NzHG6o7zev4qaKv.
+- DATABASE: none. TESTS: npm test 2274/2274; build + build:personal PASS; visual personal-app-pdf (with Back check), personal-scan, scan-hub, personal-pdf PASS; CI all green.
+- RISKS: APK not yet tried on a real phone; the key backup is only the PO's copy (CHIAVE-POLIEDRA-PDF.txt) — losing it means uninstalling to update.
+- NEXT ACTION: PO installs https://github.com/lucasimondi/Dental-manager-claude/releases/download/pdf-android/poliedra-pdf.apk and reports; then phase 2 (offline store version, local profile, Google Play Billing Pro, privacy policy, AAB).
+

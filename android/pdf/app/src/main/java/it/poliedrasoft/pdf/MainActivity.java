@@ -5,14 +5,19 @@ import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.*;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import androidx.webkit.JavaScriptReplyProxy;
@@ -59,11 +64,21 @@ public final class MainActivity extends Activity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         svuotaCondivisi();
         web = new WebView(this);
-        // Respect system bars on Android 15 edge-to-edge.
-        web.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom()); return insets;
+        // Android 15 disegna sotto barra dell'ora e barra di navigazione:
+        // il margine va sul contenitore, non sulla WebView (che lo ignora).
+        FrameLayout radice = new FrameLayout(this);
+        radice.setBackgroundColor(Color.WHITE);
+        radice.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        radice.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets b = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                view.setPadding(b.left, b.top, b.right, b.bottom);
+            } else {
+                view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
+            return insets;
         });
-        setContentView(web);
+        setContentView(radice);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
