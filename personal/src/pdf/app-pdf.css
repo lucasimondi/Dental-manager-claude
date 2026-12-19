@@ -1,0 +1,53 @@
+/* PDF-APP (PO 2026-12-07): «Poliedron PDF», app a sé del gestore PDF. Stesso linguaggio in vetro di Scan
+   (body.scan-app, pro.css) con il colore proprio dell'app: rosso PDF al posto del blu di Scan. Vale anche per
+   le pagine sopra la Home, i fogli e il gestore PDF aperti dall'app (body.scan-app.pdf-app). */
+body.scan-app.pdf-app {
+  --pp-blu: #d2322a; --pp-blu-chiaro: #fdeceb; --pp-verde: #d2322a; --scan-accento: #d2322a; --scan-accento-chiaro: #fdeceb;
+  --rilievo: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -2px 0 rgba(0, 0, 0, .12) inset, 0 10px 22px rgba(210, 50, 42, .32), 0 2px 4px rgba(210, 50, 42, .22);
+  --grad-primario: linear-gradient(180deg, #ff7a6b 0%, #e8463a 48%, #c62a21 100%);
+  --sfondo-scan: radial-gradient(120% 70% at 0% 0%, #ffe3df 0%, transparent 55%), radial-gradient(90% 60% at 100% 10%, #fff0dc 0%, transparent 60%), radial-gradient(100% 70% at 50% 110%, #f1e6ff 0%, transparent 60%), #f8f5f4;
+}
+@media (prefers-color-scheme: dark) { body.scan-app.pdf-app {
+  --pp-blu: #ff8b7f; --pp-blu-chiaro: #3a1d1d; --pp-verde: #ff8b7f; --scan-accento: #ff8b7f; --scan-accento-chiaro: #3a1d1d;
+  --rilievo: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 -2px 0 rgba(0, 0, 0, .25) inset, 0 10px 24px rgba(255, 90, 78, .3);
+  --grad-primario: linear-gradient(180deg, #ff8577 0%, #e5493c 50%, #b92c24 100%);
+  --sfondo-scan: radial-gradient(120% 70% at 0% 0%, #43201f 0%, transparent 55%), radial-gradient(90% 60% at 100% 10%, #3a2a17 0%, transparent 60%), radial-gradient(100% 70% at 50% 110%, #2a2045 0%, transparent 60%), #15121a;
+} }
+body.scan-app.pdf-app .pp-bottone:not(.pp-bottone-chiaro):active, body.scan-app.pdf-app .scan-fab:active { box-shadow: 0 1px 0 rgba(255, 255, 255, .3) inset, 0 4px 10px rgba(210, 50, 42, .3); }
+body.scan-app.pdf-app .scan-fab { box-shadow: var(--rilievo), 0 0 0 6px rgba(232, 70, 58, .14); }
+body.scan-app.pdf-app .pdf-manager .pdf-inchiostro.attivo, body.scan-app.pdf-app .pdf-manager .pdf-scelte button.attivo, body.scan-app.pdf-app .pdf-manager .pdf-scelte button[aria-pressed=true] { color: #5a1612; }
+
+/* Home: «Apri un PDF» grande con il foglio disegnato, Firma e Compila a destra */
+body .pdf-hero .pdf-hero-apri, body.scan-app .pdf-hero .pdf-hero-apri { background: linear-gradient(155deg, #fff1ef 0%, #ffc9c2 55%, #ff9d91 100%); }
+.pdf-hero .pdf-hero-firma { background: linear-gradient(155deg, #fff8ea 0%, #ffe0a6 100%); min-height: 79px; }
+.pdf-hero .pdf-hero-compila { background: linear-gradient(155deg, #effaf4 0%, #bfe9d2 100%); min-height: 79px; }
+.pdf-hero .scan-hero-piccolo { padding-right: 46px; }
+.pdf-hero-piccola-icona { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: rgba(255, 255, 255, .72); box-shadow: 0 1px 0 #fff inset, 0 3px 8px rgba(80, 40, 20, .12); }
+.pdf-hero-firma .pdf-hero-piccola-icona { color: #b86b00; }
+.pdf-hero-compila .pdf-hero-piccola-icona { color: #13804f; }
+/* il foglio: carta bianca inclinata, fascia rossa «PDF», righe e una firma */
+.pdf-hero-foglio { position: absolute; right: 14px; bottom: -8px; width: 70px; height: 88px; border-radius: 8px 16px 8px 8px; background: linear-gradient(160deg, #fff, #f0f2f7); box-shadow: 0 10px 22px rgba(120, 30, 20, .22), 0 2px 4px rgba(120, 30, 20, .12); transform: rotate(-7deg); }
+.pdf-hero-foglio::after { content: ''; position: absolute; top: 0; right: 0; width: 16px; height: 16px; border-radius: 0 14px 0 6px; background: linear-gradient(225deg, #f6f7fb 50%, #d9dde7 50%); }
+.pdf-hero-etichetta { position: absolute; left: -10px; top: 22px; padding: 3px 8px; border-radius: 6px; background: linear-gradient(90deg, #ff5a4e, #d7261e); color: #fff !important; font-size: 12px !important; font-weight: 800; letter-spacing: .04em; box-shadow: 0 4px 10px rgba(200, 40, 30, .35); }
+.pdf-hero-foglio i { position: absolute; left: 12px; right: 14px; height: 3px; border-radius: 2px; background: #d3d8e3; }
+.pdf-hero-foglio i:nth-of-type(1) { top: 50px; } .pdf-hero-foglio i:nth-of-type(2) { top: 58px; right: 26px; } .pdf-hero-foglio i:nth-of-type(3) { top: 66px; right: 20px; }
+.pdf-hero-foglio b { position: absolute; left: 12px; bottom: 12px; width: 34px; height: 8px; border-bottom: 2.5px solid #e0a43a; border-radius: 0 0 40% 60%; transform: skewX(-20deg); }
+@media (prefers-color-scheme: dark) {
+  body .pdf-hero .pdf-hero-apri, body.scan-app .pdf-hero .pdf-hero-apri { background: linear-gradient(155deg, #5a2626, #3b1a1d); }
+  .pdf-hero .pdf-hero-firma { background: linear-gradient(155deg, #4a3818, #33270f); }
+  .pdf-hero .pdf-hero-compila { background: linear-gradient(155deg, #1b4433, #143326); }
+  .pdf-hero-piccola-icona { background: rgba(255, 255, 255, .1); box-shadow: none; }
+  .pdf-hero-firma .pdf-hero-piccola-icona { color: #ffc46b; }
+  .pdf-hero-compila .pdf-hero-piccola-icona { color: #7fe0b0; }
+}
+/* colori delle icone degli strumenti */
+.pdf-strumento-pagine .scan-strumento-icona { color: #0f8a5f; }
+.pdf-strumento-modifica .scan-strumento-icona { color: #d2322a; }
+.pdf-strumento-comprimi .scan-strumento-icona { color: #c26a12; }
+.pdf-strumento-unisci .scan-strumento-icona { color: #6d4bd6; }
+.pdf-strumento-testo .scan-strumento-icona { color: #1d6fd8; }
+.pdf-strumento-scanner .scan-strumento-icona { color: #5b3fd6; }
+.pdf-strumento-archivio .scan-strumento-icona { color: #b07d12; }
+.pdf-strumento-personali .scan-strumento-icona { color: #13804f; }
+/* spazio sotto i Recenti per il tasto rotondo */
+.pdf-home { padding-bottom: 88px; }

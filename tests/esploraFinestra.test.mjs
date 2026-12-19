@@ -221,13 +221,16 @@ test('Start: aggiunte riordinabili, Rimuovi, Aggiungi al dock; dock di sempre co
   assert.deepEqual(v.dock, DOCK_PREDEFINITO);
   assert.ok(v.aggiunte.length > 10 && v.aggiunte.every((x) => x.tipo === 'app'));
   assert.deepEqual(normalizzaStart({ aggiunte: [{ tipo: 'app', id: 'conti' }, { tipo: 'app', id: 'conti' }, { tipo: 'app', id: 'inventata' }, { tipo: 'cartella', id: 'casa' }], dock: ['agenda', 'conti', 'agenda', 'boh'] }),
-    { aggiunte: [{ tipo: 'app', id: 'conti' }, { tipo: 'cartella', id: 'casa' }, { tipo: 'app', id: 'scan' }, { tipo: 'app', id: 'google' }, { tipo: 'app', id: 'office' }], dock: ['agenda', 'conti', 'scan'], versione: 2 });
+    { aggiunte: [{ tipo: 'app', id: 'conti' }, { tipo: 'cartella', id: 'casa' }, { tipo: 'app', id: 'scan' }, { tipo: 'app', id: 'pdf' }, { tipo: 'app', id: 'google' }, { tipo: 'app', id: 'office' }], dock: ['agenda', 'conti', 'scan'], versione: 3 });
   // SCAN-APP: impostazioni già salvate con la versione nuova restano come sono (Scan tolto resta tolto)
-  assert.deepEqual(normalizzaStart({ aggiunte: [{ tipo: 'app', id: 'conti' }], dock: ['agenda'], versione: 2 }),
-    { aggiunte: [{ tipo: 'app', id: 'conti' }], dock: ['agenda'], versione: 2 });
+  assert.deepEqual(normalizzaStart({ aggiunte: [{ tipo: 'app', id: 'conti' }], dock: ['agenda'], versione: 3 }),
+    { aggiunte: [{ tipo: 'app', id: 'conti' }], dock: ['agenda'], versione: 3 });
+  // PDF-APP: chi aveva già la versione 2 trova «PDF» una volta, dopo Scan (non nel dock)
+  assert.deepEqual(normalizzaStart({ aggiunte: [{ tipo: 'app', id: 'scan' }, { tipo: 'app', id: 'conti' }], dock: ['agenda'], versione: 2 }),
+    { aggiunte: [{ tipo: 'app', id: 'scan' }, { tipo: 'app', id: 'pdf' }, { tipo: 'app', id: 'conti' }], dock: ['agenda'], versione: 3 });
   // impostazioni di prima: Scan entra una volta, dopo Esplora
   assert.deepEqual(normalizzaStart({ aggiunte: [{ tipo: 'app', id: 'esplora' }, { tipo: 'app', id: 'conti' }], dock: ['oggi', 'esplora', 'altro'] }).dock, ['oggi', 'esplora', 'scan', 'altro']);
-  assert.deepEqual(normalizzaStart({ aggiunte: [{ tipo: 'app', id: 'esplora' }, { tipo: 'app', id: 'conti' }], dock: [] }).aggiunte.map((x) => x.id), ['esplora', 'scan', 'google', 'office', 'conti']);
+  assert.deepEqual(normalizzaStart({ aggiunte: [{ tipo: 'app', id: 'esplora' }, { tipo: 'app', id: 'conti' }], dock: [] }).aggiunte.map((x) => x.id), ['esplora', 'scan', 'pdf', 'google', 'office', 'conti']);
   assert.deepEqual(vociBarra(['scan'])[2], { id: 'scan', nome: 'Scan', azione: { apri: { tipo: 'scan' } } });
   assert.equal(attivaBarra({ vista: 'agenda', pagine: [{ tipo: 'scan' }, { tipo: 'tessera' }] }), 'scan');
   assert.equal(attivaBarra({ vista: 'agenda', pagine: [{ tipo: 'scan' }], dock: ['agenda'] }), 'agenda', 'Scan tolto dal dock: resta accesa la sezione');

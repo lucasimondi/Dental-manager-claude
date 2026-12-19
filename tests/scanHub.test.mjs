@@ -62,7 +62,7 @@ test('Scan opens on its Home with tools, recents and camera; everything stays on
   assert.match(scan, /<ScanHome /); assert.match(scan, /ricordaFile/);
   for (const t of ['scanner', 'tessera', 'testo', 'pdfStrumento']) assert.match(scan, new RegExp(`${t}: \\{`));
   const home = readFileSync('personal/src/scan/ScanHome.jsx', 'utf8');
-  for (const n of ['Estrai testo', "Carta d'identità", 'Firma PDF', 'Comprimi PDF', 'Da album', 'Da file', 'Recenti']) assert.ok(home.includes(n), n);
+  for (const n of ['Estrai testo', "Carta d'identità", 'Unisci in un PDF', 'Gestore PDF', 'Da album', 'Da file', 'RecentiFile']) assert.ok(home.includes(n), n);
   assert.match(home, /capture="environment"/);
   const recenti = readFileSync('personal/src/lib/recenti.js', 'utf8');
   assert.match(recenti, /indexedDB/); assert.doesNotMatch(recenti, /fetch\(|supabase|archivioDb/);

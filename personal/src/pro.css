@@ -138,6 +138,7 @@
 .scan-hero-pdf { background: linear-gradient(160deg, #ffe4e4, #ffd0d0); min-height: 79px; }
 .scan-hero-tessera { background: linear-gradient(160deg, #dcebff, #c8defc); min-height: 79px; }
 .scan-griglia { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; padding: 12px 6px; margin-bottom: 10px; border-radius: 18px; background: var(--pp-superficie); border: 1px solid var(--pp-linea); }
+.scan-griglia.scan-griglia-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* PDF-APP: Scan con 6 strumenti */
 .scan-strumento { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 76px; padding: 6px 2px; border: 0; border-radius: 12px; background: transparent; color: var(--pp-inchiostro); font: inherit; font-size: 12.5px; line-height: 1.2; text-align: center; cursor: pointer; }
 .scan-strumento:active { background: var(--pp-sfondo); }
 .scan-strumento-icona { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--pp-sfondo); color: var(--pp-blu); }
@@ -147,6 +148,7 @@
 .scan-strumento-unisci .scan-strumento-icona { color: #6d4bd6; }
 .scan-strumento-comprimi .scan-strumento-icona { color: #c26a12; }
 .scan-strumento-pagine .scan-strumento-icona { color: #0f8a5f; }
+.scan-strumento-pdf .scan-strumento-icona { color: #d2322a; }
 .scan-sorgenti { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-bottom: 18px; border-radius: 16px; background: var(--pp-superficie); border: 1px solid var(--pp-linea); }
 .scan-sorgenti button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 0; background: transparent; color: var(--pp-inchiostro); font: inherit; font-size: 15px; cursor: pointer; }
 .scan-recenti-testa { display: flex; align-items: center; justify-content: space-between; }
@@ -295,8 +297,10 @@ body.scan-app .pp-scan-auto { background: var(--grad-primario); box-shadow: 0 4p
 /* gestore PDF dentro lo Scan */
 body.scan-app .pdf-manager { background: var(--sfondo-scan); }
 body.scan-app .pdf-header, body.scan-app .pdf-tools, body.scan-app .pdf-navigation, body.scan-app .pdf-search { background: color-mix(in srgb, var(--pp-superficie) 60%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); border-color: var(--vetro-bordo); }
-body.scan-app .pdf-manager button:not(.pdf-primary):not([aria-pressed=true]):not(.pdf-signature-remove):not(.pdf-signature-resize):not(.pdf-testo-modifica) { background: var(--vetro-forte); border: 1px solid var(--vetro-bordo); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 3px 8px rgba(28, 52, 104, .1); }
+body.scan-app .pdf-manager button:not(.pdf-primary):not([aria-pressed=true]):not([aria-selected=true]):not(.attivo):not(.pdf-signature-remove):not(.pdf-signature-resize):not(.pdf-testo-modifica) { background: var(--vetro-forte); border: 1px solid var(--vetro-bordo); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 3px 8px rgba(28, 52, 104, .1); }
 body.scan-app .pdf-manager .pdf-primary, body.scan-app .pdf-manager button[aria-pressed=true] { background: var(--grad-primario); border: 0; box-shadow: var(--rilievo); }
+/* linguetta scelta (Firma · Sigla · Data): il vetro dei pulsanti la rendeva bianca su bianco */
+body.scan-app .pdf-manager .pdf-tabs button[aria-selected=true] { background: var(--grad-primario); color: #fff; border: 0; box-shadow: var(--rilievo); }
 body.scan-app .pdf-scrim { background: rgba(16, 28, 52, .35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 body.scan-app .pdf-sheet { background: var(--vetro-forte); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); border: 1px solid var(--vetro-bordo); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 30px 80px rgba(16, 28, 52, .3); }
 @media (prefers-color-scheme: dark) { body.scan-app .pdf-sheet { color: #eef3ff; } }

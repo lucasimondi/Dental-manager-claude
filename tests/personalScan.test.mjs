@@ -38,7 +38,8 @@ test('Scan: manifest installabili, icone e indirizzi serviti', () => {
     assert.equal(m.display, 'standalone');
     for (const i of m.icons) assert.ok(existsSync(`public${i.src}`), i.src);
     assert.ok(m.icons.some((i) => i.purpose === 'maskable'));
-    assert.ok(m.shortcuts.some((s) => s.url === `${base}?strumento=pdf`));
+    // PDF-APP (2026-12-07): «PDF e firma» non è più una scorciatoia di Scan, è l'app «Poliedron PDF».
+    assert.ok(!m.shortcuts.some((s) => s.url.includes('strumento=pdf')));
   }
   const rewrites = JSON.parse(readFileSync('vercel.json', 'utf8')).rewrites;
   for (const s of ['/poliedron/scan', '/poliedron/scan/', '/scan', '/scan/']) assert.equal(rewrites.find((r) => r.source === s)?.destination, '/personal/index.html', s);
@@ -57,7 +58,7 @@ test('Scan: scorciatoie di Personal e app senza dock', () => {
   const scan = ['Scan.jsx', 'pagineScan.jsx', 'strumenti.js'].map((f) => readFileSync(`personal/src/scan/${f}`, 'utf8')).join('\n');
   assert.match(scan, /PaginaScansione/); assert.match(scan, /tipo: 'pdf'/);
   assert.doesNotMatch(scan, /pp-schede|pp-fab/);
-  assert.match(readFileSync('personal/index.html', 'utf8'), /scan\(/);
+  assert.match(readFileSync('personal/index.html', 'utf8'), /\(scan\|pdf\)\(/);
 });
 
 test('Scan: il service worker dello Studio non risponde su /scan/ con la pagina dello Studio', () => {
@@ -77,7 +78,8 @@ test('Scan: riceve i PDF da Condividi e da Apri con', () => {
     assert.equal(m.share_target.method, 'POST');
     assert.deepEqual(m.share_target.params.files[0].accept, ['application/pdf', 'image/*']);
     assert.ok(m.share_target.action.startsWith(m.scope));
-    assert.deepEqual(m.file_handlers[0].accept, { 'application/pdf': ['.pdf'] });
+    // PDF-APP: «Apri con» per i PDF va all'app PDF, non più a Scan.
+    assert.equal(m.file_handlers, undefined);
     assert.match(readFileSync(`public${base}sw-notifiche.js`, 'utf8'), /importScripts\('\/personal\/sw-notifiche\.js'\)/);
   }
   const scan = readFileSync('personal/src/scan/Scan.jsx', 'utf8');

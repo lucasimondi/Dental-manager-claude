@@ -25,7 +25,8 @@ import { saluto, VISTA_KEY, leggiVista, tokenSessione } from './ui.jsx';
 import { differito } from './Differito.jsx';
 const FoglioAggiungi = differito(() => import('./Aggiungi.jsx'), 'FoglioAggiungi');
 const Scan = differito(() => import('./scan/Scan.jsx'), 'Scan'); // SCAN-HOME: l'app «Scan» della Home
-import { eScan } from './lib/scan.js';
+const AppPdf = differito(() => import('./pdf/AppPdf.jsx'), 'AppPdf'); // PDF-APP: «Poliedron PDF», il gestore PDF a sé
+import { eScan } from './lib/scan.js'; import { ePdfApp } from './lib/appPdf.js';
 import { appCosaDaIndirizzo } from './lib/appCose.js';
 const AppSola = differito(() => import('./cose/AppSola.jsx'), 'AppSola'); // APP-AUTO-CASA-SALUTE: app a sé
 import { INGRESSI, PAGINE_AGGIUNGI, LIVELLI_AGGIUNGI, voceDaIndirizzo } from './lib/ingressi.js';
@@ -36,10 +37,8 @@ import IconaGiorno from '../../shared/altro/IconaGiorno.jsx';
 import { CorniceTelefono, useCornice } from './BarraTelefono.jsx'; // CORNICE-PERSONAL (PO 2026-12-10): barra del telefono con la gemma
 
 impostaToken(tokenSessione);
-
 // APP-UNICA: «?sezione=conti» (da Altro di Studio) apre direttamente quella sezione.
 const vistaIniziale = () => { if (readAgendaLocation().requested) return 'agenda'; if (sezione(readSectionLocation())) return readSectionLocation(); const v = leggiVista() === 'pagamenti' ? 'conti' : leggiVista(); return sezione(v) && v !== 'oggi' ? v : 'agenda'; }; // DOCK-PER-TE passo 2: si parte dall'agenda
-
 function Archivio({ email }) {
   // Il widget legge le etichette attuali (colori) al momento di ogni sincronizzazione.
   const etichetteWidget = useRef(IMPOSTAZIONI_PREDEFINITE.etichette);
@@ -194,5 +193,6 @@ export default function App() {
   if (ruolo === 'errore' || ruolo === 'nessuno') return <SenzaAccesso errore={ruolo === 'errore'} email={sessione.user?.email} onRiprova={riprova} />;
   if (ruolo === 'famiglia') return <AppSola id="bimbe" famiglia />;
   if (appCosaDaIndirizzo()) return <AppSola id={appCosaDaIndirizzo()} />;
+  if (ePdfApp()) return <AppPdf email={sessione.user?.email} />;
   return eScan() ? <Scan email={sessione.user?.email} /> : <Archivio email={sessione.user?.email} />;
 }
