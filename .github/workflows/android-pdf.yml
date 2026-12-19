@@ -38,7 +38,10 @@ jobs:
           else
             echo "::warning::Nessuna chiave fissa (segreto POLIEDRA_PDF_KEYSTORE_B64): APK firmato con la chiave debug"
           fi
-      - run: gradle -p android/pdf :app:assembleDebug :app:lintDebug --no-daemon
+      # Play Store: versionCode sempre crescente (numero di esecuzione + 100, sopra il 3 già installato).
+      - name: Version code
+        run: echo "PDF_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - run: gradle -p android/pdf :app:assembleDebug :app:lintDebug :app:bundleRelease --no-daemon
         env:
           PDF_KEYSTORE_PASSWORD: ${{ secrets.POLIEDRA_PDF_KEYSTORE_PASSWORD }}
       # Installability evidence in the log: signature schemes and the manifest Android will read.
@@ -49,6 +52,16 @@ jobs:
           "$BT/apksigner" verify --verbose --print-certs "$APK"
           "$BT/aapt2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|launchable-activity|native-code)" || true
           "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -iE "testOnly|debuggable|minSdk|targetSdk" || true
+      - name: Verify AAB
+        run: |
+          AAB=android/pdf/app/build/outputs/bundle/release/app-release.aab
+          ls -l "$AAB"
+          keytool -printcert -jarfile "$AAB" | grep -E "Owner|SHA256" || echo "::warning::AAB senza firma della chiave fissa: il Play Store lo rifiuterà"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: poliedra-pdf-aab
+          path: android/pdf/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: poliedra-pdf-debug-apk
@@ -75,3 +88,30 @@ jobs:
             --title "Poliedra PDF (Android)" --notes "APK di prova di Poliedra PDF («Apri con» per i PDF), aggiornato a ogni modifica Android su master. Scarica poliedra-pdf.apk e aprilo direttamente: non c'è nessuno zip da estrarre."
           gh release upload pdf-android poliedra-pdf.apk --clobber
           gh release edit pdf-android --notes "APK di prova di Poliedra PDF («Apri con» per i PDF) (commit ${GITHUB_SHA::7}). Scarica poliedra-pdf.apk e aprilo direttamente: non c'è nessuno zip da estrarre. Versione di prova per uso personale, non quella del Play Store."
+  play:
+    # Test interno del Play Store: solo da master, e solo quando il PO ha impostato il segreto
+    # PLAY_SERVICE_ACCOUNT_JSON (account di servizio invitato in Play Console). Senza segreto: avviso e basta.
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    needs: apk
+    runs-on: ubuntu-latest
+    env:
+      PLAY_PACKAGE: it.poliedrasoft.pdf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: android/pdf/play
+      - uses: actions/download-artifact@v4
+        with:
+          name: poliedra-pdf-aab
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Upload to Play internal testing
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::warning::Segreto PLAY_SERVICE_ACCOUNT_JSON assente: AAB non caricato sul Play Store"; exit 0
+          fi
+          pip install --quiet google-auth==2.35.0 requests==2.32.3
+          python android/pdf/play/carica_test_interno.py "$PLAY_PACKAGE" app-release.aab

@@ -26,3 +26,6 @@ tests/visual/results-listini-convenzioni/
 *.keystore
 *.jks
 *.p12
+
+# Chiave dell account di servizio del Play Store: solo segreto GitHub
+android/pdf/play/*.json

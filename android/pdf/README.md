@@ -33,3 +33,9 @@ Funziona solo dopo il rilascio della pagina web `/pdf/` (app «Poliedron PDF»).
 Sull'OPPO di Luca: Apri con da Download, da Gmail e da WhatsApp; Condividi con più foto; firma; Condividi verso WhatsApp; Scarica; accesso a Personal dentro l'app.
 
 Rollback: disinstallare l'app. Nessun dato viene modificato.
+
+## Play Store — test interno (PDF-PLAYSTORE, PO 2026-12-19)
+- La CI produce anche `app-release.aab` (artefatto `poliedra-pdf-aab`), firmato con la chiave fissa che fa da **chiave di caricamento**: Google firma poi l'app con la propria chiave (Play App Signing). Per questo l'app installata dal Play Store ha una firma diversa dall'APK di GitHub, e il passaggio dall'una all'altra richiede una disinstallazione, una volta sola.
+- Il versionCode è `100 + numero di esecuzione` della CI, quindi cresce sempre, come vuole Google.
+- **Il primo caricamento lo fa il PO a mano** in Play Console, perché l'API non può creare l'app: Test › Test interno › Crea release › carica l'AAB scaricato dagli artefatti della CI.
+- I caricamenti successivi li fa la CI da master (job `play`), solo se esiste il segreto `PLAY_SERVICE_ACCOUNT_JSON`. È la chiave JSON di un account di servizio Google Cloud invitato in Play Console con il permesso di rilasciare nei canali di test. Il segreto non va mai nel repository.
