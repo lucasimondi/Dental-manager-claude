@@ -34,7 +34,7 @@ jobs:
           if [ -n "$KS_B64" ]; then
             printf '%s' "$KS_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/pdf.keystore"
             echo "PDF_KEYSTORE_FILE=$RUNNER_TEMP/pdf.keystore" >> "$GITHUB_ENV"
-            echo "Firma con la chiave fissa di Poliedra PDF"
+            echo "Firma con la chiave fissa di Poliedra PDF: $(stat -c %s "$RUNNER_TEMP/pdf.keystore") byte, impronta $(sha256sum "$RUNNER_TEMP/pdf.keystore" | cut -c1-12)"
           else
             echo "::warning::Nessuna chiave fissa (segreto POLIEDRA_PDF_KEYSTORE_B64): APK firmato con la chiave debug"
           fi
