@@ -161,3 +161,16 @@ test('APK: Android 15 a tutto schermo, la pagina non finisce sotto la barra dell
   assert.match(java, /setContentView\(radice\)/);
   assert.doesNotMatch(java, /web\.setOnApplyWindowInsetsListener|setContentView\(web\)/);
 });
+
+test('Play Store test interno: AAB firmato, versionCode crescente, chiave Google solo da segreto', () => {
+  const g = readFileSync('android/pdf/app/build.gradle', 'utf8');
+  assert.match(g, /release \{ minifyEnabled false; if \(chiaveFissa\) signingConfig signingConfigs\.fissa \}/);
+  assert.match(g, /System\.getenv\('PDF_VERSION_CODE'\)/);
+  const w = readFileSync('.github/workflows/android-pdf.yml', 'utf8');
+  assert.match(w, /:app:bundleRelease/);
+  assert.match(w, /PLAY_SERVICE_ACCOUNT_JSON: \$\{\{ secrets\.PLAY_SERVICE_ACCOUNT_JSON \}\}/);
+  assert.match(w, /play:\n    # [^\n]*\n[\s\S]*if: github\.ref == 'refs\/heads\/master' && github\.event_name != 'pull_request'/);
+  const py = readFileSync('android/pdf/play/carica_test_interno.py', 'utf8');
+  assert.match(py, /os\.environ\['PLAY_SERVICE_ACCOUNT_JSON'\]/);
+  assert.doesNotMatch(py, /print\([^)]*(token|info|cred)/i);
+});

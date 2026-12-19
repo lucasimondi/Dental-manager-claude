@@ -3,10 +3,12 @@ plugins { id 'com.android.application' }
 // La chiave NON è nel repository (pubblico): la CI la ricava dai segreti POLIEDRA_PDF_KEYSTORE_B64 e
 // POLIEDRA_PDF_KEYSTORE_PASSWORD. Senza segreti si firma con la chiave debug come prima.
 def chiaveFissa = System.getenv('PDF_KEYSTORE_FILE')
+// Play Store: ogni caricamento deve avere un versionCode più alto del precedente → la CI lo ricava dal numero di esecuzione.
+def codiceVersione = (System.getenv('PDF_VERSION_CODE') ?: '3') as Integer
 android {
     namespace 'it.poliedrasoft.pdf'
     compileSdk 35
-    defaultConfig { applicationId 'it.poliedrasoft.pdf'; minSdk 26; targetSdk 35; versionCode 3; versionName '0.1.2' }
+    defaultConfig { applicationId 'it.poliedrasoft.pdf'; minSdk 26; targetSdk 35; versionCode codiceVersione; versionName '0.1.2' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     signingConfigs {
         if (chiaveFissa) {
@@ -19,7 +21,11 @@ android {
             }
         }
     }
-    buildTypes { debug { if (chiaveFissa) signingConfig signingConfigs.fissa } }
+    buildTypes {
+        debug { if (chiaveFissa) signingConfig signingConfigs.fissa }
+        // AAB per il test interno del Play Store: la chiave fissa fa da chiave di caricamento (Play App Signing).
+        release { minifyEnabled false; if (chiaveFissa) signingConfig signingConfigs.fissa }
+    }
 }
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
