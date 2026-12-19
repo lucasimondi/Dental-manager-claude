@@ -26,6 +26,40 @@
 - ROLLBACK: revert the commits; uninstall the APK. No data change.
 - STATUS: branch pushed; PR on request; merge only on "Mergia".
 
+# Current task — LINEA-SPESSORE linee estetica tutte uguali (2026-12-16)
+- OWNER Claude (chat); branch `claude/linea-estetica-spessore-uniforme` from master b538341.
+- REQUEST PO 2026-12-16 (verbatim): "Le linee in agenda quelle lilla di estetica non hanno tutte la stessa larghezza assottiglia quelle più larghe".
+- CAUSE: the line was a background `width: spessore` box; day columns sit at fractional x, and Chrome snaps the box to device pixels, so at DPR 2.625 a 2 px line paints 5 or 6 device px depending on the day (reproduced in headless Chrome).
+- DONE (no DB change, no RLS change): `shared/agenda/LineaRisorsa.jsx` draws the line as `border-right` on a zero-width span; border widths snap to the same device-pixel count everywhere (same test: all 5 px). Thickness values unchanged (spessoreLinea). Studio + Personal share the component.
+- VALIDATION: npm test 2257/2257; build + build:personal PASS; headless Chrome DPR 2.625 comparison.
+- NOT VERIFIED: real phone.
+- NEXT: PO "Mergia". ROLLBACK: revert the PR.
+
+# Current task — STATO-CURE-PDF fase 3: via la frase sul saldo (2026-12-15)
+- OWNER Claude (chat); branch `claude/stato-cure-pdf-senza-frase` from master 8d7cc08 (= PR #427 merged).
+- REQUEST PO 2026-12-15 (verbatim): "Togli quella frase non mi piace ancora piuttosto non mettere niente".
+- FOLLOW-UP PO 2026-12-15 23:44 (verbatim): "E comunwhe lasciami un Tab in impostazioni  dove possa decidere di scrivere qualcosa nei PDF al fondo".
+- DONE: patient PDF no longer has any sentence about paying. New Impostazioni tab «Testi PDF»: free text (max 600) for the bottom of «Stato delle cure» and of «Situazione incassi», saved in studio_info.documenti_settings (existing jsonb, new keys testo_fondo_stato_cure / testo_fondo_situazione_incassi); empty = nothing printed. No DB schema change.
+- VALIDATION: npm test 2257/2257 (new test for the bottom text), build PASS.
+- NEXT: PO "Mergia". ROLLBACK: revert the PR.
+
+# Current task — STATO-CURE-PDF fase 2: PDF dalla scheda paziente, via «Come saldare» (2026-12-15)
+- OWNER Claude (chat); branch `claude/stato-cure-pdf-scheda` from master bbce2e5 (= PR #426 merged).
+- REQUEST PO 2026-12-15 (verbatim): "Metti anche PDF nella scheda paziente , togli però il come pagare messo così , trova un'altro modo e vai".
+- DONE (no DB change, no RLS change, no new formula): SchedaPaz gets «Stato cure PDF» in Piani and Pagamenti (accepted plans with their already-loaded get_saldo_piano rows; generator and viewer loaded only on tap). Patient PDF: «Come saldare» box and IBAN removed, replaced by a kind closing sentence (saldo alla prossima visita, tempi concordabili; or thanks when all paid).
+- VALIDATION: npm test 2256/2256; build PASS; PDF rendered and checked from synthetic data.
+- NEXT: merge ("e vai").
+- ROLLBACK: revert the PR.
+
+# Current task — STATO-CURE-PDF stato delle cure e situazione incassi in PDF (2026-12-15)
+- OWNER Claude (chat); branch `claude/stato-cure-pdf` from master 8acc534.
+- REQUEST PO 2026-12-15 (verbatim): "Metti la possibilità di stampare creando PDF del lo stato di fatto con cose da eseguire eseguite il costo fatto bene per il paziente che sia gentile e bello da vedere e per Isa che sia bello , inoltre anche una tabella dello stato di fatto bella anche quella per uso interno in PDF che si possa scaricare".
+- DONE (no DB change, no RLS change, no new financial formula): new `src/lib/documenti/statoCurePdf.js` (jsPDF, Pastello colours). `buildStatoCurePdf` = patient PDF «Il suo percorso di cura»: kind greeting, three figures (valore cure / già versato / resta da saldare, of which for executed work), per open plan: progress bar, «Già eseguite» (date, price) and «Da eseguire», sconto/totale/versato/resta, payments of those plans, «Come saldare» (IBAN from Impostazioni when set), signature from Impostazioni. `buildSituazioneIncassiPdf` = internal landscape table: 4 KPIs, one row per open plan (paziente, telefono, piano with bar, cure fatte/totali, totale, pagato, da prendere ora in red, da fare, giorni, empty «Esito chiamata» line to write by hand), totals. All amounts from get_saldi_aperti_studio rows via rigaDaPrendere/riepilogoDaPrendere. UI: Incassi › Da incassare (DaPrendere) gets a «PDF da stampare» bar with «Situazione incassi» and a «PDF» button on every row (both lists); opens the existing PdfViewerModal (Condividi / Scarica). `si` now passed App → FinancialWorkspace/ControlloGestione → Incassi → DaPrendere.
+- VALIDATION: npm test 2256/2256 (new tests/statoCurePdf.test.mjs, synthetic data); build PASS; tests/visual/da-prendere.mjs extended (both PDFs open) PASS chromium 412/1280 light/dark.
+- NOT VERIFIED: real phone; print on paper.
+- NEXT: PO preview → "Mergia".
+- ROLLBACK: revert the PR.
+
 # Current task — SCHEDA-VISITA-SEMPLIFICATA nuova scheda appuntamento (2026-12-15)
 - OWNER Claude (chat); branch `claude/scheda-visita-semplificata` from master 9ae982a.
 - REQUEST PO 2026-12-15 (verbatim, in sequence): "Non mi piace grafica e ui ux di questa pagina , proponi altro" → "Metti anche come azione la cancellazione appuntamento e prova a togliere odontogrsmma , togli anche il flow in poltrona ecc, mettiamo magari un piano cura semplificato" → "incasso deve avere oosisbitia di inserire importo manuale , se non clicco concludi visita ovviamente si deve chiudere comunque, mettiamo anche non si e presentato in fondo, andrà a generare un richiamo" → "Mettiamo anche un tastino con macchina fotografica così acquisisce foto o documenti direttamente in scheda paziente" → "Ok produci e mergia". Mockup approved on a Design canvas.

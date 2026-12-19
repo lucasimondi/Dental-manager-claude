@@ -1,5 +1,6 @@
 import Preventivi from './Preventivi.jsx';
 import React, { Suspense, lazy, useRef, useState } from 'react';
+const PdfViewerModal = lazy(() => import('./ui/PdfViewerModal.jsx'));
 import { Btn, Crd, Bdg, Ic, Modal } from './ui';
 import { C, fmt, fmtD, today } from '../lib/utils';
 import { documentoAperto, segnaDocumentoAperto } from '../lib/posizioneNavigazione.js';
@@ -145,6 +146,18 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
     setPayments((rows) => rows.map((row) => (String(row.id) === String(paymentId) ? { ...row, pianoId: Number(pianoId) } : row)));
   };
 
+  // STATO-CURE-PDF (PO 2026-12-15): lo stato delle cure in PDF anche dalla
+  // scheda. Piani accettati del paziente con i saldi già caricati
+  // (get_saldo_piano, stessa forma di get_saldi_aperti_studio): nessun calcolo qui.
+  const [statoCurePdf, setStatoCurePdf] = useState(null);
+  const pianiPerPdf = patPlans.filter((pl) => pl.stato === 'accettato' && saldiPiani[pl.id]);
+  const apriStatoCurePdf = async () => {
+    const { buildStatoCurePdf } = await import('../lib/documenti/statoCurePdf.js');
+    const rows = pianiPerPdf.map((pl) => ({ ...saldiPiani[pl.id], piano_id: pl.id, paziente_id: paz.id, data: pl.data, titolo: pl.titolo }));
+    setStatoCurePdf(buildStatoCurePdf({ si, paziente: paz, rows, plans: patPlans, payments: patPay }));
+  };
+  const bottoneStatoCure = <Btn ch="Stato cure PDF" ic="prt" v="sec" sz="sm" dis={!saldiCaricati || pianiPerPdf.length === 0} onClick={apriStatoCurePdf} />;
+
   const isDentistico = !si?.vertical || si.vertical === 'dentistico';
   const isFisio = si?.vertical === 'fisioterapista' || si?.vertical === 'massofisioterapista';
   const capabilities = new Set(studioMembership?.stato === 'attivo' ? (studioMembership?.capabilities || []) : []);
@@ -180,6 +193,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
       <div style={{ marginBottom: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Btn ch="+ Nuovo piano" v="pri" sz="sm" onClick={() => onNuovoPiano(paz.id)} />
         <Btn ch="Preventivo" ic="file" v="sec" sz="sm" onClick={apriPreventivo} />
+        {bottoneStatoCure}
       </div>
       <PianoDrillDown
         initialAddTreatment={initialAction === 'treatment'}
@@ -197,8 +211,9 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
 
   const renderPagamentiSection = () => (
     <div>
-      <div style={{ marginBottom: 10 }}>
+      <div style={{ marginBottom: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Btn ch="+ Registra pagamento" v="pri" sz="sm" onClick={() => setIncassoOpen(true)} />
+        {bottoneStatoCure}
       </div>
       <Crd style={{ marginBottom: 12, background: C.priD, border: 'none' }}>
         <div style={{ fontSize: 11, fontWeight: 800, color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10 }}>Situazione finanziaria</div>
@@ -529,6 +544,11 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
       </div>
       </div>
 
+      {statoCurePdf && (
+        <Suspense fallback={<div role="status" style={{ padding: 12, color: C.txm }}>Preparazione PDF…</div>}>
+          <PdfViewerModal titolo={statoCurePdf.titolo} dataUrl={statoCurePdf.dataUrl} filename={statoCurePdf.filename} onClose={() => setStatoCurePdf(null)} />
+        </Suspense>
+      )}
       {incassoOpen && (
         <IncassoModal
           prefill={{ pazienteId: String(paz.id) }}

@@ -5508,3 +5508,25 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - RISKS: APK compiled only by CI (no SDK here); debug-signed. Installed Scan PWAs keep the old «PDF e firma» shortcut until the manifest refreshes (still works: opens the manager in Scan).
 - NEXT ACTION: PO asks for the PR → CI builds the APK (artifact on the PR) → PO "Mergia" → APK at release pdf-android; PO installs /pdf/ and the APK and tries «Apri con».
 
+## STATO-CURE-PDF — 2026-12-15 — Claude (chat)
+- Task: STATO-CURE-PDF. Previous agent: none. Branch: `claude/stato-cure-pdf`.
+- Objective: printable/downloadable PDFs — patient «stato delle cure» (kind, clear) and internal «situazione incassi» table.
+- Files: new src/lib/documenti/statoCurePdf.js, tests/statoCurePdf.test.mjs; DaPrendere.jsx/.css (print bar, PDF buttons, viewer), Incassi.jsx, ControlloGestione.jsx, App.jsx (pass `si`), tests/visual/da-prendere.mjs.
+- Database: none.
+- Tests: npm test 2256/2256, build PASS, visual da-prendere PASS (chromium).
+- Risks: PDFs are not archived in documenti_medici (on purpose: financial summary, not a medical document).
+- Next: PO verifies on phone, then "Mergia".
+
+## STATO-CURE-PDF fase 2 — 2026-12-15 — Claude (chat)
+- Branch `claude/stato-cure-pdf-scheda`. Files: SchedaPaz.jsx (button + lazy viewer), statoCurePdf.js (closing sentence instead of «Come saldare»). Database: none. Tests: 2256/2256, build PASS.
+
+## STATO-CURE-PDF fase 3 — 2026-12-15 — Claude (chat)
+- Branch `claude/stato-cure-pdf-senza-frase`. Files: statoCurePdf.js (no payment sentence; optional bottom texts), Impostazioni.jsx (tab «Testi PDF»), tests/statoCurePdf.test.mjs. Database: none (keys inside existing documenti_settings jsonb). Tests 2257/2257, build PASS. Next: PO "Mergia".
+
+## Handoff — LINEA-SPESSORE (2026-12-16)
+- Task: LINEA-SPESSORE. Previous agent: none. Branch: claude/linea-estetica-spessore-uniforme.
+- Objective: same on-screen width for all aesthetics (lilla) lines in the agenda.
+- Completed: line painted as border-right instead of background (device-pixel snapping made some lines 1 device px wider).
+- Files: shared/agenda/LineaRisorsa.jsx, docs/coordination/current-task.md, docs/coordination/handoffs.md.
+- Database changes: none. Tests: npm test 2257/2257, build + build:personal PASS.
+- Unresolved/risks: not checked on a real phone. Next action: PO "Mergia".

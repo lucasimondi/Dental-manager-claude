@@ -23,6 +23,16 @@ try {
     const scroll = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(scroll <= 0, `scroll orizzontale ${scroll}px`);
     await page.screenshot({ path: `${out}/${tema}-${viewport.width}-soldi.png`, fullPage: true });
+    // STATO-CURE-PDF: situazione interna e PDF del paziente si aprono nell'anteprima.
+    await dp.getByRole('button', { name: /Situazione incassi/ }).click();
+    await page.getByText('Situazione incassi', { exact: true }).last().waitFor();
+    await page.screenshot({ path: `${out}/${tema}-${viewport.width}-pdf-situazione.png` });
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /Chiudi/ }).last().click().catch(() => {});
+    await dp.getByRole('button', { name: /Stato delle cure in PDF/ }).first().click();
+    await page.getByText(/Stato delle cure ·/).last().waitFor();
+    await page.screenshot({ path: `${out}/${tema}-${viewport.width}-pdf-paziente.png` });
+    await page.getByRole('button', { name: /Chiudi/ }).last().click().catch(() => {});
     await dp.getByRole('button', { name: /^Incassa/ }).first().click();
     assert.equal(await page.evaluate(() => window.__incassa), 1);
     await dp.getByRole('tab', { name: /Preventivi eseguiti/ }).click();

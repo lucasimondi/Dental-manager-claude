@@ -8,6 +8,13 @@ Conferma/Annulla; plus the read tools already allowed in app. Patient listino ca
 set by name on create/modify. Still excluded: prescription signing, deletions,
 general SQL. Documents (ricette, rimborsi) are phase 2.
 
+FARMACI-FREQUENTI (PO 2026-12-17, "Inserisci strumenti che possano inserire farmaci e posologia
+nei ricorrenti"): read `farmaci_frequenti` (prescribing verticals) and draft
+`prepara_farmaco_frequente` (owner only, same gate as the signed prescription): adds a drug
+or modifies the one with the same name in `studio_info.farmaci_preferiti`, fields not said stay
+unchanged. Summary → in-chat Conferma; the proposal holds a hash of the list and the write stops
+if the list changed. No removal from the connector (Impostazioni only).
+
 RICETTA-FIRMATA (PO 2026-12-14): `prepara_ricetta_firmata`, owner only, signed PDF with the
 studio signature image after in-chat Conferma, saved in documenti_medici. The proposal
 holds only a hash of the signature; a changed signature stops the write.
