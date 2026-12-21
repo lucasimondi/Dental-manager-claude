@@ -5582,7 +5582,7 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - TASK PDF-PRO status bar. Previous agent: the other PDF-PRO Claude Code session (#432/#433/#435 merged). OWNER Claude Code. BRANCH `claude/beautiful-meitner-6nc26x` (PR #434), merged with master ccbf821; tree = master + status bar only.
 - OBJECTIVE: clock and battery readable in Poliedra PDF (white on white until now); bars follow the dark theme; no double safe-area inside the APK.
 - FILES: android/pdf/app/build.gradle (0.1.5, versionCode 6), AndroidManifest.xml (@style/Tema), MainActivity.java (tema(), {tipo:'tema'}), res/values/themes.xml, res/values-v27/themes.xml, res/values-night/themes.xml, android/pdf/README.md; personal/src/pdf/nativo.js (avviaApk), personal/src/main.jsx; tests/appPdf.test.mjs, tests/visual/personal-app-pdf.mjs; docs/coordination/*.
-- DATABASE: none. TESTS: npm test 2300/2300; build:personal PASS; visual personal-app-pdf, scan-hub, personal-scan PASS. CI: see PR #434.
+- DATABASE: none. TESTS: npm test 2300/2300; build:personal PASS; visual personal-app-pdf, scan-hub, personal-scan PASS. CI on 4b4d562 all green (apk, verify, pixel7-pdf, iphone-agenda, Vercel, Netlify). APK: https://github.com/lucasimondi/Dental-manager-claude/actions/runs/50886078657/artifacts/17475540249
 - RISKS: two sessions on the same brief; this PR touches only the bars to avoid further overlap. Not tried on a real phone.
 - WHAT TO TRY ON THE OPPO (APK 0.1.5 from the PR's CI artifact «poliedra-pdf-debug-apk», installs over 0.1.4):
   1. Clock, battery and navigation icons dark on lavender (#F6F2FD); the page starts right under the clock.
