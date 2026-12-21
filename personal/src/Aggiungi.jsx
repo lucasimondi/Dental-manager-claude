@@ -10,6 +10,7 @@ import { Segmenti } from './ui.jsx';
 import { Angoli } from './Angoli.jsx';
 import { Fotocamera, fotocameraDisponibile } from './scan/Fotocamera.jsx';
 import { ScegliPoliedron } from './scan/ScegliPoliedron.jsx';
+import { conScannerGoogle, ponte } from './pdf/nativo.js';
 import { useDocumentiInFinestra } from './lib/portale.js';
 import { preparaFile, comeFile } from './lib/condividi.js';
 import { tokenSessione } from './ui.jsx';
@@ -122,10 +123,16 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
   const galleria = useRef(null);
   // SCAN-VIVO: «Scatta» apre la fotocamera dal vivo (contorno del foglio, scatto automatico, più pagine);
   // se non si può usare, la fotocamera del telefono come prima. Le foto arrivano in coda.
-  const [camera, setCamera] = useState(() => Boolean(opzioni.fotocamera && !initialFiles?.length && fotocameraDisponibile()));
+  // PDF-PRO fase 1: dentro l'APK «Poliedra PDF» con Play Services «Scatta» apre lo scanner di documenti Google
+  // (bordi, ritaglio e filtri già fatti); altrimenti la fotocamera dal vivo della pagina come prima.
+  const [camera, setCamera] = useState(() => Boolean(opzioni.fotocamera && !initialFiles?.length && !ponte() && fotocameraDisponibile()));
   const attesa = useRef([]);
   const [daPoliedron, setDaPoliedron] = useState(false); // SCAN-POLIEDRON: scegli dall'archivio
-  const apriScatto = () => { if (fotocameraDisponibile()) setCamera(true); else scatto.current.click(); };
+  const apriScatto = async () => {
+    if (await conScannerGoogle({ onFiles: (files) => aggiungiRef.current(files), mostra })) return;
+    if (fotocameraDisponibile()) setCamera(true); else scatto.current.click();
+  };
+  useEffect(() => { if (opzioni.fotocamera && !initialFiles?.length && ponte()) apriScatto(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const altriFile = useRef(null);
   const titolo = nome.trim() || opzioni.descrizione || `Documento ${new Date().toLocaleDateString('it-IT')}`;
   const selezionate = pagine.filter(p => !esclusi.includes(p.id));
@@ -173,7 +180,7 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
     try {
       const supportati = elenco.filter(f => tipoFile(f) !== 'altro');
       supportati.forEach(validaFile);
-      if (pagine.length + supportati.length > 20) throw new Error('Puoi lavorare con un massimo di 20 documenti.');
+      if (pagine.length + supportati.length > 30) throw new Error('Puoi lavorare con un massimo di 30 documenti.');
       if ([...pagine.map(p => p.file), ...supportati].reduce((n, f) => n + f.size, 0) > MAX_PDF_BYTES) throw new Error('Il totale supera 40 MB. Aggiungi meno documenti.');
       const nuove = [];
       for (const file of elenco) {
@@ -182,7 +189,8 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
         if (t === 'pdf') nuove.push({ id: prossimoId, tipo: 'pdf', file });
         else if (t === 'immagine') {
           // SCAN-VIVO: la foto dalla fotocamera dal vivo porta gli angoli già trovati nell'inquadratura.
-          const r = await elaboraPagina(file, { modo, angoli: file.angoliScan || (auto ? 'auto' : null), peso, rifinisci: Boolean(file.angoliScan) });
+          // PDF-PRO: le pagine dello scanner Google sono già ritagliate e raddrizzate: niente prospettiva.
+          const r = await elaboraPagina(file, { modo, angoli: file.giaRitagliata ? null : file.angoliScan || (auto ? 'auto' : null), peso, rifinisci: Boolean(file.angoliScan) });
           nuove.push({ id: prossimoId, tipo: 'foto', file, rotazione: 0, ritaglio: null, ...r, rilevati: r.angoli });
         }
       }
@@ -215,7 +223,7 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
   const ruota = async (i) => {
     const p = pagine[i];
     const rotazione = (p.rotazione + 90) % 360;
-    const r = await elaboraPagina(p.file, { modo, rotazione, angoli: auto ? 'auto' : null, peso });
+    const r = await elaboraPagina(p.file, { modo, rotazione, angoli: auto && !p.file.giaRitagliata ? 'auto' : null, peso });
     setPagine((xs) => xs.map((x, j) => (j === i ? { ...x, rotazione, ritaglio: null, ...r, rilevati: r.angoli } : x)));
   };
   const apriAngoli = async (i) => {

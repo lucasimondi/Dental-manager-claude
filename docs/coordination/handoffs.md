@@ -5539,3 +5539,14 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - RISKS: APK not yet tried on a real phone; the key backup is only the PO's copy (CHIAVE-POLIEDRA-PDF.txt) — losing it means uninstalling to update.
 - NEXT ACTION: PO installs https://github.com/lucasimondi/Dental-manager-claude/releases/download/pdf-android/poliedra-pdf.apk and reports; then phase 2 (offline store version, local profile, Google Play Billing Pro, privacy policy, AAB).
 
+
+
+## Handoff — PDF-PRO fase 1: scanner Google (2026-12-21)
+- TASK PDF-PRO phase 1; OWNER Claude Code (previous: Claude Code, PDF-PLAYSTORE); BRANCH `claude/happy-ritchie-jccdz7` from master 2997c1f.
+- OBJECTIVE: Google document scanner in the APK «Poliedra PDF» (0.1.3) and a working camera fallback in the WebView.
+- COMPLETED: see current-task.md «PDF-PRO … fase 1». Files: android/pdf/app/build.gradle, AndroidManifest.xml, MainActivity.java, res/xml/file_paths.xml, android/pdf/README.md; personal/src/pdf/nativo.js, pdf/PdfHome.jsx, scan/ScanHome.jsx, Aggiungi.jsx, lib/pdfUnico.js; tests/appPdf.test.mjs, tests/scanPdfManager.test.mjs, tests/visual/personal-app-pdf.mjs.
+- DATABASE: none. DEPLOY: Vercel (web) after merge; APK from CI to release pdf-android after merge.
+- TESTS: npm test 2280/2280; build:personal PASS; visual personal-app-pdf, personal-scan, scan-hub, personal-pdf PASS. Android assemble/lint: CI only (no SDK, dl.google.com blocked here).
+- RISKS: ML Kit API used from documentation memory, compiled only in CI; the Google scanner module downloads on first use (needs Play Store/Internet once); scan results are base64 over the bridge (up to 40 MB, same as «Apri con»).
+- WHAT THE PO MUST TRY ON THE OPPO: list «0.1.3 — scanner Google e fotocamera» in android/pdf/README.md (Scansiona from Home PDF, cancel, gallery import, Scatta inside the scanner, 25–30 pages, Estrai testo → Scatta opens the phone camera, permission denied → file picker).
+- NEXT ACTION: PO installs the APK from the PR artifact (or after «Mergia» from release pdf-android), runs the list and gives OK; only then phase 2 (OCR and codes, APK 0.1.4) on a new branch.
