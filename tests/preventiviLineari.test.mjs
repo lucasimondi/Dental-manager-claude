@@ -93,7 +93,7 @@ test('new quote or new treatment with an already-quoted cure stops with a code u
 });
 
 test('wiring: warnings in plans, Denti e cure, entry forms, Preventivi badge; Poliedron uses the same rule', () => {
-  for (const file of ['PianoDrillDown.jsx', 'PatientDentalOverview.jsx', 'Piani.jsx']) assert.match(read(`../src/components/${file}`), /avvisoPrev\.chiedi\(/, file);
+  for (const file of ['PianoDrillDown.jsx', 'PatientDentalOverview.jsx']) assert.match(read(`../src/components/${file}`), /avvisoPrev\.chiedi\(/, file);
   assert.match(read('../src/components/PatientPlanEntry.jsx'), /Aggiungi comunque/);
   assert.match(read('../src/components/AppointmentWorkspace.jsx'), /Aggiungi comunque/);
   assert.match(read('../src/components/Agenda.jsx'), /Aggiungi comunque e salva/);

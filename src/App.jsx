@@ -1033,7 +1033,7 @@ export default function App() {
                 patients={patients} plans={plans} setPlans={setPlansSync} payments={payments} setPayments={setPaymentsSync}
                 pricelist={pricelist} templates={templates} si={studioInfo} features={features}
                 initPatId={initPatId} onClearInitPat={() => setInitPatId(null)}
-                onOpenPaz={goSchedaPaz}
+                onOpenPaz={goSchedaPaz} onSavePatientEntry={savePatientEntry} onNuovoAppuntamento={goAgendaPaz}
                 autoOpenNew={autoOpenNew === 'piani'} onAutoOpenNewHandled={() => setAutoOpenNew(null)}
               />
             )}

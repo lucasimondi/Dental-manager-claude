@@ -95,7 +95,7 @@ test('F. Le azioni veloci del paziente sono 6, in una griglia, includono Spesa e
   assert.match(quick, /onClick: \(\) => onNewPlan\?\.\(patient\.id\)/);
 
   const scheda = await source('src/components/SchedaPaz.jsx');
-  assert.match(scheda, /onNewPlan=\{onNuovoPiano\}/);
+  assert.match(scheda, /onNewPlan=\{nuovoPiano\}/);
   assert.match(scheda, /studioId=\{si\?\.studio_id\}/);
 });
 

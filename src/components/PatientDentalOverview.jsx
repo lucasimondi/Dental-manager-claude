@@ -3,6 +3,10 @@ import { DENTAL_QUADRANTS, DENTAL_SELECTION_GROUPS, dentalEntryTeeth, isPlanPark
 import { fmt, fmtD } from '../lib/utils';
 import { markTreatmentItemCompleted, paidOnPlan, removeTreatmentItem, treatmentItemRemovalMessage, updateTreatmentItem } from '../lib/domain/treatmentPlanService.js';
 import AvvisoPreventivo, { useAvvisoPreventivo } from './AvvisoPreventivo.jsx';
+import { accettaPiano, passoPiano } from '../lib/domain/flussoPiano.js';
+import { usePreventiviEmessi } from '../lib/usePreventiviEmessi.js';
+import PassoPiano from './PassoPiano.jsx';
+import PdfView from './PdfView.jsx';
 import './PatientDentalOverview.css';
 
 function ToothGlyph({ tooth }) {
@@ -19,7 +23,7 @@ const PLAN_STATES = [['accettato','Accettato'],['attivo','In attesa'],['rifiutat
 const PLAN_STATE_LABEL = { attivo:'In attesa', accettato:'Accettato', rifiutato:'Standby', annullato:'Annullato', archiviato:'Archiviato', concluso:'Concluso' };
 const planStateKey = plan => { const s = String(plan?.stato || 'attivo').toLowerCase(); return PLAN_STATE_LABEL[s] ? s : 'attivo'; };
 
-export default function PatientDentalOverview({ patientId, plans, payments, onAddTreatment, onCreateQuote, onCreateFiscal, onOpenQuotes, setPlans }) {
+export default function PatientDentalOverview({ patientId, plans, payments, onAddTreatment, onCreateQuote, onCreateFiscal, onOpenQuotes, setPlans, patient, si, documentClient, onBook }) {
   const model = useMemo(()=>patientDentalOverview(plans,patientId),[plans,patientId]);
   // PRESTAZIONI-TUTTE (PO 2026-11-11: "voglio vederle tutte le prestazioni, poi lasciami filtri"):
   // si vedono tutte (niente più «prime 3»), filtri Tutte · Da eseguire · Eseguite, più i denti selezionati.
@@ -31,6 +35,12 @@ export default function PatientDentalOverview({ patientId, plans, payments, onAd
   const avvisoPrev = useAvvisoPreventivo();
   // Piani aperti/chiusi: chi non è in standby parte aperto; il tocco su Apri/Chiudi vale finché resta la scheda.
   const [aperti,setAperti] = useState({}), [menuStato,setMenuStato] = useState(null);
+  // PREVENTIVO-TRE-TOCCHI (PO 2026-12-21): sulla testata di ogni piano c'è il prossimo passo, uno solo.
+  const guidato = !!(patient && setPlans);
+  const { emessi, errore: emessiErrore } = usePreventiviEmessi({ client: documentClient, patientId, attivo: guidato });
+  const [invio, setInvio] = useState(null); // id del piano di cui si sta mandando il preventivo
+  const pianoInvio = invio != null ? (plans || []).find(p => String(p.id) === invio) : null;
+  const accetta = id => setPlans(cur => accettaPiano(cur, id));
   const canAdd = typeof onAddTreatment === 'function', canQuote = typeof onCreateQuote === 'function';
   // PO 2026-11-10: toccando un dente con prestazioni da fare si vedono subito quelle, ognuna col tasto «Eseguito».
   const toggle = d => { if (!selected.includes(d) && model.teeth[d]?.pending > 0) setFilter('pending'); setSelected(s => s.includes(d) ? s.filter(t=>t!==d) : [...s,d].sort((a,b)=>a-b)); };
@@ -124,6 +134,8 @@ export default function PatientDentalOverview({ patientId, plans, payments, onAd
         {canAdd && !parked && <button type="button" className="patient-dental-plan-add" aria-label={`Aggiungi prestazione al piano ${g.title}`} onClick={() => onAddTreatment({ tooth: dentalEntryTeeth(selected), planId: g.plan.id })}>+ Prestazione</button>}
         {g.rows.length > 0 && <button type="button" className="patient-dental-plan-fold" aria-expanded={open} aria-label={`${open ? 'Chiudi' : 'Apri'} il piano ${g.title}`} onClick={() => setAperti(a => ({ ...a, [g.id]: !open }))}>{open ? 'Chiudi' : 'Apri'}<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}/></svg></button>}
       </div>
+      {/* Finché non si sa se un preventivo c'è già non si mostra niente: il pulsante non deve cambiare sotto il dito. */}
+      {guidato && (emessi || emessiErrore) && <PassoPiano passo={passoPiano(g.plan, emessi || [], plans)} noto={!!emessi} titolo={g.title} onInvia={() => setInvio(g.id)} onAccetta={() => accetta(g.id)} onPrenota={onBook} />}
       {menuStato === g.id && <div className="patient-dental-plan-states" role="group" aria-label={`Stato del piano ${g.title}`}>
         {PLAN_STATES.map(([val, nome]) => <button type="button" key={val} className={`is-${val}`} aria-pressed={stato === val} onClick={() => setStatoPiano(g, val)}><strong>{nome}</strong><small>{val === 'accettato' ? 'Da fare: il paziente ha accettato' : val === 'attivo' ? 'Proposto, da decidere' : 'Non si esegue: si chiude, resta salvato'}</small></button>)}
       </div>}
@@ -194,5 +206,6 @@ export default function PatientDentalOverview({ patientId, plans, payments, onAd
       </div>}
       {!rows.length && !groups.length ? <p className="patient-dental-empty">{filter === 'done' ? 'Nessuna cura eseguita registrata' : filter === 'pending' ? 'Nessuna prestazione da eseguire' : 'Nessuna prestazione registrata'}{selected.length === 1 ? ` sul ${selected[0]}` : selected.length ? ' sui denti selezionati' : ''}.</p> : <ul>{groups.length ? groups.flatMap(g => [planHead(g), ...(isOpen(g) ? g.rows.map(renderRow) : [])]) : rows.map(renderRow)}</ul>}
     </div></div>
+    {pianoInvio && <PdfView pl={pianoInvio} paz={patient} si={si} documentClient={documentClient} preventivi={emessi || []} zIndex={10000} onAccetta={() => accetta(invio)} onModifica={canQuote ? () => { setInvio(null); onCreateQuote({ sourcePlanId: pianoInvio.id }); } : undefined} onClose={() => setInvio(null)} />}
   </section>;
 }

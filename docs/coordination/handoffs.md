@@ -5589,3 +5589,12 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
   2. Dark mode: bars #16122A with light icons, page dark; switching mode with the app open → bars follow.
   3. Scanner, OCR and codes of 0.1.4 work as before.
 - NEXT ACTION: CI green → PO tries → PO «Mergia» for #434.
+
+
+## Handoff — PREVENTIVO-TRE-TOCCHI (2026-12-21)
+- Task: PREVENTIVO-TRE-TOCCHI. Previous agent: none. Branch: claude/preventivo-tre-tocchi.
+- Objective: quote and treatment-plan flow with one next step per plan.
+- Completed / files: see current-task.md; new flussoPiano.js, usePreventiviEmessi.js, PassoPiano.jsx, PreventivoRapido.css; rewritten Piani.jsx, PdfView.jsx; edited PatientDentalOverview, PatientPlanEntry, PianoDrillDown, Preventivi, QuoteDeliveryActions, SchedaPaz, App, lib/preventivi.js.
+- Database changes: none. Tests: npm test (new tests/flussoPiano.test.mjs), build, visual preventivo-tre-tocchi, piani-standby, preventivi-lineari; results in the PR.
+- Risks: the Piani page reads all non-archived quotes of the studio (without PDFs, 500 per page). Old plans never accepted in the app appear under «Da inviare».
+- Next action: PO tries the preview, then "Mergia".

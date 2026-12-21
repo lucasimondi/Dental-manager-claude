@@ -1,3 +1,13 @@
+# Current task — PREVENTIVO-TRE-TOCCHI flusso preventivo e piano di cura (2026-12-21)
+- OWNER Claude Code (chat); branch `claude/preventivo-tre-tocchi` from master 8964156.
+- REQUEST PO 2026-12-21 (verbatim): "Allora parliamo del workflow preventivo e piano di cura, deve essere rivisto perché troppo macchinoso , proponi un workflow semplice veloce immediato preciso poi diamo istruzioni control come è adesso e risolvi".
+- FOUND: two forms to create a plan (old Piani modal, PatientPlanEntry); two different quote screens; two taps to send; acceptance only in another tab; «Tutto il piano / solo queste voci» asked twice; a quote with voci of two plans was «Non più valido» as soon as created; «Modifica / nuova versione» split a multi-tooth voce (bridge) into one voce per tooth, multiplying the price.
+- DONE (no DB, no RLS, no financial formula changed): `lib/domain/flussoPiano.js` derives ONE next step per plan from saved data (Da inviare, Da rifare, In attesa, Da iniziare, In corso); shown with its button on every plan header in «Denti e cure» and as the filters of the Piani page (replaces the KPI cards); PdfView.jsx is now one Pastello sheet used everywhere (voci, discount, total, Invia PDF, Vedi PDF, Ha accettato); an unchanged plan sends the same document again (no duplicates); one tap saves and opens the share sheet, with the second tap kept as fallback; new plan = PatientPlanEntry everywhere, with 30-minute draft; clear-aligner fields moved to «Modifica piano». «Ha accettato» = existing plan state `accettato` (it already decides «Da incassare»).
+- WORDING: «preparato», never «inviato»: sharing is not evidence of delivery (comment on table preventivi).
+- NOT DONE: which version was accepted and when is not recorded (needs a DB column → PRODUCT_OWNER_DECISION_REQUIRED); acceptance does not open the consent form.
+- NOT VERIFIED: real phone share sheet, real studio data.
+- ROLLBACK: revert the PR. No DB change.
+
 # Current task — PDF-PRO barra dell'ora leggibile nell'APK (Poliedra PDF 0.1.5) (2026-12-21)
 - OWNER Claude Code (session 01RTzz…, PR #434); branch `claude/beautiful-meitner-6nc26x`, rebuilt on master ccbf821 (= #432 scanner, #433 OCR/codes APK 0.1.4, #435 pdf.js 6 merged by the other PDF-PRO session).
 - PO 2026-12-21 (verbatim): "Sì, ricostruisci la barra come APK 0.1.5". Scope: only the status bar; phases of the other session untouched.

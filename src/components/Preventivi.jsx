@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { listPreventivi, loadPreventivo, archiveQuoteRow, quoteTotal } from '../lib/preventivi.js';
 import { euroIt } from '../lib/documenti/preventivoPdf.js';
-import { confrontaPreventivo } from '../lib/domain/preventivoValidita.js';
+import { accettaPiano, validitaPreventivo } from '../lib/domain/flussoPiano.js';
 import QuoteDeliveryActions from './QuoteDeliveryActions.jsx';
 import './Preventivi.css';
 const PatientPlanEntry = lazy(() => import('./PatientPlanEntry.jsx'));
@@ -37,7 +37,10 @@ export default function Preventivi({ patients = [], plans = [], setPlans, pricel
   };
   const visible = rows;
   // PREVENTIVI-LINEARI: un preventivo resta valido finché le sue voci sono nel piano così come sono state preventivate.
-  const validita = row => { if (!plans.length || !row.piano_id) return null; return confrontaPreventivo(row.plan_snapshot, plans.find(p => String(p.id) === String(row.piano_id))); };
+  const pianoDi = row => plans.find(p => String(p.id) === String(row.piano_id));
+  const validita = row => { if (!plans.length || !row.piano_id) return null; return validitaPreventivo(row.plan_snapshot, pianoDi(row), plans); };
+  // Accettare è lo stato del piano (lo stesso di Piani e Denti e cure), non un secondo stato del documento.
+  const daAccettare = row => !!setPlans && !archived && pianoDi(row)?.stato === 'attivo' && validita(row)?.valido;
   return <section className="quotes-page" aria-label="Preventivi">
     <header className="quotes-heading"><div><small>DOCUMENTI DELLO STUDIO</small><h2>Preventivi</h2><p>{patient ? `${patient.nome} ${patient.cognome}` : 'PDF salvati, pronti da inviare di nuovo.'}</p></div>{onSave && <button type="button" onClick={()=>patient ? openEditor(patient) : setCreating(v=>!v)}>+ Nuovo</button>}</header>
     {creating && <div className="quote-select-patient"><label>Paziente<select value={selected} onChange={e=>{setSelected(e.target.value);const p=patients.find(p=>String(p.id)===e.target.value);if(p)openEditor(p);}}><option value="">Scegli il paziente…</option>{patients.map(p=><option key={p.id} value={p.id}>{p.nome} {p.cognome}</option>)}</select></label></div>}
@@ -49,6 +52,8 @@ export default function Preventivi({ patients = [], plans = [], setPlans, pricel
       <div className="quote-card-top"><div><small>N° {row.numero} · {new Date(`${row.data}T12:00`).toLocaleDateString('it-IT')}</small><h3>{row.paziente_nome}</h3><p>{row.titolo}</p></div><strong>{euroIt(quoteTotal(row))}</strong></div>
       {(() => { const v = validita(row); return v && (v.valido ? <p className="quote-validity is-valid">Valido · corrisponde al piano</p> : <div className="quote-validity is-stale" role="note"><strong>Non più valido</strong><span>Il piano è cambiato dopo questo preventivo: {v.motivi.slice(0, 3).join('; ')}{v.motivi.length > 3 ? ` e altre ${v.motivi.length - 3} modifiche` : ''}. Usa «Modifica / nuova versione» per rifarlo.</span></div>); })()}
       <QuoteDeliveryActions prepare={()=>loadPreventivo(client,row.id)} onPreview={setViewer} />
+      {daAccettare(row) && <button type="button" className="quote-accept" onClick={()=>setPlans(cur => accettaPiano(cur, row.piano_id))}>Ha accettato</button>}
+      {pianoDi(row)?.stato === 'accettato' && <p className="quote-validity is-valid">Piano accettato</p>}
       <div className="quote-card-menu"><button type="button" disabled={working} onClick={()=>open(row)}>Apri PDF</button><button type="button" disabled={working || !row.piano_id || !(patient || patients.find(p=>String(p.id)===String(row.paziente_id)))} onClick={()=>openEditor(patient || patients.find(p=>String(p.id)===String(row.paziente_id)), row.plan_snapshot)}>Modifica / nuova versione</button><button type="button" disabled={working} onClick={()=>toggle(row)}>{archived ? 'Ripristina' : 'Archivia'}</button></div>
     </article>)}</div>
     {more && <button type="button" disabled={loading} onClick={()=>setOffset(v=>v+50)}>Carica altri</button>}

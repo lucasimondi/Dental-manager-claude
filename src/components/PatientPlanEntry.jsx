@@ -16,6 +16,7 @@ import { updateTreatmentItem } from '../lib/domain/treatmentPlanService.js';
 import { supabase } from '../lib/supabase.js';
 import { usePricelistPaziente, useListini, nomeListinoPaziente } from '../lib/listini.js';
 import { dentalEntryTeeth } from '../lib/patientDentalOverview.js';
+import { useFormPersistente } from '../lib/useFormPersistente.js';
 import { expandRowsPerTooth, isMultiToothRow, rowsByTooth, toothList } from '../lib/patientToothEntry.js';
 
 const blankRow = () => ({ description: '', price: '', tooth: '' });
@@ -33,7 +34,11 @@ export default function PatientPlanEntry({ patient, mode, initialTooth = '', pla
   const voceRef = r => [...refPlans, sourcePlan].find(p => p && String(p.id) === String(r.planId))?.voci?.[r.index];
   const multiPlan = Array.isArray(sourceRefs) && new Set(sourceRefs.map(r => String(r.planId))).size > 1;
   const selection = !!(sourcePlan && quote && Array.isArray(sourceRefs) && sourceRefs.some(voceRef));
-  const [rows, setRows] = useState(() => selection ? sourceRefs.filter(voceRef).map(r => { const v = voceRef(r); return { description: v.prestazione || 'Prestazione', price: String(v.prezzo ?? ''), tooth: v.dente || '', sourcePlanId: r.planId, sourceIndex: r.index }; }) : sourcePlan ? sourcePlan.voci.map(v=>({description:v.prestazione,price:String(v.prezzo),tooth:v.dente || ''})) : [{...blankRow(),tooth:seedTeeth}]);
+  // PREVENTIVO-TRE-TOCCHI: un preventivo nuovo a metà si ritrova se il telefono ricarica l'app (come il vecchio «Nuovo piano di cura»).
+  const nuovo = quote && !sourcePlan && !seedTeeth;
+  const [bozza, setBozza, cancellaBozza] = useFormPersistente(`preventivo_nuovo_${patient.id}`, null);
+  const ripresa = nuovo && Array.isArray(bozza?.rows) && bozza.rows.length ? bozza : null;
+  const [rows, setRows] = useState(() => ripresa ? ripresa.rows : selection ? sourceRefs.filter(voceRef).map(r => { const v = voceRef(r); return { description: v.prestazione || 'Prestazione', price: String(v.prezzo ?? ''), tooth: v.dente || '', sourcePlanId: r.planId, sourceIndex: r.index }; }) : sourcePlan ? sourcePlan.voci.map(v=>({description:v.prestazione,price:String(v.prezzo),tooth:v.dente || ''})) : [{...blankRow(),tooth:seedTeeth}]);
   // PIANI-STANDBY (PO 2026-12-03): «+ Prestazione» sulla testata di un piano lo sceglie già come destinazione.
   const target = targetPlanId != null && eligible.find(p => String(p.id) === String(targetPlanId));
   const [planId, setPlanId] = useState(target ? String(target.id) : eligible.length === 1 ? String(eligible[0].id) : eligible.length ? '' : 'new');
@@ -41,8 +46,8 @@ export default function PatientPlanEntry({ patient, mode, initialTooth = '', pla
   const [pdfPlanId, setPdfPlanId] = useState('');
   const archiveIds = useRef(new Map()), documentLock = useRef(false), deliveryLock = useRef(false);
   const [archivedDone, setArchivedDone] = useState(false);
-  const [discount, setDiscount] = useState(selection ? '' : sourcePlan?.sconto || ''), [discountType, setDiscountType] = useState(sourcePlan?.scontoTipo === 'pct' || !sourcePlan?.scontoTipo ? 'pct' : 'eur');
-  const [title, setTitle] = useState(selection && multiPlan ? 'Preventivo' : sourcePlan?.titolo || (quote ? 'Preventivo' : 'Prestazioni occasionali'));
+  const [discount, setDiscount] = useState(ripresa?.discount ?? (selection ? '' : sourcePlan?.sconto || '')), [discountType, setDiscountType] = useState(ripresa?.discountType ?? (sourcePlan?.scontoTipo === 'pct' || !sourcePlan?.scontoTipo ? 'pct' : 'eur'));
+  const [title, setTitle] = useState(ripresa?.title ?? (selection && multiPlan ? 'Preventivo' : sourcePlan?.titolo || (quote ? 'Preventivo' : 'Prestazioni occasionali')));
   const [saving, setSaving] = useState(false), [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState(''), [success, setSuccess] = useState(null), [giaPreventivate, setGiaPreventivate] = useState(false);
   const confermaDoppie = useRef(false);
@@ -52,12 +57,14 @@ export default function PatientPlanEntry({ patient, mode, initialTooth = '', pla
   const previousRows = useRef(rows.length), viewportMounted = useRef(false);
   const onCloseRef = useRef(onClose); onCloseRef.current = onClose;
   // Multi-tooth rows become one canonical row per tooth unless the operator asks for a single combined row.
-  const [perTooth, setPerTooth] = useState(true);
+  // Le voci di un piano già salvato non si dividono da sole: un ponte su più denti ha un prezzo unico.
+  const [perTooth, setPerTooth] = useState(!sourcePlan);
   const multiTooth = rows.some(row => row.description.trim() && isMultiToothRow(row));
   const savedRows = perTooth && !selection ? expandRowsPerTooth(rows) : rows;
   const total = totaliPreventivo({ voci: savedRows.map(row => ({ prezzo: row.price })), sconto: discount, scontoTipo: discountType }).totale;
   const rowCount = savedRows.filter(row => row.description.trim()).length;
   const toothSummary = multiTooth && perTooth ? rowsByTooth(savedRows) : [];
+  useEffect(() => { if (nuovo && !success && !sourceId && rows.some(r => r.description.trim())) setBozza({ rows, title, discount, discountType }); }, [nuovo, success, sourceId, rows, title, discount, discountType]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => { if (!locked.current && !documentLock.current && !deliveryLock.current) onCloseRef.current(); };
   const revealInput = () => {
     const input = inputRef.current, scroller = scrollRef.current;
@@ -157,7 +164,7 @@ export default function PatientPlanEntry({ patient, mode, initialTooth = '', pla
       const plan = savedPlans.find(p => String(p.id) === String(result.quoteId || result.treatmentId)) || savedPlans[0];
       setPdfPlanId(String(plan?.id || ''));
       const next = { ...result, plan, savedPlans, draft };
-      setSuccess(next);
+      setSuccess(next); if (nuovo) cancellaBozza();
       scrollRef.current?.scrollTo({ top: 0 });
       titleRef.current?.focus({ preventScroll: true });
       return next;
@@ -166,13 +173,16 @@ export default function PatientPlanEntry({ patient, mode, initialTooth = '', pla
       setError(e.writesStarted ? `${e.completed || 0} operazioni confermate. ${e.message} Verifica il piano prima di riprovare.` : e.message);
     } finally { locked.current = false; confermaDoppie.current = false; setSaving(false); }
   };
+  // «Tutto il piano o solo queste voci?» si chiede una volta sola, dopo aver salvato, e solo se nel piano c'è altro.
+  const haAltro = plan => (plan?.voci?.length || 0) > rowCount;
+  const ambito = plan => quote || haAltro(plan) ? quoteScope : 'all';
   const prepareDocument = async () => {
     documentLock.current = true;
     try {
     const saved = success || await save();
     if (!saved?.plan) return null;
     const selected = saved.savedPlans.find(p => String(p.id) === pdfPlanId) || saved.plan;
-    const projection = patientQuoteProjection(selected, saved.draft, quoteScope);
+    const projection = patientQuoteProjection(selected, saved.draft, ambito(selected));
     const key = JSON.stringify([projection.id, projection.voci, projection.sconto, projection.scontoTipo]);
     if (!archiveIds.current.has(key)) archiveIds.current.set(key, quoteRequestId());
     const archived = await archivePreventivo(documentClient, { id: archiveIds.current.get(key), piano: projection, paziente: patient, si });
@@ -181,14 +191,15 @@ export default function PatientPlanEntry({ patient, mode, initialTooth = '', pla
     } finally { documentLock.current = false; }
   };
   const documentPlan = success?.savedPlans?.find(p => String(p.id) === pdfPlanId) || success?.plan;
+  const altreVoci = haAltro(documentPlan);
   let projection = null, projectionError = '';
-  if (documentPlan) { try { projection = patientQuoteProjection(documentPlan, success.draft, quoteScope); } catch (cause) { projectionError = cause.message; } }
+  if (documentPlan) { try { projection = patientQuoteProjection(documentPlan, success.draft, ambito(documentPlan)); } catch (cause) { projectionError = cause.message; } }
   const scopeChoices = <fieldset className="patient-quote-scope"><legend>Nel PDF del preventivo</legend><div>
     <label className={quoteScope === 'all' ? 'is-selected' : ''}><input type="radio" name="patient-quote-scope" value="all" checked={quoteScope === 'all'} onChange={()=>setQuoteScope('all')} /><span>Tutto il piano<small>Tutte le prestazioni del piano scelto</small></span></label>
     <label className={quoteScope === 'entered' ? 'is-selected' : ''}><input type="radio" name="patient-quote-scope" value="entered" checked={quoteScope === 'entered'} onChange={()=>setQuoteScope('entered')} /><span>{rowCount <= 1 ? 'Solo questa prestazione' : 'Solo le voci inserite ora'}<small>Prezzi delle singole voci, senza sconto globale</small></span></label>
   </div></fieldset>;
   const selectSource = id => {
-    setSourceId(id);
+    setSourceId(id); setPerTooth(!id);
     const source = sourcePlans.find(p=>String(p.id)===id);
     setRows(source ? source.voci.map(v=>({description:v.prestazione,price:String(v.prezzo),tooth:v.dente || ''})) : [blankRow()]);
     setDiscount(source?.sconto || '');setDiscountType(source?.scontoTipo === 'pct' || !source?.scontoTipo ? 'pct' : 'eur');setTitle(source?.titolo || 'Preventivo');
@@ -207,8 +218,8 @@ export default function PatientPlanEntry({ patient, mode, initialTooth = '', pla
           {success.superati?.length > 0 && <p role="alert" className="patient-entry-warning">{success.superati.length === 1 ? `Il preventivo N° ${success.superati[0].numero} preparato prima non è più valido: invia questo al suo posto.` : `I preventivi ${success.superati.map(q => `N° ${q.numero}`).join(', ')} preparati prima non sono più validi: invia questo al loro posto.`}</p>}
           {documentPlan && <>
             {success.savedPlans.length > 1 && <label className="patient-entry-option-field">Piano per il preventivo<select value={pdfPlanId} onChange={e=>setPdfPlanId(e.target.value)}>{success.savedPlans.map(p=><option key={p.id} value={p.id}>{p.titolo}</option>)}</select></label>}
-            {!quote && scopeChoices}
-            {projection && <div className="patient-entry-saved-summary"><strong>{quoteScope === 'all' ? documentPlan.titolo : 'Preventivo della prestazione'}</strong><span>{projection.voci.length} {projection.voci.length === 1 ? 'voce' : 'voci'}</span><b>{euroIt(totaliPreventivo(projection).totale)}</b></div>}
+            {!quote && altreVoci && scopeChoices}
+            {projection && <div className="patient-entry-saved-summary"><strong>{ambito(documentPlan) === 'all' ? documentPlan.titolo : 'Preventivo della prestazione'}</strong><span>{projection.voci.length} {projection.voci.length === 1 ? 'voce' : 'voci'}</span><b>{euroIt(totaliPreventivo(projection).totale)}</b></div>}
             {projectionError && <p role="alert" className="patient-entry-error">{projectionError}</p>}
             {!quote && <button type="button" className="patient-entry-pdf" disabled={!projection} onClick={async () => { try { setPdf(await prepareDocument()); } catch (e) { setError(e.message); } }}><Ic n="file" s={19} c="currentColor" />Apri PDF del preventivo<Ic n="eye" s={16} c="currentColor" /></button>}
           </>}
@@ -232,7 +243,6 @@ export default function PatientPlanEntry({ patient, mode, initialTooth = '', pla
             </div></fieldset>}
             {toothSummary.length > 0 && <div className="patient-tooth-summary" aria-label="Riepilogo per dente"><strong>Riepilogo per dente</strong><ul>{toothSummary.map(group=><li key={group.site}><span>{group.site}</span><div>{group.items.map((item,i)=><p key={i}>{item.description}<b>{euroIt(Number(item.price) || 0)}</b></p>)}</div></li>)}</ul></div>}
             </>}
-            {!quote && scopeChoices}
             {quote && <div className="quote-discount"><label>Sconto sul totale<input aria-label="Sconto sul totale" type="number" min="0" max={discountType === 'pct' ? 100 : undefined} inputMode="decimal" value={discount} placeholder="0" onChange={e=>setDiscount(e.target.value)} /></label><label>Tipo sconto<select value={discountType} onChange={e=>setDiscountType(e.target.value)}><option value="pct">%</option><option value="eur">€</option></select></label></div>}
             <details className="patient-entry-options" open={!quote && eligible.length > 1 && !planId}><summary>{quote ? 'Nome del preventivo' : 'Piano di destinazione'}</summary><div>
               {!quote && <label className="patient-entry-option-field">Salva nel piano<select value={planId} onChange={e => setPlanId(e.target.value)}><option value="">Scegli piano…</option>{eligible.map(p => <option key={p.id} value={p.id}>{p.titolo}</option>)}<option value="new">Nuovo piano</option></select></label>}
