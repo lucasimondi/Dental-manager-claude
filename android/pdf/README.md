@@ -12,6 +12,8 @@ App Android separata dall'agenda (decisione PO 2026-12-07: «App separata Polied
 - **Gestore PDF pro** (PDF-PRO fase 3, solo web, nessun APK nuovo): un solo pdf.js 6 (Apache-2.0) e pdf-lib (MIT), niente PDFium né MuPDF. Ricerca con conteggio e ‹ ›; **Evidenzia**, **Penna**, **Testo**, **Nota** (commento PDF vero); **Oscura** e «Oscura tutti» dalla ricerca: oscuramento vero, la pagina viene ricostruita senza il contenuto coperto e il file salvato viene riletto per verificare che quel testo non sia più estraibile; **Comprimi** a tre livelli (Leggera e Forte alleggeriscono solo le immagini e lasciano testo e campi; Massima rende le pagine immagini, come prima). Tutto sul telefono.
 - **Fotocamera della pagina** (ripiego): l'app chiede il permesso Fotocamera di Android e lo concede alla pagina solo per la videocamera (`VIDEO_CAPTURE`, mai il microfono) e solo a `https://personal.poliedrasoft.it`. Un `<input capture>` apre la fotocamera di Android; la foto passa da `cache/scatti/` (FileProvider), svuotata a ogni avvio.
 
+- **Barra dell'ora leggibile** (0.1.5): fondo lavanda (#F6F2FD) sotto ora e batteria con icone scure; con il telefono in tema scuro fondo #16122A e icone chiare (la pagina manda `{tipo:'tema', scuro}` e l'app colora le barre). Dentro l'APK la pagina non aggiunge di nuovo il margine della barra (`body.pp-apk`, niente `viewport-fit=cover`).
+
 ## Sicurezza (stesse regole dell'APK agenda)
 
 - WebView solo su `https://personal.poliedrasoft.it`. Gli indirizzi esterni si aprono fuori. Un errore SSL blocca la pagina. Niente cleartext, `file://` o `content://` nella WebView.
@@ -34,6 +36,10 @@ La CI **Android Poliedra PDF** compila e verifica l'APK su ogni PR che tocca `an
 Funziona solo dopo il rilascio della pagina web `/pdf/` (app «Poliedron PDF»).
 
 ## Prove manuali (non coperte dalla CI)
+
+### 0.1.5 — barra dell'ora
+- Ora, batteria e icone di navigazione scure su lavanda; la pagina parte subito sotto l'ora, senza fascia vuota.
+- Tema scuro del telefono: barre scure con icone chiare, pagina scura; cambiando tema ad app aperta le barre seguono.
 
 Sull'OPPO di Luca: Apri con da Download, da Gmail e da WhatsApp; Condividi con più foto; firma; Condividi verso WhatsApp; Scarica; accesso a Personal dentro l'app.
 

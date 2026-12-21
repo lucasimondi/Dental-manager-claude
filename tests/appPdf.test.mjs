@@ -280,7 +280,7 @@ test('PDF-PRO fase 2 ponte: OCR e codice con id; senza capacità → null (Tesse
 
 test('PDF-PRO APK 0.1.4: dipendenze ML Kit OCR e codici, moduli scaricati all\'installazione, ponte ocr/codice', () => {
   const gradle = readFileSync('android/pdf/app/build.gradle', 'utf8');
-  assert.match(gradle, /versionCode 5; versionName '0\.1\.4'/);
+  assert.ok(Number(/versionCode (\d+);/.exec(gradle)[1]) >= 5, 'versionCode almeno 5 (0.1.4)');
   assert.match(gradle, /play-services-mlkit-text-recognition:19\.0\.2/);
   assert.match(gradle, /play-services-code-scanner:16\.1\.0/);
   assert.match(readFileSync('android/pdf/app/src/main/AndroidManifest.xml', 'utf8'), /com\.google\.mlkit\.vision\.DEPENDENCIES" android:value="ocr,barcode_ui"/);
@@ -290,4 +290,43 @@ test('PDF-PRO APK 0.1.4: dipendenze ML Kit OCR e codici, moduli scaricati all\'i
   assert.match(java, /FORMAT_QR_CODE, Barcode\.FORMAT_DATA_MATRIX/);
   assert.match(java, /elenco\.put\("ocr_google"\); elenco\.put\("codice_google"\)/);
   assert.doesNotMatch(java, /addJavascriptInterface|ACTION_PAY|Intent\.ACTION_VIEW, Uri\.parse\("upi/);
+});
+
+/* ---------- PDF-PRO barra dell'ora leggibile e tema (APK 0.1.5) ---------- */
+import { avviaApk } from '../personal/src/pdf/nativo.js';
+
+test('PDF-PRO barra: nell\'APK niente seconda barra dell\'ora, tema mandato all\'app; fuori nulla', () => {
+  assert.equal(avviaApk({}), false);
+  const inviati = []; const classi = new Set(); let vista = 'width=device-width, initial-scale=1.0, viewport-fit=cover'; let cambio = null;
+  const win = {
+    PoliedraPdf: { postMessage: (m) => inviati.push(JSON.parse(m)) },
+    document: { body: { classList: { add: (c) => classi.add(c) } }, querySelector: () => ({ getAttribute: () => vista, setAttribute: (_, v) => { vista = v; } }) },
+    matchMedia: () => ({ matches: true, addEventListener: (_, f) => { cambio = f; } }),
+  };
+  assert.equal(avviaApk(win), true);
+  assert.ok(classi.has('pp-apk')); assert.equal(vista, 'width=device-width, initial-scale=1.0');
+  assert.deepEqual(inviati, [{ tipo: 'tema', scuro: true }]);
+  cambio(); assert.deepEqual(inviati.at(-1), { tipo: 'tema', scuro: true });
+  assert.match(readFileSync('personal/src/main.jsx', 'utf8'), /avviaApk\(\)/);
+});
+
+test('PDF-PRO barra: APK 0.1.5 con fondo Pastello e icone scure (chiare nel tema scuro)', () => {
+  assert.match(readFileSync('android/pdf/app/build.gradle', 'utf8'), /versionCode 6; versionName '0\.1\.5'/);
+  assert.match(readFileSync('android/pdf/app/src/main/AndroidManifest.xml', 'utf8'), /android:theme="@style\/Tema"/);
+  const java = readFileSync('android/pdf/app/src/main/java/it/poliedrasoft/pdf/MainActivity.java', 'utf8');
+  assert.match(java, /SFONDO_CHIARO = 0xFFF6F2FD, SFONDO_SCURO = 0xFF16122A/);
+  assert.match(java, /APPEARANCE_LIGHT_STATUS_BARS \| WindowInsetsController\.APPEARANCE_LIGHT_NAVIGATION_BARS/);
+  assert.match(java, /SYSTEM_UI_FLAG_LIGHT_STATUS_BAR/); assert.match(java, /"tema"\.equals\(tipo\)/);
+  assert.doesNotMatch(java, /Color\.WHITE/);
+  assert.match(readFileSync('android/pdf/app/src/main/res/values/themes.xml', 'utf8'), /#F6F2FD/);
+  assert.match(readFileSync('android/pdf/app/src/main/res/values-v27/themes.xml', 'utf8'), /windowLightNavigationBar">true/);
+  assert.match(readFileSync('android/pdf/app/src/main/res/values-night/themes.xml', 'utf8'), /#16122A/);
+});
+
+test('PDF-PRO: i file XML dell\'APK non hanno «--» dentro i commenti (Android rifiuta la build)', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const tutti = (d) => readdirSync(d).flatMap((n) => { const p = `${d}/${n}`; return statSync(p).isDirectory() ? tutti(p) : p.endsWith('.xml') ? [p] : []; });
+  for (const f of tutti('android/pdf/app/src/main')) {
+    for (const [, c] of readFileSync(f, 'utf8').matchAll(/<!--([\s\S]*?)-->/g)) assert.doesNotMatch(c, /--/, f);
+  }
 });

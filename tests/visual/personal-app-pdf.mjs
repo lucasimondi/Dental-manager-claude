@@ -61,6 +61,11 @@ try {
         }, [jpeg, esito]);
         await p3.goto('http://127.0.0.1:5181/tests/visual/personal-app-pdf.html');
         await p3.locator('.pdf-home').waitFor();
+        // Barra dell'ora (APK 0.1.5): dentro l'APK pp-apk sul body, niente viewport-fit, tema mandato all'app.
+        await p3.evaluate(() => import('/personal/src/pdf/nativo.js').then((m) => m.avviaApk()));
+        assert.ok(await p3.evaluate(() => document.body.classList.contains('pp-apk')));
+        assert.doesNotMatch(await p3.evaluate(() => document.querySelector('meta[name="viewport"]').content), /viewport-fit/);
+        assert.ok(await p3.evaluate(() => window.__inviati.includes('tema')));
         await p3.locator('.pdf-strumento-scanner').click();
         if (esito === 'annullata') {
           await p3.waitForFunction(() => window.__inviati.includes('scansiona'));

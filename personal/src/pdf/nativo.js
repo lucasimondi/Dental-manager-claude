@@ -182,6 +182,25 @@ export async function conScannerGoogle({ onFiles, mostra }, win = globalThis) {
   return true;
 }
 
+/**
+ * PDF-PRO barra dell'ora (APK 0.1.5) — all'avvio, solo dentro l'APK: classe pp-apk sul body e niente
+ * viewport-fit=cover (la barra dell'ora la lascia già fuori l'app nativa: env(safe-area-inset-top) non si somma
+ * una seconda volta); il tema chiaro o scuro della pagina va all'app ({ tipo: 'tema', scuro }), che colora le barre.
+ */
+export function avviaApk(win = globalThis) {
+  const p = ponte(win);
+  if (!p) return false;
+  const doc = win.document;
+  doc?.body?.classList.add('pp-apk');
+  const vista = doc?.querySelector?.('meta[name="viewport"]');
+  if (vista) vista.setAttribute('content', vista.getAttribute('content').replace(/,\s*viewport-fit=cover/, ''));
+  const scuro = win.matchMedia?.('(prefers-color-scheme: dark)');
+  const tema = () => p.postMessage(JSON.stringify({ tipo: 'tema', scuro: Boolean(scuro?.matches) }));
+  tema();
+  scuro?.addEventListener?.('change', tema);
+  return true;
+}
+
 export async function comeBase64(file) {
   const buf = new Uint8Array(await file.arrayBuffer());
   let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));

@@ -7,11 +7,11 @@ import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Rect;
-import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
@@ -20,7 +20,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.view.View;
+import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.FrameLayout;
@@ -103,8 +106,7 @@ public final class MainActivity extends Activity {
         web = new WebView(this);
         // Android 15 disegna sotto barra dell'ora e barra di navigazione:
         // il margine va sul contenitore, non sulla WebView (che lo ignora).
-        FrameLayout radice = new FrameLayout(this);
-        radice.setBackgroundColor(Color.WHITE);
+        radice = new FrameLayout(this);
         radice.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         radice.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -116,6 +118,7 @@ public final class MainActivity extends Activity {
             return insets;
         });
         setContentView(radice);
+        tema((getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
@@ -215,6 +218,29 @@ public final class MainActivity extends Activity {
         if (r != null) r.run();
     }
 
+    /* ---------- barra dell'ora e di navigazione (PDF-PRO, APK 0.1.5) ---------- */
+    // Fondo Pastello sotto le barre (pastelloTutto.css, colore pol-bg) e icone scure sul chiaro, chiare sullo scuro:
+    // ora e batteria sempre leggibili. La pagina manda {tipo:'tema', scuro} all'avvio e quando cambia.
+    static final int SFONDO_CHIARO = 0xFFF6F2FD, SFONDO_SCURO = 0xFF16122A;
+    private FrameLayout radice;
+    private void tema(boolean scuro) {
+        int fondo = scuro ? SFONDO_SCURO : SFONDO_CHIARO;
+        radice.setBackgroundColor(fondo);
+        web.setBackgroundColor(fondo);
+        Window w = getWindow();
+        if (Build.VERSION.SDK_INT < 35) { w.setStatusBarColor(fondo); w.setNavigationBarColor(fondo); }
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = w.getInsetsController();
+            int chiare = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (c != null) c.setSystemBarsAppearance(scuro ? 0 : chiare, chiare);
+        } else {
+            View d = w.getDecorView();
+            int chiare = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            int f = d.getSystemUiVisibility();
+            d.setSystemUiVisibility(scuro ? f & ~chiare : f | chiare);
+        }
+    }
+
     static boolean trusted(Uri uri) { return "https".equals(uri.getScheme()) && "personal.poliedrasoft.it".equals(uri.getHost()) && (uri.getPort() == -1 || uri.getPort() == 443); }
 
     /* ---------- dalla pagina ---------- */
@@ -229,6 +255,8 @@ public final class MainActivity extends Activity {
                 JSONArray elenco = new JSONArray();
                 if (playServices()) { elenco.put("scanner_google"); elenco.put("ocr_google"); elenco.put("codice_google"); }
                 reply.postMessage(new JSONObject().put("tipo", "capacita").put("elenco", elenco).toString());
+            } else if ("tema".equals(tipo)) {
+                tema(m.optBoolean("scuro", false));
             } else if ("scansiona".equals(tipo)) {
                 scansiona(reply);
             } else if ("ocr".equals(tipo)) {

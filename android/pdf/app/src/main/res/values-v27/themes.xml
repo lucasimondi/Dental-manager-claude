@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <color name="sfondo">#F6F2FD</color>
+ <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+  <item name="android:windowBackground">@color/sfondo</item>
+  <item name="android:statusBarColor">@color/sfondo</item>
+  <item name="android:navigationBarColor">@color/sfondo</item>
+  <item name="android:windowLightStatusBar">true</item>
+  <item name="android:windowLightNavigationBar">true</item>
+ </style>
+</resources>

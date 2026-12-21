@@ -15,6 +15,7 @@ import OAuthConsent from './OAuthConsent.jsx';
 import { eScan, identitaScan } from './lib/scan.js';
 import { ePdfApp, identitaPdf } from './lib/appPdf.js';
 import { appCosaDaIndirizzo, identitaAppCosa } from './lib/appCose.js';
+import { avviaApk } from './pdf/nativo.js';
 
 const consenso = isPersonalConsentPath(window.location.pathname);
 if (eScan()) identitaScan(); // SCAN-HOME: nome, icona e manifest propri per l'installazione sulla Home
@@ -23,4 +24,5 @@ if (appCosaDaIndirizzo()) identitaAppCosa(appCosaDaIndirizzo()); // APP-AUTO-CAS
 if (!consenso) void registraIngresso().catch(() => { /* File picker remains available without service workers. */ });
 if (!consenso) applicaAspetto(document.documentElement, leggiAspetto(storageAspetto()));
 if (!consenso) applicaCornice(document.documentElement, leggiCornice());
+if (!consenso) avviaApk(); // PDF-PRO: dentro l'APK «Poliedra PDF» barra dell'ora leggibile e tema
 createRoot(document.getElementById('root')).render(<React.StrictMode>{consenso ? <OAuthConsent /> : <AspettoProvider><App /></AspettoProvider>}</React.StrictMode>);

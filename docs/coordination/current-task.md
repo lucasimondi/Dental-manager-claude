@@ -1,3 +1,12 @@
+# Current task — PDF-PRO barra dell'ora leggibile nell'APK (Poliedra PDF 0.1.5) (2026-12-21)
+- OWNER Claude Code (session 01RTzz…, PR #434); branch `claude/beautiful-meitner-6nc26x`, rebuilt on master ccbf821 (= #432 scanner, #433 OCR/codes APK 0.1.4, #435 pdf.js 6 merged by the other PDF-PRO session).
+- PO 2026-12-21 (verbatim): "Sì, ricostruisci la barra come APK 0.1.5". Scope: only the status bar; phases of the other session untouched.
+- REQUEST (brief, phase 1 status bar): root #F6F2FD; dark icons via WindowInsetsController APPEARANCE_LIGHT_STATUS_BARS | APPEARANCE_LIGHT_NAVIGATION_BARS (API 30+), SYSTEM_UI_FLAG_LIGHT_STATUS_BAR below; dark theme: page sends {tipo:'tema', scuro} → root #16122A and light icons; web: inside the APK no second env(safe-area-inset-top) (class on body when the bridge exists).
+- DONE (no DB change): MainActivity `tema(scuro)` (root + WebView background, no more Color.WHITE, light/dark bar icons), bridge message {tipo:'tema'}; theme `Tema` in res/values, res/values-v27 (navigation bar icons), res/values-night (#16122A, dark parent → WebView prefers-color-scheme: dark); `avviaApk()` in pdf/nativo.js called from main.jsx (body.pp-apk, viewport-fit=cover dropped inside the APK, theme sent at start and on change). APK 0.1.5 (versionCode 6). The 0.1.4 test of #433 now checks versionCode >= 5.
+- VALIDATION: npm test 2300/2300; build:personal PASS; visual personal-app-pdf (fake bridge also checks pp-apk, no viewport-fit, tema), scan-hub, personal-scan PASS. Android assemble/lint: CI.
+- NOT VERIFIED: real phone (OPPO).
+- ROLLBACK: revert the PR; going back to 0.1.4 needs uninstall (lower versionCode).
+
 # Current task — PDF-PRO fase 3: gestore PDF pro, opzione B (2026-12-21)
 - OWNER Claude Code; branch `claude/pdf-pro-fase3-editor` from `claude/pdf-pro-fase2-ocr` (PR #433, green, not merged; that one is based on PR #432). PR targets master, so until #432/#433 are merged its diff also shows phases 1–2.
 - PO 2026-12-21 (verbatim): "Procedi con pdf.js 6 e pdf-lib senza PDFium" → option B of the decision below. No EmbedPDF, no PDFium, no MuPDF.
