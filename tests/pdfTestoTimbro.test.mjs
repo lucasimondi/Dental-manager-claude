@@ -54,7 +54,7 @@ test('gestore: «Testo» apre il pannello (niente editor PDF.js), elemento trasc
   assert.doesNotMatch(gestore, /\['Testo', pdfjs\.AnnotationEditorType\.FREETEXT\]/);
   assert.match(gestore, /setTestoAperto\(\{\}\); \}\}>Testo<\/button>/);
   assert.match(gestore, /strumento === 'modifica'\) setTestoAperto\(\{\}\)/);
-  assert.match(gestore, /onEdit=\{\(\) => setTestoAperto\(s\)\}/);
+  assert.match(gestore, /onEdit=\{\(\) => \(s\.nota != null \? apriNota\(s\) : setTestoAperto\(s\)\)\}/);
   assert.match(gestore, /setTimbroAperto\(true\); \}\}>Timbro<\/button>/);
   assert.match(gestore, /if \(tipo === 'firma' \|\| tipo === 'sigla'\) firmatoRef\.current = true/, 'timbro e data non rendono «firmato» il documento');
   const [p] = posizioniInserimento({ tipo: 'timbro', proporzione: 0.5 });

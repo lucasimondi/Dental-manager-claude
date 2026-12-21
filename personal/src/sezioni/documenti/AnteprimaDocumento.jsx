@@ -14,13 +14,9 @@ const tipoAnteprima = (doc) => {
 };
 
 async function disegnaPdf(base64, contenitore) {
-  const [pdfjs, worker] = await Promise.all([
-    import('pdfjs-dist/legacy/build/pdf.js'),
-    import('pdfjs-dist/legacy/build/pdf.worker.min.js?url'),
-  ]);
-  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  const { apriPdf } = await import('../../../../shared/pdf/pdfjs.js');
   const byte = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const pdf = await pdfjs.getDocument({ data: byte }).promise;
+  const pdf = await apriPdf(byte).promise;
   const larghezza = contenitore.clientWidth || 340;
   const scalaSchermo = Math.min(window.devicePixelRatio || 1, 2);
   contenitore.innerHTML = '';

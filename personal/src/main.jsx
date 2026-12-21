@@ -24,5 +24,5 @@ if (appCosaDaIndirizzo()) identitaAppCosa(appCosaDaIndirizzo()); // APP-AUTO-CAS
 if (!consenso) void registraIngresso().catch(() => { /* File picker remains available without service workers. */ });
 if (!consenso) applicaAspetto(document.documentElement, leggiAspetto(storageAspetto()));
 if (!consenso) applicaCornice(document.documentElement, leggiCornice());
-if (!consenso) avviaApk(); // POLIEDRA-PDF-PRO fase 1: dentro l'APK «Poliedra PDF» (barra dell'ora, tema)
+if (!consenso) avviaApk(); // PDF-PRO: dentro l'APK «Poliedra PDF» barra dell'ora leggibile e tema
 createRoot(document.getElementById('root')).render(<React.StrictMode>{consenso ? <OAuthConsent /> : <AspettoProvider><App /></AspettoProvider>}</React.StrictMode>);

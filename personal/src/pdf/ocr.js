@@ -3,7 +3,11 @@
 // tenuti dal browser): il documento non lascia mai il dispositivo e nessun modello esterno lo legge.
 import { apriDocumento, disegnaPagina, liberaCanvas } from './raster.js';
 import { aggiungiTestoOcr } from './operazioni.js';
-import { testoDaBlocchi } from './testo.js';
+import { testoDaBlocchi, paroleDaGoogle, testoDaGoogle } from './testo.js';
+import { ocrNativo, comeBase64 } from './nativo.js';
+// PDF-PRO fase 2 (PO 2026-12-21): dentro l'APK «Poliedra PDF» con Google Play Services l'OCR è quello di
+// Google (ML Kit, modulo che gira sul telefono: il documento non esce). Altrimenti, o se ML Kit non riesce,
+// Tesseract come prima. Il testo invisibile va nel PDF sempre con aggiungiTestoOcr.
 
 export const MAX_PAGINE_OCR = 30;
 let motore = null;
@@ -33,6 +37,26 @@ export function paroleDaBlocchi(blocks, fiduciaMin = 35) {
   return out;
 }
 
+async function inBase64(img) {
+  if (typeof img === 'string') {
+    if (/^data:image\/[a-z+.-]+;base64,/.test(img)) return img.slice(img.indexOf(',') + 1);
+    return comeBase64(await (await fetch(img)).blob());
+  }
+  if (img && typeof img.arrayBuffer === 'function') return comeBase64(img);
+  const blob = await new Promise((ok, no) => img.toBlob((b) => (b ? ok(b) : no(new Error('Immagine non leggibile'))), 'image/jpeg', 0.92));
+  return comeBase64(blob);
+}
+
+/** Legge un'immagine (canvas, Blob o data URL): ML Kit se c'è, altrimenti Tesseract. → { parole, testo, motore } */
+export async function leggiImmagine(img, { onAvanzamento, soloGoogle = false } = {}) {
+  const g = await ocrNativo([await inBase64(img)]).catch(() => null);
+  if (g?.pagine?.[0]) return { parole: paroleDaGoogle(g.pagine[0]), testo: testoDaGoogle(g.pagine[0]), motore: 'google' };
+  if (soloGoogle) return null;
+  const worker = await avviaMotore(onAvanzamento);
+  const { data } = await worker.recognize(img, {}, { blocks: true, text: false });
+  return { parole: paroleDaBlocchi(data.blocks), testo: testoDaBlocchi(data.blocks), motore: 'tesseract' };
+}
+
 // Restituisce { bytes, parole, pagine } — bytes uguali all'originale se non c'era nulla da leggere.
 export async function rendiRicercabile(bytes, { onAvanzamento } = {}) {
   const sorgente = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -43,14 +67,14 @@ export async function rendiRicercabile(bytes, { onAvanzamento } = {}) {
     for (let n = 1; n <= totale; n += 1) {
       const page = await doc.getPage(n);
       if (await haTesto(page)) continue;
-      const worker = await avviaMotore(onAvanzamento);
       onAvanzamento?.(`Leggo il testo… pagina ${n} di ${totale}`);
       const { canvas, viewport } = await disegnaPagina(doc, n, { latoMax: 2200 });
-      const { data } = await worker.recognize(canvas, {}, { blocks: true, text: false });
-      liberaCanvas(canvas);
-      risultati.push({ page: n, transform: viewport.transform, parole: paroleDaBlocchi(data.blocks) });
+      try {
+        const { parole } = await leggiImmagine(canvas, { onAvanzamento });
+        risultati.push({ page: n, transform: viewport.transform, parole });
+      } finally { liberaCanvas(canvas); }
     }
-  } finally { await doc.destroy(); }
+  } finally { await doc.loadingTask.destroy(); }
   const pagine = risultati.filter((r) => r.parole.length);
   if (!pagine.length) return { bytes: sorgente, parole: 0, pagine: 0, oltre: tutte > totale };
   const out = await aggiungiTestoOcr(sorgente, pagine);
@@ -65,12 +89,10 @@ export async function fileRicercabile(file, opzioni) {
 // SCAN-HUB — «Estrai testo»: il testo di foto o PDF, da copiare o condividere. Stesso motore locale.
 // immagini: data URL, canvas o Blob (già raddrizzate). Restituisce il testo, pagina per pagina.
 export async function testoDaImmagini(immagini, { onAvanzamento } = {}) {
-  const worker = await avviaMotore(onAvanzamento);
   const parti = [];
   for (let i = 0; i < immagini.length; i += 1) {
     onAvanzamento?.(immagini.length > 1 ? `Leggo il testo… pagina ${i + 1} di ${immagini.length}` : 'Leggo il testo…');
-    const { data } = await worker.recognize(immagini[i], {}, { blocks: true, text: false });
-    parti.push(testoDaBlocchi(data.blocks));
+    parti.push((await leggiImmagine(immagini[i], { onAvanzamento })).testo);
   }
   return parti;
 }
@@ -88,13 +110,10 @@ export async function testoDaPdf(file, { onAvanzamento } = {}) {
         parti.push(c.items.map((t) => `${t.str}${t.hasEOL ? '\n' : ''}`).join('').replace(/[ \t]+\n/g, '\n').trim());
         continue;
       }
-      const worker = await avviaMotore(onAvanzamento);
       onAvanzamento?.(`Leggo il testo… pagina ${n} di ${totale}`);
       const { canvas } = await disegnaPagina(doc, n, { latoMax: 2200 });
-      const { data } = await worker.recognize(canvas, {}, { blocks: true, text: false });
-      liberaCanvas(canvas);
-      parti.push(testoDaBlocchi(data.blocks));
+      try { parti.push((await leggiImmagine(canvas, { onAvanzamento })).testo); } finally { liberaCanvas(canvas); }
     }
-  } finally { await doc.destroy(); }
+  } finally { await doc.loadingTask.destroy(); }
   return { parti, oltre: doc.numPages > totale };
 }

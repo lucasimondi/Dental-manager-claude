@@ -1539,3 +1539,13 @@ body.pp-tastiera .pp-chat-composer { padding-bottom: 8px; }
 /* BANCHE: IBAN di Banche dentro «I miei dati» */
 .pp-md-iban { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
 .pp-md-campo > .pp-md-piu { grid-column: 1 / -1; padding: 2px 0 4px; }
+
+/* PDF-PRO fase 2: titolo proposto dall'OCR e codice pagoPA / bonifico letto (solo proposte, si accettano con un tocco). */
+.pp-proposta { display: flex; align-items: center; gap: 8px; margin: -2px 0 12px; padding: 8px 8px 8px 12px; border-radius: 14px; background: var(--pp-blu-chiaro); border: 1px solid var(--pp-linea); }
+.pp-proposta > span { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 11px; font-weight: 600; color: var(--pp-grigio); letter-spacing: .02em; }
+.pp-proposta strong { font-size: 15px; font-weight: 700; color: var(--pp-inchiostro); letter-spacing: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.pp-proposta .pp-bottone { min-height: 44px; padding: 0 16px; }
+.pp-proposta .pp-icona-bottone { min-width: 44px; min-height: 44px; }
+.pp-leggi-codice { margin: 0 0 10px; }
+.pp-letto-codice { margin: 4px 0 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--pp-linea); background: var(--pp-superficie); }
+.pp-letto-codice input { font-variant-numeric: tabular-nums; }

@@ -5551,15 +5551,41 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - WHAT THE PO MUST TRY ON THE OPPO: list «0.1.3 — scanner Google e fotocamera» in android/pdf/README.md (Scansiona from Home PDF, cancel, gallery import, Scatta inside the scanner, 25–30 pages, Estrai testo → Scatta opens the phone camera, permission denied → file picker).
 - NEXT ACTION: PO installs the APK from the PR artifact (or after «Mergia» from release pdf-android), runs the list and gives OK; only then phase 2 (OCR and codes, APK 0.1.4) on a new branch.
 
-## Handoff — PDF-PRO fase 1b: barra dell'ora leggibile, APK 0.1.4 (2026-12-21)
-- TASK PDF-PRO phase 1b (status bar). Previous agent: Claude Code session of PR #432 (scanner, merged). OWNER Claude Code. BRANCH `claude/beautiful-meitner-6nc26x` (PR #434), merged with master 0d7ca9e; tree = master + status bar only.
-- OBJECTIVE: clock and battery readable in Poliedra PDF (were white on white); dark theme followed by the bars; no double safe-area inside the APK.
-- COMPLETED / FILES: android/pdf/app/build.gradle (0.1.4, versionCode 5), AndroidManifest.xml (@style/Tema), MainActivity.java (tema(), {tipo:'tema'}), new res/values/themes.xml, res/values-v27/themes.xml, res/values-night/themes.xml; personal/src/pdf/nativo.js (avviaApk), personal/src/main.jsx; tests/appPdf.test.mjs, tests/visual/personal-app-pdf.mjs; docs/coordination/*.
-- DATABASE: none. TESTS: npm test 2283/2283; build:personal PASS; visual personal-app-pdf, scan-hub, personal-scan PASS; javac PASS. CI on 3760c95: all green (apk assemble + lint x2, pixel7-pdf, verify x3, iphone-agenda); APK artifact at https://github.com/lucasimondi/Dental-manager-claude/actions/runs/50818211450.
-- RISKS: two sessions worked the same task in parallel (ownership rule broken upstream); from here one owner per phase is needed. Not tried on a real phone.
-- WHAT TO TRY ON THE OPPO (APK 0.1.4 from the PR's CI artifact «poliedra-pdf-debug-apk», installs over 0.1.3):
-  1. Open Poliedra PDF: clock, battery and navigation icons dark on lavender (#F6F2FD); page starts right under the clock, no empty band.
-  2. Phone in dark mode: bars dark plum (#16122A) with light icons, page dark; switch mode with the app open → bars follow.
-  3. Scanner of #432 (Scansiona, cancel, Scatta) works as in 0.1.3.
-  Web: nothing changes outside the APK.
-- NEXT ACTION: CI green → PO tries the list → «Mergia» for #434 again (the reviewed head changed after the first «Mergia»).
+## Handoff — PDF-PRO fase 2: OCR e codici Google (2026-12-21)
+- TASK PDF-PRO phase 2; OWNER Claude Code (previous: Claude Code, phase 1); BRANCH `claude/pdf-pro-fase2-ocr` (from phase 1 branch).
+- OBJECTIVE: ML Kit OCR and code scanner in the APK (0.1.4), title proposal after scans, pagoPA/bonifico codes prefilling the save sheet. Read only, no payments.
+- COMPLETED: see current-task.md «PDF-PRO fase 2». Files: android/pdf/app/build.gradle, AndroidManifest.xml, MainActivity.java, README.md; personal/src/pdf/nativo.js, ocr.js, testo.js, proposte.js (new), Aggiungi.jsx, sezioni/documenti/Carica.jsx, lib/pdfUnico.js, personal.css; tests/appPdf.test.mjs, tests/pdfProposte.test.mjs (new), tests/visual/personal-app-pdf.mjs.
+- DATABASE: none (scadenze rows created through the existing functions only when the PO ticks the option and archives).
+- TESTS: npm test 2287/2287; build:personal PASS; visual personal-app-pdf, personal-scan, scan-hub, personal-pdf PASS. Android assemble/lint in CI.
+- RISKS: ML Kit API written without a local SDK; play-services-mlkit-text-recognition 19.0.2 version as given in the brief (if it does not exist, CI will say so); pagoPA DataMatrix parsing tested only on synthetic data.
+- PO PHONE TESTS: deferred by PO decision to one install at the end (list will be in the phase 3 handoff; per-version lists in android/pdf/README.md).
+- NEXT ACTION: CI green on PR 2 → phase 3.
+
+## Handoff — PDF-PRO fase 3: verifica licenza EmbedPDF → PRODUCT_OWNER_DECISION_REQUIRED (2026-12-21)
+- TASK PDF-PRO phase 3; OWNER Claude Code; no branch (stopped before starting, as the brief requires on license risk). Recorded on branch `claude/pdf-pro-fase2-ocr` (PR #433).
+- COMPLETED: npm packages of EmbedPDF 2.15.1 and 3.8.0 inspected in the session scratchpad (licenses, NOTICE, wasm strings, network calls). Findings and options A/B/C with recommendation in current-task.md «PDF-PRO fase 3».
+- DATABASE: none. TESTS: none (no code). FILES: docs/coordination only.
+- RISKS: see current-task.md (closed PDFium fork, missing third-party notices in 3.8.0, five-day-old major).
+- NEXT ACTION: PO decision A / B / C. Phone tests of phases 1–2 remain deferred to one install at the end (APK 0.1.4 from PR #433, list «0.1.3» + «0.1.4» in android/pdf/README.md).
+
+## Handoff — PDF-PRO fase 3: gestore PDF pro, opzione B (2026-12-21)
+- TASK PDF-PRO phase 3; OWNER Claude Code (previous: Claude Code, phase 3 decision); BRANCH `claude/pdf-pro-fase3-editor` from `claude/pdf-pro-fase2-ocr`.
+- PO DECISION (verbatim): "Procedi con pdf.js 6 e pdf-lib senza PDFium".
+- COMPLETED: see current-task.md «PDF-PRO fase 3: gestore PDF pro». Files: package.json/package-lock.json (pdfjs-dist 6.5.438 only), shared/pdf/pdfjs.js (new), scripts/vitePdfjsAssets.mjs (new), vite.config.js, vite.personal.config.js, src/components/ui/PdfViewerModal.jsx, src/lib/quoteJpgRenderer.js, src/lib/estraiTestoDocumento.js, personal/src/sezioni/documenti/AnteprimaDocumento.jsx, EsploraFinestre.jsx, personal/src/pdf/GestorePdf.jsx, raster.js, comprimi.js, ocr.js, operazioni.js, oscura.js (new), immaginiPdf.js (new), pdf.css; .github/workflows (Node 22; personal-pdf.yml runs personal-pdf-pro); tests/pdfPro.test.mjs (new), tests/fixtures/rasterNode.mjs (new), tests/scanStrumenti.test.mjs, tests/pdfTestoTimbro.test.mjs, tests/visual/personal-pdf-pro.mjs (new), personal-pdf-annotazioni.mjs, scan-strumenti.mjs; android/pdf/README.md.
+- DATABASE: none. APK: none (web only; 0.1.4 from PR #433 stays the one to install).
+- TESTS: npm test 2297/2297; builds PASS; visual personal-pdf, personal-pdf-annotazioni, personal-pdf-pro, personal-app-pdf, personal-scan, scan-hub PASS. tests/visual/scan-strumenti.mjs (not in CI) already failed before this change (Indietro button intercepts a click).
+- RISKS: Node 20 can no longer run the tests (workflows updated); redacted pages lose vector quality/links/fields by design; pdf.js 6 is a major jump for the studio PDF viewer (same API calls, build only).
+- NEXT ACTION: CI green on PR 3 → PO single install and the combined OPPO list in android/pdf/README.md → "Mergia" #432, #433, PR 3 in order.
+
+
+## Handoff — PDF-PRO barra dell'ora leggibile, APK 0.1.5 (2026-12-21)
+- TASK PDF-PRO status bar. Previous agent: the other PDF-PRO Claude Code session (#432/#433/#435 merged). OWNER Claude Code. BRANCH `claude/beautiful-meitner-6nc26x` (PR #434), merged with master ccbf821; tree = master + status bar only.
+- OBJECTIVE: clock and battery readable in Poliedra PDF (white on white until now); bars follow the dark theme; no double safe-area inside the APK.
+- FILES: android/pdf/app/build.gradle (0.1.5, versionCode 6), AndroidManifest.xml (@style/Tema), MainActivity.java (tema(), {tipo:'tema'}), res/values/themes.xml, res/values-v27/themes.xml, res/values-night/themes.xml, android/pdf/README.md; personal/src/pdf/nativo.js (avviaApk), personal/src/main.jsx; tests/appPdf.test.mjs, tests/visual/personal-app-pdf.mjs; docs/coordination/*.
+- DATABASE: none. TESTS: npm test 2300/2300; build:personal PASS; visual personal-app-pdf, scan-hub, personal-scan PASS. CI: see PR #434.
+- RISKS: two sessions on the same brief; this PR touches only the bars to avoid further overlap. Not tried on a real phone.
+- WHAT TO TRY ON THE OPPO (APK 0.1.5 from the PR's CI artifact «poliedra-pdf-debug-apk», installs over 0.1.4):
+  1. Clock, battery and navigation icons dark on lavender (#F6F2FD); the page starts right under the clock.
+  2. Dark mode: bars #16122A with light icons, page dark; switching mode with the app open → bars follow.
+  3. Scanner, OCR and codes of 0.1.4 work as before.
+- NEXT ACTION: CI green → PO tries → PO «Mergia» for #434.
