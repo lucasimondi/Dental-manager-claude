@@ -9,6 +9,9 @@ on:
       - 'tests/personalPdf*'
       - 'tests/visual/personal-pdf*'
       - 'package*.json'
+      - 'shared/pdf/**'
+      - 'scripts/vitePdfjsAssets.mjs'
+      - 'vite*.config.js'
       - '.github/workflows/personal-pdf.yml'
 permissions:
   contents: read
@@ -29,6 +32,7 @@ jobs:
       - run: npm run build:personal
       - run: node tests/visual/personal-pdf.mjs
       - run: node tests/visual/personal-pdf-annotazioni.mjs
+      - run: node tests/visual/personal-pdf-pro.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -74,7 +74,7 @@ export async function rendiRicercabile(bytes, { onAvanzamento } = {}) {
         risultati.push({ page: n, transform: viewport.transform, parole });
       } finally { liberaCanvas(canvas); }
     }
-  } finally { await doc.destroy(); }
+  } finally { await doc.loadingTask.destroy(); }
   const pagine = risultati.filter((r) => r.parole.length);
   if (!pagine.length) return { bytes: sorgente, parole: 0, pagine: 0, oltre: tutte > totale };
   const out = await aggiungiTestoOcr(sorgente, pagine);
@@ -114,6 +114,6 @@ export async function testoDaPdf(file, { onAvanzamento } = {}) {
       const { canvas } = await disegnaPagina(doc, n, { latoMax: 2200 });
       try { parti.push((await leggiImmagine(canvas, { onAvanzamento })).testo); } finally { liberaCanvas(canvas); }
     }
-  } finally { await doc.destroy(); }
+  } finally { await doc.loadingTask.destroy(); }
   return { parti, oltre: doc.numPages > totale };
 }

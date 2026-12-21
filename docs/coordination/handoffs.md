@@ -5567,3 +5567,13 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - DATABASE: none. TESTS: none (no code). FILES: docs/coordination only.
 - RISKS: see current-task.md (closed PDFium fork, missing third-party notices in 3.8.0, five-day-old major).
 - NEXT ACTION: PO decision A / B / C. Phone tests of phases 1–2 remain deferred to one install at the end (APK 0.1.4 from PR #433, list «0.1.3» + «0.1.4» in android/pdf/README.md).
+
+## Handoff — PDF-PRO fase 3: gestore PDF pro, opzione B (2026-12-21)
+- TASK PDF-PRO phase 3; OWNER Claude Code (previous: Claude Code, phase 3 decision); BRANCH `claude/pdf-pro-fase3-editor` from `claude/pdf-pro-fase2-ocr`.
+- PO DECISION (verbatim): "Procedi con pdf.js 6 e pdf-lib senza PDFium".
+- COMPLETED: see current-task.md «PDF-PRO fase 3: gestore PDF pro». Files: package.json/package-lock.json (pdfjs-dist 6.5.438 only), shared/pdf/pdfjs.js (new), scripts/vitePdfjsAssets.mjs (new), vite.config.js, vite.personal.config.js, src/components/ui/PdfViewerModal.jsx, src/lib/quoteJpgRenderer.js, src/lib/estraiTestoDocumento.js, personal/src/sezioni/documenti/AnteprimaDocumento.jsx, EsploraFinestre.jsx, personal/src/pdf/GestorePdf.jsx, raster.js, comprimi.js, ocr.js, operazioni.js, oscura.js (new), immaginiPdf.js (new), pdf.css; .github/workflows (Node 22; personal-pdf.yml runs personal-pdf-pro); tests/pdfPro.test.mjs (new), tests/fixtures/rasterNode.mjs (new), tests/scanStrumenti.test.mjs, tests/pdfTestoTimbro.test.mjs, tests/visual/personal-pdf-pro.mjs (new), personal-pdf-annotazioni.mjs, scan-strumenti.mjs; android/pdf/README.md.
+- DATABASE: none. APK: none (web only; 0.1.4 from PR #433 stays the one to install).
+- TESTS: npm test 2297/2297; builds PASS; visual personal-pdf, personal-pdf-annotazioni, personal-pdf-pro, personal-app-pdf, personal-scan, scan-hub PASS. tests/visual/scan-strumenti.mjs (not in CI) already failed before this change (Indietro button intercepts a click).
+- RISKS: Node 20 can no longer run the tests (workflows updated); redacted pages lose vector quality/links/fields by design; pdf.js 6 is a major jump for the studio PDF viewer (same API calls, build only).
+- NEXT ACTION: CI green on PR 3 → PO single install and the combined OPPO list in android/pdf/README.md → "Mergia" #432, #433, PR 3 in order.
+

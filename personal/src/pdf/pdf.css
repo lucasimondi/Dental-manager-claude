@@ -75,3 +75,25 @@
 .pdf-manager .pdf-testo .pdf-signature-resize{bottom:-38px;right:-10px}
 .pdf-timbro-anteprima{width:100%;height:auto;aspect-ratio:2/1;border:1px dashed #b4c4d1;border-radius:10px;background:#fffefb}
 .pdf-timbro .pdf-scelte input{width:100%}
+/* PDF-PRO fase 3 — oscuramento, note, ricerca con risultati, compressione a tre livelli (Pastello). */
+.pdf-signature.pdf-oscura{background:#1E1B2E;border:2px solid #1E1B2E;outline:2px dashed #B0457F;outline-offset:2px;border-radius:2px;display:flex;align-items:center;justify-content:center;overflow:visible}
+.pdf-oscura-segno{position:absolute;inset:0;pointer-events:none}
+/* Controlli fuori dal riquadro: anche una sola parola coperta resta visibile. */
+.pdf-manager .pdf-oscura .pdf-signature-remove{top:-40px;right:-6px}
+.pdf-manager .pdf-oscura .pdf-signature-resize{bottom:-40px;right:-6px}
+.pdf-manager .pdf-oscura .pdf-signature-remove,.pdf-manager .pdf-oscura .pdf-signature-resize,.pdf-manager .pdf-nota .pdf-signature-remove{background:var(--pp-blu,#6D55D8);border:2px solid #fff}
+.pdf-signature.pdf-nota{border:0;background:transparent;cursor:pointer}
+.pdf-nota-icona{display:flex;width:100%;height:100%;align-items:center;justify-content:center;background:#FBF8FF;border:2px solid #B0457F;border-radius:10px;box-shadow:0 3px 10px rgba(90,67,192,.18)}
+.pdf-nota-icona svg{width:70%;height:70%;fill:#B0457F}
+.pdf-manager .pdf-nota .pdf-signature-remove{top:-18px;right:-18px}
+.pdf-nota-testo{font:inherit;width:100%;min-height:110px;padding:10px;border:1px solid rgba(90,67,192,.22);border-radius:10px;color:#1E1B2E;background:#fff;resize:vertical}
+.pdf-oscura-barra{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:#1E1B2E;color:#F6F2FD;flex-shrink:0;font-weight:600}
+.pdf-oscura-barra span{font-variant-numeric:tabular-nums}
+.pdf-search-conta{min-width:64px;text-align:center;font-size:13px;color:#5B5670;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pdf-manager .pdf-search button{flex-shrink:0;min-width:44px}
+.pdf-manager .pdf-search .pdf-search-oscura{background:#1E1B2E;border-color:#1E1B2E;color:#F6F2FD}
+.pdf-manager .pdf-comprimi-scelta{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px}
+.pdf-comprimi-scelta strong{font-size:15px}
+.pdf-comprimi-scelta span{font-size:13px;opacity:.85;line-height:1.35}
+.pdf-manager .pdf-oscura-applica{background:#1E1B2E;border-color:#1E1B2E;color:#fff}
+@media(max-width:420px){.pdf-search-conta{min-width:48px;font-size:11px}.pdf-manager .pdf-search .pdf-search-oscura{padding:6px 8px}}

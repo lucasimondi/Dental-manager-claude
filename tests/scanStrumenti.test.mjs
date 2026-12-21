@@ -57,7 +57,7 @@ test('OCR words become invisible, extractable text and keep form fields', async 
   const r = await aggiungiTestoOcr(await doc.save(), [{ page: 1, transform, parole: [
     { testo: 'Referto', x0: 100, y0: 100, x1: 260, y1: 140 }, { testo: 'ecografia', x0: 280, y0: 100, x1: 480, y1: 140 }, { testo: '✓', x0: 500, y0: 100, x1: 520, y1: 140 } ] }]);
   assert.equal(r.parole, 2);
-  const pdfjs = (await import('pdfjs-dist/legacy/build/pdf.js')).default;
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const letto = await pdfjs.getDocument({ data: new Uint8Array(r.bytes), isEvalSupported: false }).promise;
   const tc = await (await letto.getPage(1)).getTextContent();
   const testo = tc.items.map(t => t.str).join(' ');
@@ -65,7 +65,7 @@ test('OCR words become invisible, extractable text and keep form fields', async 
   const parola = tc.items.find(t => t.str === 'Referto');
   assert.ok(Math.abs(parola.transform[4] - 50) < 2, `x ${parola.transform[4]}`);
   assert.equal((await PDFDocument.load(r.bytes)).getForm().getTextField('nome').getText(), 'ESEMPIO');
-  await letto.destroy();
+  await letto.loadingTask.destroy();
 });
 test('compression rebuilds pages with the same size and is used only when smaller', async () => {
   const bytes = await pdfDaImmagini([{ jpeg: JPEG, larghezza: 595, altezza: 842 }, { jpeg: JPEG, larghezza: 842, altezza: 595 }], 'Prova');

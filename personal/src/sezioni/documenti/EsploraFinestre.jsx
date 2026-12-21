@@ -172,9 +172,8 @@ export function Finestra({ titolo, icona, stato: statoDato, onStato: onStatoDato
 
 /* ---------- visualizzatore: PDF con pagine e zoom, immagini con ←/→ e zoom ---------- */
 async function apriPdf(base64) {
-  const [pdfjs, worker] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.js'), import('pdfjs-dist/legacy/build/pdf.worker.min.js?url')]);
-  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  return pdfjs.getDocument({ data: Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)) }).promise;
+  const { apriPdf: apri } = await import('../../../../shared/pdf/pdfjs.js');
+  return apri(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))).promise;
 }
 function VisorePdf({ dati, livello, pagina, onPagine }) {
   const tela = useRef(null);

@@ -9,6 +9,7 @@ App Android separata dall'agenda (decisione PO 2026-12-07: «App separata Polied
 - Il salvataggio nell'archivio avviene nella pagina, con l'accesso di Personal (stessa email e password; la sessione della WebView è separata da quella di Chrome).
 - **Scanner di documenti Google** (0.1.3, PDF-PRO fase 1): «Scansiona» nella Home PDF, lo scanner della Home di Scan e «Scatta» nello scanner aprono lo scanner di Google (ML Kit, modulo di Google Play Services che gira sul telefono: bordi, ritaglio, filtri, fino a 30 pagine, anche dalla galleria). Le pagine tornano alla pagina come JPEG già ritagliati (niente prospettiva rifatta) e diventano un PDF come prima. Senza Play Services, o se il modulo non è disponibile, si usa la fotocamera della pagina.
 - **OCR e codici di Google** (0.1.4, PDF-PRO fase 2): «Testo ricercabile (OCR)», «Estrai testo» e il gestore PDF leggono il testo con ML Kit (latino, sul telefono) invece di Tesseract; il testo invisibile va nel PDF come prima. Dopo ogni scansione Google l'OCR propone il titolo del file (prima riga, data, importo): si accetta con **Usa**, non rinomina mai da solo. **Leggi codice pagoPA o QR bonifico** legge il QR o il DataMatrix dell'avviso pagoPA (o il QR SEPA di un bonifico) e precompila nome, importo e scadenza nel foglio **Archivia**, con «Aggiungi ai pagamenti da fare» (solo promemoria: nessun pagamento parte dall'app). Senza Play Services resta Tesseract e il pulsante del codice non compare. Il manifest chiede a Play Store di scaricare subito i moduli `ocr` e `barcode_ui`.
+- **Gestore PDF pro** (PDF-PRO fase 3, solo web, nessun APK nuovo): un solo pdf.js 6 (Apache-2.0) e pdf-lib (MIT), niente PDFium né MuPDF. Ricerca con conteggio e ‹ ›; **Evidenzia**, **Penna**, **Testo**, **Nota** (commento PDF vero); **Oscura** e «Oscura tutti» dalla ricerca: oscuramento vero, la pagina viene ricostruita senza il contenuto coperto e il file salvato viene riletto per verificare che quel testo non sia più estraibile; **Comprimi** a tre livelli (Leggera e Forte alleggeriscono solo le immagini e lasciano testo e campi; Massima rende le pagine immagini, come prima). Tutto sul telefono.
 - **Fotocamera della pagina** (ripiego): l'app chiede il permesso Fotocamera di Android e lo concede alla pagina solo per la videocamera (`VIDEO_CAPTURE`, mai il microfono) e solo a `https://personal.poliedrasoft.it`. Un `<input capture>` apre la fotocamera di Android; la foto passa da `cache/scatti/` (FileProvider), svuotata a ogni avvio.
 
 ## Sicurezza (stesse regole dell'APK agenda)
@@ -56,5 +57,21 @@ Installa sopra la 0.1.2 (stessa chiave, non serve disinstallare), poi:
 3. Prova anche un QR di bonifico (fattura con «paga con QR»), se ne hai uno.
 4. Scanner con **Testo ricercabile (OCR)** acceso → Archivia/Scarica il PDF e cerca una parola nel PDF con un altro lettore: si trova. Più veloce di prima (niente download di circa 5 MB).
 5. Home PDF → **Estrai testo** su una foto: il testo arriva subito.
+
+### Gestore PDF pro (PDF-PRO fase 3, solo web)
+
+Nessun APK nuovo: l'app apre la pagina web, quindi la fase 3 arriva da sola dopo il merge (basta riaprire l'app). Un solo pdf.js (6) per tutta l'app; decoder e font vengono dal nostro sito e restano in cache: tutto succede sul telefono.
+
+1. Apri un PDF con testo (una bolletta o un referto finto) → **⌕**, scrivi una parola: vedi «1 di N»; **‹ ›** scorrono i risultati.
+2. Nella stessa barra **Oscura tutti** → ogni occorrenza ha un riquadro nero. Aggiungine uno a mano con **Oscura** (trascinalo, ↘ per la misura). Tocca **Applica oscuramento** → conferma: compare «Verificato: il testo coperto non si può più copiare né cercare».
+3. **Salva / Invia** → **Condividi** su WhatsApp o Drive, poi apri il file con un altro lettore (Adobe o Drive): cerca la parola oscurata, non si trova; il resto del testo si cerca ancora. Le pagine oscurate diventano immagine (collegamenti e campi di quelle pagine spariscono).
+4. **Nota** → scrivi «prova» → **Aggiungi nota**; trascinala, toccala per modificarla. Salva e apri in Adobe: c'è il fumetto del commento con il testo.
+5. **Evidenzia**: trascina il dito su una riga di testo → giallo. **Penna** (era «Disegno»): scrivi a mano. Salva: si vedono in Adobe come annotazioni.
+6. **Comprimi** → **Leggera** su un PDF con foto (es. una scansione fatta da Scan senza OCR, o un PDF con immagini): il peso scende e il testo resta selezionabile; **Massima** è la compressione di prima (pagine come immagini).
+7. Apri un PDF scansionato vecchio o «strano» (JPEG 2000, fax): si vede come prima.
+
+### Ordine consigliato con una sola installazione
+
+Installa la 0.1.4 dalla release `pdf-android` dopo il merge, poi: 0.1.3 punti 1–7, 0.1.4 punti 1–5, gestore PDF pro punti 1–7.
 
 Rollback: disinstallare l'app. Nessun dato viene modificato.

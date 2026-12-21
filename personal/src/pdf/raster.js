@@ -1,11 +1,8 @@
 // SCAN-PDF-MANAGER — disegno delle pagine PDF su canvas (per OCR e compressione), sul dispositivo.
-import * as pdfjs from 'pdfjs-personal/build/pdf.mjs';
-import workerUrl from 'pdfjs-personal/build/pdf.worker.min.mjs?url';
-
-if (!pdfjs.GlobalWorkerOptions.workerSrc) pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+import { pdfjs, apriPdf } from '../../../shared/pdf/pdfjs.js';
 
 export async function apriDocumento(bytes) {
-  try { return await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false, enableXfa: false }).promise; }
+  try { return await apriPdf(bytes.slice()).promise; }
   catch (e) { throw new Error(e?.name === 'PasswordException' ? 'PDF protetto da password: aprilo e salvane una copia prima.' : 'PDF non leggibile.'); }
 }
 
@@ -23,3 +20,5 @@ export async function disegnaPagina(doc, n, { latoMax = 2000, scala = null } = {
   return { page, canvas, viewport, base };
 }
 export const liberaCanvas = (canvas) => { canvas.width = 0; canvas.height = 0; };
+// JPEG di un canvas (per compressione e oscuramento).
+export const inJpeg = (canvas, qualita) => new Promise((resolve, reject) => canvas.toBlob((b) => (b ? b.arrayBuffer().then((a) => resolve(new Uint8Array(a)), reject) : reject(new Error('Immagine della pagina non riuscita.'))), 'image/jpeg', qualita));

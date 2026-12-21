@@ -1,5 +1,5 @@
 // Pure PDF geometry and byte transformations. No network, storage or original writes.
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFString, StandardFonts, degrees, rgb } from 'pdf-lib';
 import { CARATTERI, COLORI_TESTO, normalizzaStile, caratterePdf, righe, coloreRgb, posizioniRighe, testoScrivibile } from './testoPdf.js';
 
 export { MAX_PDF_BYTES, validaFile } from './filePdf.js';
@@ -58,6 +58,7 @@ export async function incorporaFirme(bytes, signatures) {
   const pdf = await apri(bytes);
   const fonts = {};
   for (const signature of signatures) {
+    if (signature.nota != null) { aggiungiNota(pdf, pdf.getPage(signature.page - 1), signature.position, signature.nota); continue; }
     if (signature.testo) {
       const stile = normalizzaStile(signature.stile), nome = caratterePdf(stile);
       const font = fonts[nome] || (fonts[nome] = await pdf.embedFont(StandardFonts[nome]));
@@ -73,6 +74,16 @@ export async function incorporaFirme(bytes, signatures) {
     pdf.getPage(signature.page - 1).drawImage(image, { ...rect, rotate: degrees(rotation) });
   }
   return pdf.save();
+}
+// PDF-PRO fase 3 — NOTA: annotazione «Text» (il fumetto dei commenti), letta da Adobe e da ogni lettore PDF.
+export function aggiungiNota(pdf, page, { x, y, width, height }, testo) {
+  const nota = pdf.context.obj({
+    Type: 'Annot', Subtype: 'Text', Name: 'Comment', F: 4, Open: false,
+    Rect: [x, y, x + width, y + height], C: [0.69, 0.27, 0.5],
+    Contents: PDFHexString.fromText(String(testo).slice(0, 2000)),
+    T: PDFHexString.fromText('Poliedra PDF'), M: PDFString.fromDate(new Date()),
+  });
+  page.node.addAnnot(pdf.context.register(nota));
 }
 export function nomeCopia(name = 'Documento.pdf') {
   return `${name.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]/g, '-')} - modificato.pdf`;

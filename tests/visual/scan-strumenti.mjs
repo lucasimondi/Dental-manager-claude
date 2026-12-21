@@ -7,10 +7,10 @@ import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const out = 'tests/visual/results-scan-strumenti'; await mkdir(out, { recursive: true });
 const testoDi = async (bytes) => {
-  const pdfjs = (await import('pdfjs-dist/legacy/build/pdf.js')).default;
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
   let t = ''; for (let n = 1; n <= doc.numPages; n++) t += (await (await doc.getPage(n)).getTextContent()).items.map(i => i.str).join(' ') + '\n';
-  await doc.destroy(); return t;
+  await doc.loadingTask.destroy(); return t;
 };
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5177', '--strictPort'], { stdio: 'ignore' });
 let browser;
