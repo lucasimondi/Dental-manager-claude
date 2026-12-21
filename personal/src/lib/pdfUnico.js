@@ -49,7 +49,7 @@ export async function pdfDaElementi(elementi, titolo = 'Documento', strumenti = 
 export async function preparaAllegatiScan(elementi, titolo, separati, strumenti = {}) {
   const prepara = strumenti.pdfDaElementi || pdfDaElementi;
   if (!elementi.length) throw new Error('Seleziona almeno un documento.');
-  if (elementi.length > 20) throw new Error('Seleziona al massimo 20 documenti.');
+  if (elementi.length > 30) throw new Error('Seleziona al massimo 30 documenti.'); // = pagine dello scanner Google
   const files = await preparaSenzaOcr(elementi, titolo, separati, prepara);
   if (!strumenti.ocr) return files;
   const leggi = strumenti.fileRicercabile || (await import('../pdf/ocr.js')).fileRicercabile;

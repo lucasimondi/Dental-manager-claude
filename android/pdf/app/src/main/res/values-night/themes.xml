@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tema scuro del telefono: fondo #16122A (token pol-bg scuro) e icone chiare; la pagina segue lo scuro. -->
+<!-- Tema scuro del telefono: fondo #16122A (colore pol-bg scuro) e icone chiare; la pagina segue lo scuro. -->
 <resources>
  <color name="sfondo">#16122A</color>
  <style name="Tema" parent="android:Theme.Material.NoActionBar">

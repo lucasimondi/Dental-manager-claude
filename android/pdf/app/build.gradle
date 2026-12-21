@@ -6,7 +6,7 @@ def chiaveFissa = System.getenv('PDF_KEYSTORE_FILE')
 android {
     namespace 'it.poliedrasoft.pdf'
     compileSdk 35
-    defaultConfig { applicationId 'it.poliedrasoft.pdf'; minSdk 26; targetSdk 35; versionCode 4; versionName '0.1.3' }
+    defaultConfig { applicationId 'it.poliedrasoft.pdf'; minSdk 26; targetSdk 35; versionCode 5; versionName '0.1.4' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     signingConfigs {
         if (chiaveFissa) {
@@ -24,8 +24,8 @@ android {
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.core:core:1.13.1' // FileProvider: condividere il PDF firmato con altre app
-    // POLIEDRA-PDF-PRO fase 1: scanner documenti di Google (ritaglio, raddrizzamento, ombre; tutto sul telefono)
+    // PDF-PRO fase 1: scanner di documenti Google (modulo di Play Services scaricato da Google Play, gira sul telefono)
     implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0'
-    // ML Kit porta kotlin-stdlib 1.8.22 e vecchi kotlin-stdlib-jdk7/jdk8 1.6.21 (classi doppie): il BOM li allinea.
+    // ML Kit porta kotlin-stdlib-jdk7/jdk8 1.6 accanto a kotlin-stdlib 1.8 (classi doppie): stessa versione per tutti.
     implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
 }

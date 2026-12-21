@@ -7,11 +7,16 @@ App Android separata dall'agenda (decisione PO 2026-12-07: «App separata Polied
 - **Apri con → Poliedra PDF** (PDF) e **Condividi → Poliedra PDF** (PDF e foto, anche più di uno). Un PDF si apre nel gestore, mentre più file o le foto vanno nello scanner per farne un PDF solo.
 - Dentro l'app funzionano anche **Apri PDF o foto** (selettore di Android), **Condividi** (foglio di condivisione di Android) e **Scarica** (Android chiede dove salvare).
 - Il salvataggio nell'archivio avviene nella pagina, con l'accesso di Personal (stessa email e password; la sessione della WebView è separata da quella di Chrome).
+- **Scanner di documenti Google** (0.1.3, PDF-PRO fase 1): «Scansiona» nella Home PDF, lo scanner della Home di Scan e «Scatta» nello scanner aprono lo scanner di Google (ML Kit, modulo di Google Play Services che gira sul telefono: bordi, ritaglio, filtri, fino a 30 pagine, anche dalla galleria). Le pagine tornano alla pagina come JPEG già ritagliati (niente prospettiva rifatta) e diventano un PDF come prima. Senza Play Services, o se il modulo non è disponibile, si usa la fotocamera della pagina.
+- **Fotocamera della pagina** (ripiego): l'app chiede il permesso Fotocamera di Android e lo concede alla pagina solo per la videocamera (`VIDEO_CAPTURE`, mai il microfono) e solo a `https://personal.poliedrasoft.it`. Un `<input capture>` apre la fotocamera di Android; la foto passa da `cache/scatti/` (FileProvider), svuotata a ogni avvio.
+
+- **Barra dell'ora leggibile** (0.1.4): fondo lavanda (#F6F2FD) sotto ora e batteria con icone scure; con il telefono in tema scuro fondo #16122A e icone chiare (la pagina manda `{tipo:'tema', scuro}` e l'app colora le barre). Dentro l'APK la pagina non aggiunge di nuovo il margine della barra (`body.pp-apk`, niente `viewport-fit=cover`).
 
 ## Sicurezza (stesse regole dell'APK agenda)
 
 - WebView solo su `https://personal.poliedrasoft.it`. Gli indirizzi esterni si aprono fuori. Un errore SSL blocca la pagina. Niente cleartext, `file://` o `content://` nella WebView.
-- Il ponte è `addWebMessageListener("PoliedraPdf")`, limitato all'origine esatta e al frame principale. Non si usa `addJavascriptInterface`.
+- Il ponte è `addWebMessageListener("PoliedraPdf")`, limitato all'origine esatta e al frame principale. Non si usa `addJavascriptInterface`. Messaggi: `pronto`, `condividi`, `salva`, `capacita` (risposta `{tipo:'capacita', elenco:['scanner_google']}` se ci sono i Play Services) e `scansiona` (risposta `{tipo:'scansione', files}` con le pagine JPEG, oppure `annullata:true`, oppure `errore:'non_disponibile'|'troppo_grande'|'occupato'`; massimo 40 MB e 30 pagine).
+- Permessi: `INTERNET` e `CAMERA` (con `android.hardware.camera` non obbligatorio). Nessun permesso di archivio o posizione.
 - Nessuna credenziale nell'app nativa, nessun backup (`allowBackup=false`, regole di estrazione dati vuote), `FLAG_SECURE`.
 - Il file ricevuto si legge dal `content://` solo durante l'intent, in memoria, fino a 40 MB in tutto (come `MAX_PDF_BYTES`) e 20 file. Si accettano solo PDF, JPEG, PNG, WebP e HEIC.
 - Per **Condividi** il file passa da `cache/condivisi/`, condivisa con `FileProvider` (non esportato, permesso di lettura temporaneo). La cartella si svuota alla condivisione successiva e a ogni avvio.
@@ -31,5 +36,22 @@ Funziona solo dopo il rilascio della pagina web `/pdf/` (app «Poliedron PDF»).
 ## Prove manuali (non coperte dalla CI)
 
 Sull'OPPO di Luca: Apri con da Download, da Gmail e da WhatsApp; Condividi con più foto; firma; Condividi verso WhatsApp; Scarica; accesso a Personal dentro l'app.
+
+### 0.1.4 — barra dell'ora
+- Ora, batteria e icone di navigazione scure su lavanda; la pagina parte subito sotto l'ora, senza fascia vuota.
+- Tema scuro del telefono: barre scure con icone chiare, pagina scura; cambiando tema ad app aperta le barre seguono.
+
+### 0.1.3 — scanner Google e fotocamera (PDF-PRO fase 1)
+
+Installa sopra la 0.1.2 (stessa chiave, non serve disinstallare), poi:
+
+1. Home PDF → **Scansiona**: si apre lo scanner di Google (la prima volta Android può scaricare il modulo: serve Internet per qualche secondo). Scansiona 2–3 fogli, tocca **Salva/Fine**: si apre lo Scanner di Poliedron con le pagine già ritagliate, senza la scritta «Raddrizzata». Prova **Archivia il PDF** e **WhatsApp**.
+2. Di nuovo **Scansiona** e poi la ✕ dello scanner Google: si resta sulla Home, nessun errore.
+3. Nello scanner Google tocca l'icona galleria e importa una foto dall'album: arriva come pagina.
+4. Scanner di Poliedron → **Scatta** → si apre di nuovo lo scanner Google; le nuove pagine si aggiungono in fondo.
+5. Scansiona circa 25–30 pagine: arrivano tutte (oltre 40 MB compare «Le pagine scansionate superano 40 MB»).
+6. Fotocamera di Android per `<input capture>`: Home PDF → **Estrai testo** → **Scatta**: la prima volta Android chiede il permesso Fotocamera. **Consenti** → si apre la fotocamera del telefono (prima si apriva la scelta dei documenti); scatta e conferma: la foto arriva nella pagina. Ripeti dallo Scanner di Poliedron con **Foto** (deve aprirsi la galleria, non la fotocamera).
+7. Permesso negato: Impostazioni Android → App → Poliedra PDF → Autorizzazioni → Fotocamera → **Non consentire**; ripeti il punto 6: invece della fotocamera si apre la scelta dei file, senza blocchi. Rimetti **Consenti** alla fine.
+8. Lo scanner dal vivo di Poliedron (anteprima con il contorno del foglio) dentro l'app compare solo sui telefoni senza Google Play Services: sull'OPPO non si vede, è coperto dai test automatici.
 
 Rollback: disinstallare l'app. Nessun dato viene modificato.

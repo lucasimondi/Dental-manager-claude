@@ -5,8 +5,8 @@
 import { useRef, useState } from 'react';
 import { RecentiFile } from '../scan/RecentiFile.jsx';
 import { ScegliPoliedron } from '../scan/ScegliPoliedron.jsx';
-import { scansionaConGoogle } from './nativo.js';
 import './app-pdf.css';
+import { conScannerGoogle } from './nativo.js';
 import { IconaScansiona, IconaTesto, IconaDocumenti, IconaGraffetta, IconaPortafoglio } from '../Icone.jsx';
 
 const Tratto = ({ size = 24, children }) => (
@@ -37,9 +37,9 @@ export function PdfHome({ ctx, versioneRecenti, onStrumento, onFile, coperta = f
   const scelta = useRef(null), attesa = useRef(null);
   // Strumento che chiede il file: si sceglie il PDF e si apre già con lo strumento.
   const conFile = (id) => { attesa.current = id; scelta.current.click(); };
-  // POLIEDRA-PDF-PRO fase 1: «Scansiona» nell'APK apre lo scanner di Google; senza, la fotocamera di Scan.
+  // PDF-PRO fase 1: nell'APK lo scanner Google si apre subito dalla Home; annullato → si resta qui.
   const scansiona = async () => {
-    if (!(await scansionaConGoogle({ onFiles: (files) => ctx.apri({ tipo: 'scanner', files }), onErrore: ctx.mostra }))) onStrumento('scanner');
+    if (!(await conScannerGoogle({ onFiles: (files) => ctx.apri({ tipo: 'scanner', files }), mostra: ctx.mostra }))) onStrumento('scanner');
   };
   const tocca = (id) => (CHIEDONO_FILE.has(id) ? conFile(id) : id === 'scanner' ? scansiona() : onStrumento(id));
 

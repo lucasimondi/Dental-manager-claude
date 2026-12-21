@@ -1,10 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <uses-permission android:name="android.permission.INTERNET"/>
- <!-- POLIEDRA-PDF-PRO fase 1: fotocamera della pagina e scatto del telefono quando manca lo scanner di Google.
-      Chiesta solo al primo uso; il telefono senza fotocamera installa lo stesso. -->
+ <!-- PDF-PRO fase 1: fotocamera della pagina (scanner dal vivo e «Scatta») quando manca lo scanner Google -->
  <uses-permission android:name="android.permission.CAMERA"/>
  <uses-feature android:name="android.hardware.camera" android:required="false"/>
- <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
  <application android:label="Poliedra PDF" android:theme="@style/Tema" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/no_backup" android:usesCleartextTraffic="false" android:supportsRtl="true" android:icon="@drawable/ic_pdf">
   <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>

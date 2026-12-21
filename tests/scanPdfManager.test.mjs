@@ -28,7 +28,7 @@ test('Scan selected separate files retain order, content and unique names; combi
   assert.equal(combined.length, 1); assert.equal(combined[0].name, 'Uniti.pdf');
   assert.equal((await PDFDocument.load(await combined[0].arrayBuffer())).getPageCount(), 6);
   await assert.rejects(preparaAllegatiScan([], 'x', true), /Seleziona/);
-  await assert.rejects(preparaAllegatiScan(Array(21).fill({tipo:'pdf',file:a}), 'x', true), /20/);
+  await assert.rejects(preparaAllegatiScan(Array(31).fill({tipo:'pdf',file:a}), 'x', true), /30/);
 });
 test('Extract ranges reject mistakes, preserve requested order and leave source unchanged', async () => {
   assert.deepEqual(pagineDaIntervallo('3, 1-2, 2', 3).map(p=>p.index), [2,0,1]);

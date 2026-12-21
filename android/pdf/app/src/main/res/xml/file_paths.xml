@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cartelle temporanee della cache, svuotate a ogni avvio: i PDF da condividere (anche a ogni nuova
-     condivisione) e la foto scattata dalla fotocamera del telefono per la pagina. -->
+<!-- Solo le cartelle temporanee: PDF da condividere (svuotata a ogni nuova condivisione e all'avvio) e
+     foto scattate con la fotocamera di Android per <input capture> (svuotata all'avvio). -->
 <paths><cache-path name="condivisi" path="condivisi/"/><cache-path name="scatti" path="scatti/"/></paths>

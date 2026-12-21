@@ -44,38 +44,40 @@ try {
       await p2.locator('.scan-finestra-annulla').click(); await p2.locator('.scan-finestra').waitFor({ state: 'detached' });
       await p2.goBack(); await p2.waitForTimeout(300);
       assert.ok(p2.url().includes('personal-app-pdf'), 'Indietro resta nell\'app'); assert.equal(await p2.locator('.pp-pagina-titolo').count(), 0); await p2.locator('.pdf-home').waitFor();
-      // POLIEDRA-PDF-PRO fase 1: dentro l'APK (ponte PoliedraPdf simulato) «Scansiona» usa lo scanner di Google:
-      // le pagine arrivano già ritagliate (nessuna seconda prospettiva), niente viewport-fit, tema mandato all'app.
-      const p3 = await context.newPage(); p3.on('pageerror', (e) => errors.push(e.message));
-      await p3.addInitScript(() => {
-        window.__inviati = [];
-        window.PoliedraPdf = { postMessage(m) {
-          const d = JSON.parse(m); window.__inviati.push(d);
-          const rispondi = (x) => setTimeout(() => window.PoliedraPdf.onmessage?.({ data: JSON.stringify(x) }), 0);
-          if (d.tipo === 'capacita') rispondi({ tipo: 'capacita', lista: ['scanner_google', 'fotocamera', 'condividi', 'salva', 'tema'] });
-          if (d.tipo === 'scansiona') {
-            const c = new OffscreenCanvas(620, 877), g = c.getContext('2d');
-            g.fillStyle = '#fff'; g.fillRect(0, 0, 620, 877); g.fillStyle = '#111'; g.font = 'bold 40px sans-serif'; g.fillText('PAGINA GOOGLE', 60, 120);
-            c.convertToBlob({ type: 'image/jpeg' }).then((b) => b.arrayBuffer()).then((a) => {
-              let s = ''; new Uint8Array(a).forEach((x) => { s += String.fromCharCode(x); });
-              rispondi({ tipo: 'scansione', files: [{ nome: 'Scansione 01.jpg', mime: 'image/jpeg', dati: btoa(s) }] });
-            });
-          }
-        } };
-      });
-      await p3.goto('http://127.0.0.1:5181/tests/visual/personal-app-pdf.html');
-      await p3.locator('.pdf-home').waitFor();
-      await p3.evaluate(() => import('/personal/src/pdf/nativo.js').then((m) => m.avviaApk()));
-      assert.ok(await p3.evaluate(() => document.body.classList.contains('pp-apk')));
-      assert.doesNotMatch(await p3.evaluate(() => document.querySelector('meta[name="viewport"]').content), /viewport-fit/);
-      await p3.locator('.pdf-strumento-scanner').click();
-      await p3.locator('.pp-pagina-titolo', { hasText: 'Scanner' }).waitFor();
-      await p3.locator('.pp-scansione-pagina img').first().waitFor();
-      assert.equal(await p3.locator('.pp-scan-auto').count(), 0, 'pagina Google non rifatta in prospettiva');
-      assert.equal(await p3.locator('.scan-camera').count(), 0, 'nessuna fotocamera della pagina');
-      const tipi = await p3.evaluate(() => window.__inviati.map((m) => m.tipo));
-      for (const t of ['tema', 'capacita', 'pronto', 'scansiona']) assert.ok(tipi.includes(t), t);
-      await p3.screenshot({ path: `${out}/${schema}-4-scanner-google.png` });
+      // PDF-PRO fase 1: dentro l'APK (ponte PoliedraPdf finto) «Scansiona» apre lo scanner Google; le due pagine
+      // JPEG tornano già ritagliate e si apre lo scanner con le pagine. Annullato → si resta sulla Home.
+      const jpeg = await p2.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 560; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 560); x.fillStyle = '#1E1B2E'; x.font = '28px sans-serif'; x.fillText('PAGINA GOOGLE', 40, 80); return c.toDataURL('image/jpeg', 0.9).split(',')[1]; });
+      for (const esito of ['annullata', 'pagine']) {
+        const p3 = await context.newPage(); p3.on('pageerror', (e) => errors.push(e.message));
+        await p3.addInitScript(([dati, esito]) => {
+          window.__inviati = [];
+          window.PoliedraPdf = { postMessage(m) { const x = JSON.parse(m); window.__inviati.push(x.tipo);
+            const r = (y) => setTimeout(() => window.PoliedraPdf.onmessage({ data: JSON.stringify(y) }), 30);
+            if (x.tipo === 'capacita') r({ tipo: 'capacita', elenco: ['scanner_google'] });
+            if (x.tipo === 'scansiona') r(esito === 'annullata' ? { tipo: 'scansione', annullata: true } : { tipo: 'scansione', files: [1, 2].map((n) => ({ nome: `Scansione ${n}.jpg`, mime: 'image/jpeg', dati })) });
+          } };
+        }, [jpeg, esito]);
+        await p3.goto('http://127.0.0.1:5181/tests/visual/personal-app-pdf.html');
+        await p3.locator('.pdf-home').waitFor();
+        // Barra dell'ora (APK 0.1.4): dentro l'APK pp-apk sul body, niente viewport-fit, tema mandato all'app.
+        await p3.evaluate(() => import('/personal/src/pdf/nativo.js').then((m) => m.avviaApk()));
+        assert.ok(await p3.evaluate(() => document.body.classList.contains('pp-apk')));
+        assert.doesNotMatch(await p3.evaluate(() => document.querySelector('meta[name="viewport"]').content), /viewport-fit/);
+        assert.ok(await p3.evaluate(() => window.__inviati.includes('tema')));
+        await p3.locator('.pdf-strumento-scanner').click();
+        if (esito === 'annullata') {
+          await p3.waitForFunction(() => window.__inviati.includes('scansiona'));
+          await p3.waitForTimeout(300);
+          assert.equal(await p3.locator('.pp-pagina-titolo').count(), 0, 'annullata: si resta sulla Home');
+        } else {
+          await p3.locator('.pp-pagina-titolo', { hasText: 'Scanner' }).waitFor();
+          await p3.locator('.pp-scansione-pagina img').nth(1).waitFor();
+          assert.equal(await p3.locator('.pp-scansione-pagina').count(), 2);
+          assert.equal(await p3.locator('.pp-scan-auto').count(), 0, 'pagine Google: nessuna prospettiva rifatta');
+          await p3.screenshot({ path: `${out}/${schema}-4-scanner-google.png` });
+        }
+        await p3.close();
+      }
     }
     assert.deepEqual(errors, [], errors.join('\n'));
     await context.close();

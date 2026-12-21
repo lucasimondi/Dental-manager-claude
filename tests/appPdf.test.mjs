@@ -162,96 +162,128 @@ test('APK: Android 15 a tutto schermo, la pagina non finisce sotto la barra dell
   assert.doesNotMatch(java, /web\.setOnApplyWindowInsetsListener|setContentView\(web\)/);
 });
 
-/* ---------- POLIEDRA-PDF-PRO fase 1: scanner Google, fotocamera, barra dell'ora ---------- */
-import { leggiScansione, capacita, scansionaNativo, scansionaConGoogle, avviaApk } from '../personal/src/pdf/nativo.js';
+/* ---------- PDF-PRO fase 1: scanner Google e fotocamera nell'APK ---------- */
+import { capacitaApk, scansionaNativo, leggiScansione, conScannerGoogle, erroreScansione, MAX_PAGINE_SCAN } from '../personal/src/pdf/nativo.js';
 
-const finto = () => {
+const apkFinto = (rispondi) => {
   const inviati = [];
-  const win = { navigator: {}, PoliedraPdf: { postMessage: (m) => inviati.push(JSON.parse(m)) } };
-  const risponde = (m) => win.PoliedraPdf.onmessage({ data: JSON.stringify(m) });
-  return { win, inviati, risponde };
+  const win = { navigator: {}, PoliedraPdf: { postMessage: (m) => { const x = JSON.parse(m); inviati.push(x); rispondi?.(x, (r) => setTimeout(() => win.PoliedraPdf.onmessage({ data: JSON.stringify(r) }), 0)); } } };
+  return { win, inviati };
 };
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64');
 
-test('PDF-PRO: esito dello scanner Google letto con limiti, pagine segnate come già ritagliate', async () => {
-  const r = leggiScansione(JSON.stringify({ tipo: 'scansione', files: [{ nome: 'Scansione 01.jpg', mime: 'image/jpeg', dati: jpeg }, { nome: 'x.pdf', mime: 'application/pdf', dati: jpeg }] }));
-  assert.equal(r.files.length, 1); assert.equal(r.files[0].type, 'image/jpeg'); assert.equal(r.files[0].giaRitagliata, true);
+test('PDF-PRO ponte: capacità chieste una volta; fuori dall\'APK o APK vecchio → nessuna', async () => {
+  assert.deepEqual(await capacitaApk({}), []);
+  const vecchio = apkFinto(); // non risponde a 'capacita'
+  assert.deepEqual(await capacitaApk(vecchio.win, 20), []);
+  const { win, inviati } = apkFinto((m, r) => m.tipo === 'capacita' && r({ tipo: 'capacita', elenco: ['scanner_google', '<x>', 5] }));
+  assert.deepEqual(await capacitaApk(win), ['scanner_google']);
+  assert.deepEqual(await capacitaApk(win), ['scanner_google']);
+  assert.equal(inviati.filter((m) => m.tipo === 'capacita').length, 1);
+});
+
+test('PDF-PRO ponte: scansione → JPEG già ritagliati; annullata; senza Play Services; limiti 30 pagine e 40 MB', async () => {
+  const pagine = Array.from({ length: 35 }, (_, i) => ({ nome: `Scansione ${i + 1}.jpg`, mime: 'image/jpeg', dati: jpeg }));
+  const r = leggiScansione(JSON.stringify({ tipo: 'scansione', files: [...pagine, { nome: 'x.pdf', mime: 'application/pdf', dati: jpeg }] }));
+  assert.equal(r.files.length, MAX_PAGINE_SCAN);
+  assert.equal(r.files[0].type, 'image/jpeg'); assert.equal(r.files[0].giaRitagliata, true);
   assert.deepEqual(leggiScansione(JSON.stringify({ tipo: 'scansione', annullata: true })), { annullata: true });
   assert.deepEqual(leggiScansione(JSON.stringify({ tipo: 'scansione', errore: 'non_disponibile' })), { errore: 'non_disponibile' });
+  const grande = Buffer.alloc(21 * 1024 * 1024).toString('base64');
+  assert.deepEqual(leggiScansione(JSON.stringify({ tipo: 'scansione', files: [{ mime: 'image/jpeg', dati: grande }, { mime: 'image/jpeg', dati: grande }] })), { errore: 'troppo_grande' });
   assert.equal(leggiScansione(JSON.stringify({ tipo: 'file', files: [] })), null);
-  const trenta = Array.from({ length: 35 }, () => ({ mime: 'image/jpeg', dati: jpeg }));
-  assert.equal(leggiScansione(JSON.stringify({ tipo: 'scansione', files: trenta })).files.length, 30);
+
+  const { win, inviati } = apkFinto((m, rispondi) => {
+    if (m.tipo === 'capacita') rispondi({ tipo: 'capacita', elenco: ['scanner_google'] });
+    if (m.tipo === 'scansiona') rispondi({ tipo: 'scansione', files: pagine.slice(0, 2) });
+  });
+  const ricevuti = []; collegaApk({ onFiles: (f) => ricevuti.push(...f) }, win);
+  const s = await scansionaNativo(win);
+  assert.equal(s.files.length, 2); assert.equal(s.files[1].name, 'Scansione 2.jpg');
+  assert.equal(ricevuti.length, 0, 'le pagine scansionate non passano dal gestore di «Apri con»');
+  assert.ok(inviati.some((m) => m.tipo === 'scansiona'));
 });
 
-test('PDF-PRO: capacità chiesta una volta, scanner Google usato solo se c\'è, altrimenti fotocamera', async () => {
-  assert.deepEqual(await capacita({}), []);
-  assert.equal(await scansionaConGoogle({ onFiles() {} }, {}), false); // fuori dall'APK: Fotocamera.jsx
-  const { win, inviati, risponde } = finto();
-  const c = capacita(win); const c2 = capacita(win);
-  assert.deepEqual(inviati, [{ tipo: 'capacita' }]);
-  risponde({ tipo: 'capacita', lista: ['scanner_google', 'fotocamera', 7] });
-  assert.deepEqual(await c, ['scanner_google', 'fotocamera']); assert.deepEqual(await c2, ['scanner_google', 'fotocamera']);
-  const ricevute = [];
-  const p = scansionaConGoogle({ onFiles: (f) => ricevute.push(...f) }, win);
-  await new Promise((r) => setTimeout(r, 0));
-  assert.deepEqual(inviati.at(-1), { tipo: 'scansiona' });
-  risponde({ tipo: 'scansione', files: [{ nome: 'Scansione 01.jpg', mime: 'image/jpeg', dati: jpeg }] });
-  assert.equal(await p, true); assert.equal(ricevute.length, 1);
-  const annullata = scansionaNativo(win); risponde({ tipo: 'scansione', annullata: true });
-  assert.deepEqual(await annullata, { annullata: true });
-  const senza = scansionaConGoogle({ onFiles() {} }, win);
-  await new Promise((r) => setTimeout(r, 0));
-  risponde({ tipo: 'scansione', errore: 'non_disponibile' });
-  assert.equal(await senza, false); // senza Play Services: si torna alla fotocamera della pagina
-  const nessuno = finto(); const q = capacita(nessuno.win); nessuno.risponde({ tipo: 'capacita', lista: ['fotocamera'] });
-  await q; assert.equal(await scansionaConGoogle({ onFiles() {} }, nessuno.win), false);
-  assert.deepEqual(nessuno.inviati.map((m) => m.tipo), ['capacita']);
+test('PDF-PRO fallback: senza scanner Google si usa la fotocamera della pagina', async () => {
+  assert.equal(await scansionaNativo({}), null);
+  assert.equal(await conScannerGoogle({ onFiles: () => assert.fail() }, {}), false);
+  const senzaGms = apkFinto((m, r) => m.tipo === 'capacita' && r({ tipo: 'capacita', elenco: [] }));
+  assert.equal(await conScannerGoogle({ onFiles: () => assert.fail() }, senzaGms.win), false);
+  const nonDisponibile = apkFinto((m, r) => r(m.tipo === 'capacita' ? { tipo: 'capacita', elenco: ['scanner_google'] } : { tipo: 'scansione', errore: 'non_disponibile' }));
+  assert.equal(await conScannerGoogle({ onFiles: () => assert.fail() }, nonDisponibile.win), false);
+  const annullata = apkFinto((m, r) => r(m.tipo === 'capacita' ? { tipo: 'capacita', elenco: ['scanner_google'] } : { tipo: 'scansione', annullata: true }));
+  assert.equal(await conScannerGoogle({ onFiles: () => assert.fail() }, annullata.win), true);
+  const msg = []; const rotto = apkFinto((m, r) => r(m.tipo === 'capacita' ? { tipo: 'capacita', elenco: ['scanner_google'] } : { tipo: 'scansione', errore: 'troppo_grande' }));
+  assert.equal(await conScannerGoogle({ onFiles: () => assert.fail(), mostra: (t) => msg.push(t) }, rotto.win), true);
+  assert.deepEqual(msg, [erroreScansione('troppo_grande')]);
+  assert.equal(erroreScansione('non_disponibile'), null);
 });
 
-test('PDF-PRO: nell\'APK niente seconda barra dell\'ora, tema mandato all\'app; fuori nulla', () => {
-  assert.equal(avviaApk({}), false);
-  const { win, inviati } = finto();
-  const classi = new Set(); let vista = 'width=device-width, initial-scale=1.0, viewport-fit=cover';
-  let cambio = null;
-  win.document = { body: { classList: { add: (c) => classi.add(c) } }, querySelector: () => ({ getAttribute: () => vista, setAttribute: (_, v) => { vista = v; } }) };
-  win.matchMedia = () => ({ matches: true, addEventListener: (_, f) => { cambio = f; } });
-  assert.equal(avviaApk(win), true);
-  assert.ok(classi.has('pp-apk')); assert.equal(vista, 'width=device-width, initial-scale=1.0');
-  assert.deepEqual(inviati.slice(0, 2), [{ tipo: 'tema', scuro: true }, { tipo: 'capacita' }]);
-  cambio(); assert.deepEqual(inviati.at(-1), { tipo: 'tema', scuro: true });
+test('PDF-PRO pagina: Scatta, Home PDF e Home Scan usano lo scanner Google; pagine Google senza prospettiva', () => {
+  const agg = readFileSync('personal/src/Aggiungi.jsx', 'utf8');
+  assert.match(agg, /const apriScatto = async \(\) => \{\s*if \(await conScannerGoogle\(/);
+  assert.match(agg, /angoli: file\.giaRitagliata \? null :/);
+  assert.match(agg, /massimo di 30 documenti/);
+  for (const f of ['personal/src/pdf/PdfHome.jsx', 'personal/src/scan/ScanHome.jsx']) assert.match(readFileSync(f, 'utf8'), /conScannerGoogle\(\{ onFiles/, f);
 });
 
-test('PDF-PRO: APK 0.1.3 con scanner Google, permesso fotocamera limitato, barre Pastello', () => {
+test('PDF-PRO APK 0.1.3+: scanner Google, permesso fotocamera solo VIDEO_CAPTURE, <input capture> con la fotocamera', () => {
   const gradle = readFileSync('android/pdf/app/build.gradle', 'utf8');
-  assert.match(gradle, /versionCode 4; versionName '0\.1\.3'/);
+  assert.match(gradle, /versionCode [45]; versionName '0\.1\.[34]'/); // 0.1.4 = barra dell'ora
   assert.match(gradle, /play-services-mlkit-document-scanner:16\.0\.0/);
   const man = readFileSync('android/pdf/app/src/main/AndroidManifest.xml', 'utf8');
-  assert.match(man, /android\.permission\.CAMERA/); assert.match(man, /android\.hardware\.camera" android:required="false"/);
-  assert.match(man, /android:theme="@style\/Tema"/);
+  assert.match(man, /android\.permission\.CAMERA/);
+  assert.match(man, /android\.hardware\.camera" android:required="false"/);
+  assert.match(readFileSync('android/pdf/app/src/main/res/xml/file_paths.xml', 'utf8'), /cache-path name="scatti" path="scatti\/"/);
   const java = readFileSync('android/pdf/app/src/main/java/it/poliedrasoft/pdf/MainActivity.java', 'utf8');
   assert.match(java, /public final class MainActivity extends Activity/);
-  assert.match(java, /SCANNER_MODE_FULL/); assert.match(java, /setGalleryImportAllowed\(true\)/); assert.match(java, /MAX_PAGINE = 30/);
+  assert.match(java, /SCANNER_MODE_FULL/); assert.match(java, /setGalleryImportAllowed\(true\)/);
+  assert.match(java, /setPageLimit\(MAX_PAGINE_SCAN\)/); assert.match(java, /MAX_PAGINE_SCAN = 30/);
   assert.match(java, /RESULT_FORMAT_JPEG, GmsDocumentScannerOptions\.RESULT_FORMAT_PDF/);
-  assert.match(java, /startIntentSenderForResult\(sender, SCANSIONA/); assert.match(java, /GmsDocumentScanningResult\.fromActivityResultIntent/);
-  assert.match(java, /errore\\":\\"non_disponibile/); assert.match(java, /annullata\\":true/);
-  // getUserMedia: solo video e solo l'origine fidata, dopo il permesso Android.
-  assert.match(java, /onPermissionRequest\(PermissionRequest richiesta\) \{\s*if \(!trusted\(richiesta\.getOrigin\(\)\)/);
-  assert.match(java, /!PermissionRequest\.RESOURCE_VIDEO_CAPTURE\.equals\(r\)\) \{ richiesta\.deny\(\)/);
-  assert.match(java, /params\.isCaptureEnabled\(\)/); assert.match(java, /MediaStore\.ACTION_IMAGE_CAPTURE/); assert.match(java, /svuota\("scatti"\)/);
-  assert.match(readFileSync('android/pdf/app/src/main/res/xml/file_paths.xml', 'utf8'), /cache-path name="scatti" path="scatti\/"/);
-  // Barra dell'ora: fondo Pastello e icone scure, chiare nel tema scuro.
+  assert.match(java, /startIntentSenderForResult\(sender, SCANSIONA/);
+  assert.match(java, /GmsDocumentScanningResult\.fromActivityResultIntent\(data\)/);
+  assert.match(java, /"capacita"\.equals\(tipo\)/); assert.match(java, /"scansiona"\.equals\(tipo\)/);
+  assert.match(java, /esitoScansione\("annullata", true\)/); assert.match(java, /esitoScansione\("errore", "non_disponibile"\)/);
+  // getUserMedia: solo video, solo origine trusted, solo dopo il permesso di Android.
+  assert.match(java, /if \(!video \|\| !trusted\(request\.getOrigin\(\)\)\) \{ request\.deny\(\); return; \}/);
+  assert.match(java, /request\.grant\(new String\[\]\{ PermissionRequest\.RESOURCE_VIDEO_CAPTURE \}\)/);
+  assert.doesNotMatch(java, /RESOURCE_AUDIO_CAPTURE|request\.grant\(request\.getResources\(\)\)/);
+  assert.match(java, /checkSelfPermission\(Manifest\.permission\.CAMERA\)/);
+  // <input capture>: fotocamera di Android su cache/scatti/ via FileProvider, svuotata all'avvio.
+  assert.match(java, /params\.isCaptureEnabled\(\) && accettaFoto\(mime\)/);
+  assert.match(java, /ACTION_IMAGE_CAPTURE/); assert.match(java, /svuota\("scatti"\)/);
+  assert.doesNotMatch(java, /addJavascriptInterface/);
+});
+
+/* ---------- POLIEDRA-PDF-PRO fase 1: barra dell'ora leggibile e tema (APK 0.1.4) ---------- */
+import { avviaApk } from '../personal/src/pdf/nativo.js';
+
+test('PDF-PRO barra: nell\'APK niente seconda barra dell\'ora, tema mandato all\'app; fuori nulla', () => {
+  assert.equal(avviaApk({}), false);
+  const inviati = []; const classi = new Set(); let vista = 'width=device-width, initial-scale=1.0, viewport-fit=cover'; let cambio = null;
+  const win = {
+    PoliedraPdf: { postMessage: (m) => inviati.push(JSON.parse(m)) },
+    document: { body: { classList: { add: (c) => classi.add(c) } }, querySelector: () => ({ getAttribute: () => vista, setAttribute: (_, v) => { vista = v; } }) },
+    matchMedia: () => ({ matches: true, addEventListener: (_, f) => { cambio = f; } }),
+  };
+  assert.equal(avviaApk(win), true);
+  assert.ok(classi.has('pp-apk')); assert.equal(vista, 'width=device-width, initial-scale=1.0');
+  assert.deepEqual(inviati, [{ tipo: 'tema', scuro: true }]);
+  cambio(); assert.deepEqual(inviati.at(-1), { tipo: 'tema', scuro: true });
+  assert.match(readFileSync('personal/src/main.jsx', 'utf8'), /avviaApk\(\)/);
+});
+
+test('PDF-PRO barra: APK 0.1.4 con fondo Pastello e icone scure (chiare nel tema scuro)', () => {
+  assert.match(readFileSync('android/pdf/app/build.gradle', 'utf8'), /versionCode 5; versionName '0\.1\.4'/);
+  assert.match(readFileSync('android/pdf/app/src/main/AndroidManifest.xml', 'utf8'), /android:theme="@style\/Tema"/);
+  const java = readFileSync('android/pdf/app/src/main/java/it/poliedrasoft/pdf/MainActivity.java', 'utf8');
   assert.match(java, /SFONDO_CHIARO = 0xFFF6F2FD, SFONDO_SCURO = 0xFF16122A/);
   assert.match(java, /APPEARANCE_LIGHT_STATUS_BARS \| WindowInsetsController\.APPEARANCE_LIGHT_NAVIGATION_BARS/);
   assert.match(java, /SYSTEM_UI_FLAG_LIGHT_STATUS_BAR/); assert.match(java, /"tema"\.equals\(tipo\)/);
   assert.doesNotMatch(java, /Color\.WHITE/);
   assert.match(readFileSync('android/pdf/app/src/main/res/values/themes.xml', 'utf8'), /#F6F2FD/);
+  assert.match(readFileSync('android/pdf/app/src/main/res/values-v27/themes.xml', 'utf8'), /windowLightNavigationBar">true/);
   assert.match(readFileSync('android/pdf/app/src/main/res/values-night/themes.xml', 'utf8'), /#16122A/);
-  // Web: scanner Google dove si scatta, pagine non rifatte in prospettiva.
-  const agg = readFileSync('personal/src/Aggiungi.jsx', 'utf8');
-  assert.match(agg, /scansionaConGoogle\(/); assert.match(agg, /file\.giaRitagliata \? null/);
-  assert.match(readFileSync('personal/src/pdf/PdfHome.jsx', 'utf8'), /scansionaConGoogle\(/);
-  assert.match(readFileSync('personal/src/scan/ScanHome.jsx', 'utf8'), /scansionaConGoogle\(/);
-  assert.match(readFileSync('personal/src/main.jsx', 'utf8'), /avviaApk\(\)/);
 });
 
 test('PDF-PRO: i file XML dell\'APK non hanno «--» dentro i commenti (Android rifiuta la build)', async () => {
