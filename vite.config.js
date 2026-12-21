@@ -4,11 +4,13 @@ import { resolve } from 'node:path';
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { VitePWA } from 'vite-plugin-pwa';
 import { ocrAssets } from './scripts/viteOcrAssets.mjs';
+import { pdfjsAssets } from './scripts/vitePdfjsAssets.mjs';
 
 export default defineConfig({
   plugins: [
     react(),
     ocrAssets(),
+    pdfjsAssets(),
     VitePWA({
       registerType: 'autoUpdate',
       // POL-UI-029: registered explicitly in src/App.jsx (via
@@ -53,9 +55,10 @@ export default defineConfig({
         // have: the new SW takes over as soon as it finishes installing.
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
+        // PDF-PRO fase 3: anche il worker di pdf.js (.mjs), così i PDF si aprono offline.
+        globPatterns: ['**/*.{js,mjs,css,html,png,svg,ico,woff2}'],
         // SCAN-PDF-MANAGER: il motore OCR (~5 MB) si scarica solo quando serve, non con l'app.
-        globIgnores: ['ocr/**'],
+        globIgnores: ['ocr/**', 'pdfjs/**'],
         // The Poliedron phone app has its own page (icon + manifest). Without
         // this, the studio app's service worker answered /poliedron/ with the
         // studio's index.html, so "Installa" installed Poliedra, not Poliedron.
@@ -65,6 +68,12 @@ export default defineConfig({
             urlPattern: ({ request, url }) => request.mode === 'navigate' && (url.pathname.startsWith('/poliedron') || url.pathname.startsWith('/personal') || /^\/scan(\/|$)/.test(url.pathname) || /^\/pdf(\/|$)/.test(url.pathname) || /^\/(auto|casa|salute|rubrica|liste|banche|bimbe)(\/|$)/.test(url.pathname) || url.pathname.startsWith('/archivio')),
             handler: 'NetworkFirst',
             options: { cacheName: 'poliedron-app-shell', networkTimeoutSeconds: 4 },
+          },
+          {
+            // PDF-PRO fase 3: decoder e font di pdf.js (versionati) restano in cache dopo il primo uso, anche offline.
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/pdfjs/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'pdfjs-risorse', expiration: { maxEntries: 200 } },
           },
           {
             urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com',

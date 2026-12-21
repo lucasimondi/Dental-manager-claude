@@ -1,9 +1,7 @@
-import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.js';
-import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.js?url';
+import { apriPdf } from '../../shared/pdf/pdfjs.js';
 import { quotePdfFile } from './quoteFiles.js';
-pdfjs.GlobalWorkerOptions.workerSrc = worker;
 export async function renderQuoteJpgFiles(pdf) {
-  const task = pdfjs.getDocument({ data: new Uint8Array(await quotePdfFile(pdf).arrayBuffer()) });
+  const task = apriPdf(new Uint8Array(await quotePdfFile(pdf).arrayBuffer()));
   try {
     const doc = await task.promise, files = [];
     for (let i = 1; i <= doc.numPages; i++) {

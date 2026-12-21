@@ -25,7 +25,7 @@ try {
   assert.ok(tools.y + tools.height >= vp.height - 2, 'tools bar sits at the bottom');
   await page.screenshot({ path: `${out}/aperto.png` });
   // Ink
-  await page.getByRole('button', { name: 'Disegno', exact: true }).click();
+  await page.getByRole('button', { name: 'Penna', exact: true }).click();
   const p1 = await page.locator('.pdfViewer .page[data-page-number="1"]').boundingBox();
   await page.mouse.move(p1.x + 60, p1.y + 200); await page.mouse.down();
   for (let i = 0; i < 10; i++) await page.mouse.move(p1.x + 60 + i * 18, p1.y + 200 + (i % 2 ? 25 : -10));

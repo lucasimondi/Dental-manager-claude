@@ -5,14 +5,12 @@ import ReactDOM from 'react-dom';
 // (è la stessa raccomandazione ufficiale della libreria per compatibilità
 // mobile estesa) — è la causa più probabile per cui l'anteprima falliva
 // silenziosamente su iPhone.
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.js';
-import pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.js?url';
+import { apriPdf } from '../../../shared/pdf/pdfjs.js';
 import { C } from '../../lib/utils';
 import Ic from './Ic.jsx';
 import Btn from './Btn.jsx';
 import { condividiPdf, scaricaPdf } from '../../lib/condivisionePdf';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 // Converte un data URL "data:application/pdf;...;base64,XXXX" in bytes
 // grezzi, il formato che pdf.js si aspetta per aprire il documento.
@@ -60,7 +58,7 @@ export default function PdfViewerModal({ titolo, dataUrl, filename, onClose, onE
       setErroreDettaglio('');
       try {
         const bytes = dataUrlToBytes(dataUrl);
-        const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+        const pdf = await apriPdf(bytes).promise;
         if (annullato) return;
         pdfDocRef.current = pdf;
 

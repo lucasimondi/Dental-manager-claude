@@ -15,13 +15,9 @@ const leggiTxt = (file) => new Promise((resolve, reject) => {
 });
 
 const leggiPdf = async (file) => {
-  const [pdfjsLib, { default: pdfjsWorker }] = await Promise.all([
-    import('pdfjs-dist/legacy/build/pdf.js'),
-    import('pdfjs-dist/legacy/build/pdf.worker.min.js?url'),
-  ]);
-  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
+  const { apriPdf } = await import('../../shared/pdf/pdfjs.js');
   const bytes = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+  const pdf = await apriPdf(new Uint8Array(bytes)).promise;
   const pagine = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
