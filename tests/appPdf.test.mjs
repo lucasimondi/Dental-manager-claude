@@ -253,3 +253,11 @@ test('PDF-PRO: APK 0.1.3 con scanner Google, permesso fotocamera limitato, barre
   assert.match(readFileSync('personal/src/scan/ScanHome.jsx', 'utf8'), /scansionaConGoogle\(/);
   assert.match(readFileSync('personal/src/main.jsx', 'utf8'), /avviaApk\(\)/);
 });
+
+test('PDF-PRO: i file XML dell\'APK non hanno «--» dentro i commenti (Android rifiuta la build)', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const tutti = (d) => readdirSync(d).flatMap((n) => { const p = `${d}/${n}`; return statSync(p).isDirectory() ? tutti(p) : p.endsWith('.xml') ? [p] : []; });
+  for (const f of tutti('android/pdf/app/src/main')) {
+    for (const [, c] of readFileSync(f, 'utf8').matchAll(/<!--([\s\S]*?)-->/g)) assert.doesNotMatch(c, /--/, f);
+  }
+});
