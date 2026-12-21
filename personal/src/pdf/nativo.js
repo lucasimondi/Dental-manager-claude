@@ -1,9 +1,12 @@
 // PDF-APP / ANDROID-DOCUMENTI-1 (PO 2026-12-07): ponte con l'APK «Poliedra PDF» (android/pdf).
 // L'APK inietta l'oggetto `PoliedraPdf` solo nella pagina di https://personal.poliedrasoft.it (frame principale).
 // Pagina → APK: { tipo: 'pronto' } · { tipo: 'condividi', files, titolo } · { tipo: 'salva', file }
-//   · PDF-PRO fase 1: { tipo: 'capacita' } · { tipo: 'scansiona' }.
+//   · PDF-PRO fase 1: { tipo: 'capacita' } · { tipo: 'scansiona' }
+//   · PDF-PRO fase 2: { tipo: 'ocr', id, pagine: [{ mime, dati }] } · { tipo: 'codice', id }.
 // APK → pagina: { tipo: 'file', files: [{ nome, mime, dati(base64) }] } · { tipo: 'errore', testo }
-//   · { tipo: 'capacita', elenco: ['scanner_google', …] } · { tipo: 'scansione', files | annullata | errore }.
+//   · { tipo: 'capacita', elenco: ['scanner_google', 'ocr_google', 'codice_google'] } · { tipo: 'scansione', files | annullata | errore }
+//   · { tipo: 'ocr', id, pagine: [{ larghezza, altezza, testo, blocchi: [{ testo, box, righe: [{ testo, box, parole: [{ testo, box }] }] }] }] | errore }
+//   · { tipo: 'codice', id, valore, formato | annullata | errore }. box = [x0, y0, x1, y1] in pixel dell'immagine inviata.
 // Un APK vecchio non risponde a 'capacita': dopo l'attesa si usa la fotocamera della pagina (Fotocamera.jsx).
 // Nella WebView non esistono navigator.share né i download: dentro l'APK li fa l'app nativa.
 export const MAX_BYTES = 40 * 1024 * 1024; // = MAX_PDF_BYTES
@@ -67,7 +70,7 @@ function canale(win) {
   if (!p) return null;
   let c = canali.get(p);
   if (!c) {
-    c = { p, file: new Set(), capacita: null, risposteCapacita: [], scansione: null };
+    c = { p, file: new Set(), capacita: null, risposteCapacita: [], scansione: null, attese: new Map(), prossimo: 0 };
     p.onmessage = (e) => {
       const m = analizza(e?.data);
       if (m?.tipo === 'capacita') {
@@ -75,6 +78,8 @@ function canale(win) {
         c.risposteCapacita.splice(0).forEach((ok) => ok(elenco));
       } else if (m?.tipo === 'scansione') {
         const fine = c.scansione; c.scansione = null; fine?.(leggiScansione(e.data));
+      } else if ((m?.tipo === 'ocr' || m?.tipo === 'codice') && c.attese.has(m.id)) {
+        const fine = c.attese.get(m.id); c.attese.delete(m.id); fine(m);
       } else {
         const r = leggiMessaggio(e?.data);
         if (r) c.file.forEach((g) => g(r));
@@ -108,6 +113,50 @@ export async function scansionaNativo(win = globalThis) {
     c.scansione = ok;
     c.p.postMessage(JSON.stringify({ tipo: 'scansiona' }));
   });
+}
+
+/* ---------- PDF-PRO fase 2: OCR e codici di Google (ML Kit sul telefono) ---------- */
+const richiesta = (c, tipo, dati = {}) => new Promise((ok) => {
+  c.prossimo += 1; const id = c.prossimo;
+  c.attese.set(id, ok);
+  c.p.postMessage(JSON.stringify({ tipo, id, ...dati }));
+});
+const numero = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
+const box = (b) => (Array.isArray(b) && b.length === 4 ? b.map(numero) : null);
+const testoBreve = (t, max = 4000) => String(t ?? '').slice(0, max);
+
+/** Risposta OCR dell'APK → pagine pulite (solo testo e numeri) o { errore }. */
+export function leggiOcr(m) {
+  if (!m || m.tipo !== 'ocr') return { errore: 'errore' };
+  if (m.errore) return { errore: String(m.errore).replace(/[^a-z_]/g, '').slice(0, 40) || 'errore' };
+  if (!Array.isArray(m.pagine)) return { errore: 'errore' };
+  return { pagine: m.pagine.slice(0, 30).map((p) => ({
+    larghezza: numero(p?.larghezza), altezza: numero(p?.altezza), testo: testoBreve(p?.testo, 100000),
+    blocchi: (Array.isArray(p?.blocchi) ? p.blocchi : []).map((b) => ({
+      testo: testoBreve(b?.testo), box: box(b?.box),
+      righe: (Array.isArray(b?.righe) ? b.righe : []).map((r) => ({
+        testo: testoBreve(r?.testo), box: box(r?.box),
+        parole: (Array.isArray(r?.parole) ? r.parole : []).map((w) => ({ testo: testoBreve(w?.testo, 200), box: box(w?.box) })),
+      })),
+    })),
+  })) };
+}
+
+/** OCR di Google su immagini JPEG/PNG (base64). Senza la capacità 'ocr_google': null (si usa Tesseract). */
+export async function ocrNativo(pagine, win = globalThis) {
+  const c = canale(win);
+  if (!c || !(await capacitaApk(win)).includes('ocr_google')) return null;
+  return leggiOcr(await richiesta(c, 'ocr', { pagine: pagine.slice(0, 30).map((dati) => ({ mime: 'image/jpeg', dati })) }));
+}
+
+/** Lettore di codici di Google (QR, DataMatrix…). null = non disponibile; { valore, formato } | { annullata } | { errore }. */
+export async function codiceNativo(win = globalThis) {
+  const c = canale(win);
+  if (!c || !(await capacitaApk(win)).includes('codice_google')) return null;
+  const m = await richiesta(c, 'codice');
+  if (m.annullata === true) return { annullata: true };
+  if (m.errore || typeof m.valore !== 'string') return { errore: String(m.errore || 'errore').replace(/[^a-z_]/g, '').slice(0, 40) };
+  return { valore: m.valore.slice(0, 4000), formato: numero(m.formato) };
 }
 
 /** Testo per l'utente di un errore dello scanner Google (null = usare la fotocamera della pagina). */

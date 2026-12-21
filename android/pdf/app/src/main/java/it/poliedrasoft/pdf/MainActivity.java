@@ -8,6 +8,9 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Rect;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -28,6 +31,15 @@ import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GoogleApiAvailabilityLight;
+import com.google.android.gms.tasks.Tasks;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions;
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning;
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult;
@@ -57,6 +69,11 @@ import org.json.JSONObject;
  * telefono), pagine JPEG già ritagliate restituite alla pagina come i file di «Apri con» (40 MB / 30 pagine).
  * Senza Play Services la pagina usa la sua fotocamera: permesso CAMERA concesso alla WebView solo per
  * VIDEO_CAPTURE all'origine trusted, e <input capture> apre la fotocamera di Android (cache/scatti/).
+ *
+ * PDF-PRO fase 2: {tipo:'ocr', id, pagine} → testo di Google (ML Kit latino) con blocchi/righe/parole e
+ * riquadri in pixel dell'immagine; {tipo:'codice', id} → lettore di codici di Google (QR, DataMatrix…) per
+ * avvisi pagoPA e QR di bonifico: solo lettura del valore, nessun pagamento. Capacità 'ocr_google' e
+ * 'codice_google' con Play Services. Le immagini restano in memoria: nulla su disco, nulla in rete.
  */
 public final class MainActivity extends Activity {
     static final String ORIGIN = "https://personal.poliedrasoft.it";
@@ -210,10 +227,14 @@ public final class MainActivity extends Activity {
                 if (inAttesa != null) { reply.postMessage(inAttesa); inAttesa = null; }
             } else if ("capacita".equals(tipo)) {
                 JSONArray elenco = new JSONArray();
-                if (playServices()) elenco.put("scanner_google");
+                if (playServices()) { elenco.put("scanner_google"); elenco.put("ocr_google"); elenco.put("codice_google"); }
                 reply.postMessage(new JSONObject().put("tipo", "capacita").put("elenco", elenco).toString());
             } else if ("scansiona".equals(tipo)) {
                 scansiona(reply);
+            } else if ("ocr".equals(tipo)) {
+                ocr(m.optInt("id"), m.optJSONArray("pagine"), reply);
+            } else if ("codice".equals(tipo)) {
+                codice(m.optInt("id"), reply);
             } else if ("condividi".equals(tipo)) {
                 condividi(m.getJSONArray("files"), m.optString("titolo", ""));
             } else if ("salva".equals(tipo)) {
@@ -255,6 +276,73 @@ public final class MainActivity extends Activity {
                 catch (Exception e) { fineScansione(esitoScansione("errore", "non_disponibile")); }
             })
             .addOnFailureListener(this, e -> fineScansione(esitoScansione("errore", "non_disponibile")));
+    }
+
+    /* ---------- PDF-PRO fase 2: OCR e codici ---------- */
+    private TextRecognizer lettore;
+
+    static JSONArray riquadro(Rect r) {
+        JSONArray a = new JSONArray();
+        if (r != null) { a.put(r.left); a.put(r.top); a.put(r.right); a.put(r.bottom); }
+        return a;
+    }
+
+    static String errore(String tipo, int id, String codice) {
+        try { return new JSONObject().put("tipo", tipo).put("id", id).put("errore", codice).toString(); } catch (Exception e) { return "{}"; }
+    }
+
+    /** Testo di Google su ogni pagina (in un thread: Tasks.await non va sul thread principale). */
+    private void ocr(int id, JSONArray pagine, JavaScriptReplyProxy reply) {
+        if (!playServices() || pagine == null) { reply.postMessage(errore("ocr", id, "non_disponibile")); return; }
+        if (lettore == null) lettore = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+        final TextRecognizer l = lettore;
+        new Thread(() -> {
+            String messaggio;
+            try {
+                JSONArray out = new JSONArray(); long totale = 0;
+                for (int k = 0; k < pagine.length() && k < MAX_PAGINE_SCAN; k++) {
+                    byte[] b = Base64.decode(pagine.getJSONObject(k).getString("dati"), Base64.NO_WRAP);
+                    totale += b.length; if (totale > MAX_BYTES) throw new Exception("troppo_grande");
+                    Bitmap bmp = BitmapFactory.decodeByteArray(b, 0, b.length);
+                    if (bmp == null) { out.put(new JSONObject().put("larghezza", 0).put("altezza", 0).put("testo", "").put("blocchi", new JSONArray())); continue; }
+                    Text t = Tasks.await(l.process(InputImage.fromBitmap(bmp, 0)));
+                    JSONArray blocchi = new JSONArray();
+                    for (Text.TextBlock blocco : t.getTextBlocks()) {
+                        JSONArray righe = new JSONArray();
+                        for (Text.Line riga : blocco.getLines()) {
+                            JSONArray parole = new JSONArray();
+                            for (Text.Element w : riga.getElements()) parole.put(new JSONObject().put("testo", w.getText()).put("box", riquadro(w.getBoundingBox())));
+                            righe.put(new JSONObject().put("testo", riga.getText()).put("box", riquadro(riga.getBoundingBox())).put("parole", parole));
+                        }
+                        blocchi.put(new JSONObject().put("testo", blocco.getText()).put("box", riquadro(blocco.getBoundingBox())).put("righe", righe));
+                    }
+                    out.put(new JSONObject().put("larghezza", bmp.getWidth()).put("altezza", bmp.getHeight()).put("testo", t.getText()).put("blocchi", blocchi));
+                    bmp.recycle();
+                }
+                messaggio = new JSONObject().put("tipo", "ocr").put("id", id).put("pagine", out).toString();
+            } catch (Exception e) {
+                messaggio = errore("ocr", id, "troppo_grande".equals(e.getMessage()) ? "troppo_grande" : "errore");
+            }
+            final String m = messaggio;
+            main.post(() -> reply.postMessage(m));
+        }).start();
+    }
+
+    /** Lettore di codici di Google: restituisce solo il valore letto (pagoPA, bonifico). Nessun pagamento. */
+    private void codice(int id, JavaScriptReplyProxy reply) {
+        if (!playServices()) { reply.postMessage(errore("codice", id, "non_disponibile")); return; }
+        GmsBarcodeScannerOptions opzioni = new GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE, Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_PDF417, Barcode.FORMAT_CODE_128)
+            .build();
+        GmsBarcodeScanning.getClient(this, opzioni).startScan()
+            .addOnSuccessListener(this, (Barcode b) -> {
+                try { reply.postMessage(new JSONObject().put("tipo", "codice").put("id", id).put("valore", b.getRawValue() == null ? "" : b.getRawValue()).put("formato", b.getFormat()).toString()); }
+                catch (Exception e) { reply.postMessage(errore("codice", id, "errore")); }
+            })
+            .addOnCanceledListener(this, () -> {
+                try { reply.postMessage(new JSONObject().put("tipo", "codice").put("id", id).put("annullata", true).toString()); } catch (Exception ignored) { }
+            })
+            .addOnFailureListener(this, e -> reply.postMessage(errore("codice", id, "non_disponibile")));
     }
 
     private void fineScansione(String messaggio) {
@@ -410,6 +498,6 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); apri(intent); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onDestroy() { if (lettore != null) { lettore.close(); lettore = null; } if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
     @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 }
