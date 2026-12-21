@@ -1,3 +1,19 @@
+# Current task — PDF-PRO fase 3: motore PDF pro — PRODUCT_OWNER_DECISION_REQUIRED (2026-12-21)
+- OWNER Claude Code; no branch yet (phase 3 not started: the brief says to verify EmbedPDF first and stop on any risk for an app sold on Play Store).
+- LICENSE CHECK (npm registry, packages downloaded and inspected 2026-12-21, nothing installed in the repo):
+  - EmbedPDF 3.8.0 (published 2026-12-16, five days ago, new major): @embedpdf/react, engine, engine-runtime, engine-runtime-wasm32, plugins → all Apache-2.0 (was MIT in 2.x). Apache-2.0 itself is fine for a paid app (keep LICENSE/NOTICE).
+  - The engine is `@embedpdf/engine-runtime-wasm32` (embedpdf.wasm, 7.9 MB). Its NOTICE says «Derived from PDFium; not affiliated with or endorsed by Google» — an independent PDFium fork whose source is not public (the brief already notes «fork PDFium in repo privato»).
+  - The binary contains third-party code (strings found: PDFium, FreeType, libjpeg-turbo, libpng, OpenJPEG, ICU 78, Abseil, Adobe font metrics). Their licenses (BSD-3, FTL, IJG/BSD, libpng, BSD-2, Unicode/ICU, Apache-2.0) require their notices in the app. The 3.8.0 package ships only the Apache LICENSE and a one-line NOTICE: no PDFium BSD text and no third-party notices (the old @embedpdf/pdfium 2.15.1, MIT, did ship LICENSE.pdfium).
+  - No network calls found in the engine/runtime JS (only documentation links): local use is compatible with «nessun dato esce dal telefono».
+- RISKS for a paid Play Store app: (1) closed-source 8 MB binary that cannot be audited or rebuilt — security fixes depend on one vendor, and its full component list cannot be proven; (2) incomplete attribution shipped by the vendor — Poliedra would have to write the third-party notices itself from what it can observe; (3) brand-new major version (2.x → 3.x restructure, license change), little field history.
+- PRODUCT_OWNER_DECISION_REQUIRED — options:
+  A. EmbedPDF 3.8 anyway: best result (true redaction keeping the other text, annotations, search), plus our own «Licenze di terze parti» page (PDFium BSD, FreeType FTL, libjpeg-turbo, libpng, OpenJPEG, ICU, Abseil). Accepts the closed fork.
+  B. No PDFium: pdf.js 6 (Apache-2.0) + pdf-lib (MIT), already in the app. Highlighter, notes, free text and pen as real PDF annotations with pdf-lib; search with the pdf.js text layer; redaction by burning the area (the page becomes an image without the hidden content, the rest of the text is put back as invisible OCR text, check by extracting the text after saving); image-only compression with pdf-lib. Fully auditable, lowest legal risk; redacted pages lose vector quality.
+  C. PDFium from public builds (e.g. pdfium-binaries, open source, with notices) and our own small wrapper: auditable and true redaction, but much more work and a bigger APK/web bundle.
+  Recommendation: B now (no legal unknowns, fits «tutto in locale»), keeping A/C open for later if the PO wants vector-quality redaction.
+- pdf.js unification to 6.x and the PWA workers are independent of this choice and are part of phase 3 too: not started, waiting for the decision.
+- NEXT: PO chooses A, B or C → phase 3 on a new branch.
+
 # Current task — PDF-PRO fase 2: OCR e codici Google (2026-12-21)
 - OWNER Claude Code; branch `claude/pdf-pro-fase2-ocr` from `claude/happy-ritchie-jccdz7` (phase 1, PR #432 green, not merged); PR targets master, so until #432 is merged its diff also shows phase 1.
 - PO 2026-12-21 (verbatim): "Ma non possiamo fare in modo da installare una sola volta quando finito ?" → plan proposed: phases 2 and 3 in a row without phone tests in between, one install of the final APK (0.1.4) and one combined OCR checklist at the end; PO: "Sì, procedi con fase 2 e 3".

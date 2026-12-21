@@ -5560,3 +5560,10 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - RISKS: ML Kit API written without a local SDK; play-services-mlkit-text-recognition 19.0.2 version as given in the brief (if it does not exist, CI will say so); pagoPA DataMatrix parsing tested only on synthetic data.
 - PO PHONE TESTS: deferred by PO decision to one install at the end (list will be in the phase 3 handoff; per-version lists in android/pdf/README.md).
 - NEXT ACTION: CI green on PR 2 → phase 3.
+
+## Handoff — PDF-PRO fase 3: verifica licenza EmbedPDF → PRODUCT_OWNER_DECISION_REQUIRED (2026-12-21)
+- TASK PDF-PRO phase 3; OWNER Claude Code; no branch (stopped before starting, as the brief requires on license risk). Recorded on branch `claude/pdf-pro-fase2-ocr` (PR #433).
+- COMPLETED: npm packages of EmbedPDF 2.15.1 and 3.8.0 inspected in the session scratchpad (licenses, NOTICE, wasm strings, network calls). Findings and options A/B/C with recommendation in current-task.md «PDF-PRO fase 3».
+- DATABASE: none. TESTS: none (no code). FILES: docs/coordination only.
+- RISKS: see current-task.md (closed PDFium fork, missing third-party notices in 3.8.0, five-day-old major).
+- NEXT ACTION: PO decision A / B / C. Phone tests of phases 1–2 remain deferred to one install at the end (APK 0.1.4 from PR #433, list «0.1.3» + «0.1.4» in android/pdf/README.md).
