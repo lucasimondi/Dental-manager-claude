@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- POLIEDRA-PDF-PRO fase 1: fondo Pastello (#F6F2FD, --pol-bg) dietro barra dell'ora e di navigazione, icone scure.
+     Il tema chiaro dice alla WebView prefers-color-scheme: light; values-night la porta sullo scuro. -->
+<resources>
+ <color name="sfondo">#F6F2FD</color>
+ <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+  <item name="android:windowBackground">@color/sfondo</item>
+  <item name="android:statusBarColor">@color/sfondo</item>
+  <item name="android:navigationBarColor">@color/sfondo</item>
+  <item name="android:windowLightStatusBar">true</item>
+ </style>
+</resources>

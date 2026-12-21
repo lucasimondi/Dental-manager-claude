@@ -5539,3 +5539,21 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - RISKS: APK not yet tried on a real phone; the key backup is only the PO's copy (CHIAVE-POLIEDRA-PDF.txt) — losing it means uninstalling to update.
 - NEXT ACTION: PO installs https://github.com/lucasimondi/Dental-manager-claude/releases/download/pdf-android/poliedra-pdf.apk and reports; then phase 2 (offline store version, local profile, Google Play Billing Pro, privacy policy, AAB).
 
+
+## Handoff — POLIEDRA-PDF-PRO fase 1: scanner Google + barra di stato (2026-12-21)
+- TASK POLIEDRA-PDF-PRO phase 1 of 5. Previous agent: none (new task). OWNER Claude Code. BRANCH `claude/beautiful-meitner-6nc26x` from master 2997c1f.
+- OBJECTIVE: the camera never opened in the APK and the status bar showed white icons on white; use Google's document scanner and make the bars readable.
+- COMPLETED: see current-task.md PHASE 1 (ML Kit scanner over the existing bridge, camera fallback with permission limited to video and the trusted origin, capture → phone camera, Pastello bars with dark/light icons, web uses the scanner when the APK offers it).
+- FILES: android/pdf/app/build.gradle, AndroidManifest.xml, MainActivity.java, res/xml/file_paths.xml, new res/values/themes.xml, res/values-v27/themes.xml, res/values-night/themes.xml; personal/src/pdf/nativo.js, personal/src/main.jsx, personal/src/Aggiungi.jsx, personal/src/pdf/PdfHome.jsx, personal/src/scan/ScanHome.jsx; tests/appPdf.test.mjs, tests/visual/personal-app-pdf.mjs; docs/coordination/*.
+- DATABASE: none. Privacy: ML Kit scanner runs on the phone (Google Play services module), pages go only to the page in memory; nothing is uploaded.
+- TESTS: npm test 2279/2279; build:personal PASS; visual personal-app-pdf, scan-hub, personal-scan PASS; javac type-check PASS. CI: see PR.
+- RISKS: ML Kit needs Google Play services and ~1.7 GB RAM; if it is missing or fails the page falls back to its own camera. First use may download the scanner module (needs network once). Not tried on a real phone.
+- WHAT TO TRY ON THE OPPO (after the PR's CI is green; the APK is the CI artifact «poliedra-pdf-debug-apk» of the PR, or the release pdf-android after merge):
+  1. Install APK 0.1.3 over 0.1.2 (same key, no uninstall). Open Poliedra PDF: the clock and battery must be dark on a lavender background, the navigation bar too; the page must start right under the clock (no empty band, no overlap).
+  2. Phone in dark mode: the bars become dark plum (#16122A) with light icons and the page goes dark; switch back to light while the app is open → bars follow.
+  3. Home › «Scansiona» (grid), «Da Scan» and the round button: Google's scanner opens (first time it may say it is downloading). Scan 2–3 pages, also try «Importa» from gallery, then «Salva»: the pages appear in «Scanner» already cut and straight, no «Raddrizzata» label; Annulla in the Google scanner returns to the Home with nothing added.
+  4. In «Scanner», «Scatta» and «Scatta un'altra pagina»: Google's scanner again, new pages are appended.
+  5. Fallback: in Personal › + › Documento inside the app, if Google's scanner is missing, the live camera asks for the Camera permission once and opens; deny it → the page offers files instead (no crash).
+  6. «Apri con», «Condividi», «Salva» still work as in 0.1.2.
+  Web (Vercel preview of the PR, /pdf/ and /scan/ on the phone browser): nothing must change outside the APK — Scansiona still opens the page's live camera.
+- NEXT ACTION: PO tries the list above and answers OK (or what is wrong); PO re-sends the text of phases 2–5 from the SCAN icon SVG onward (the message was truncated). Then phase 2 on a new branch.

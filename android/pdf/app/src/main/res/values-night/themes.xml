@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tema scuro del telefono: fondo #16122A (--pol-bg scuro) e icone chiare; la pagina segue lo scuro. -->
+<resources>
+ <color name="sfondo">#16122A</color>
+ <style name="Tema" parent="android:Theme.Material.NoActionBar">
+  <item name="android:windowBackground">@color/sfondo</item>
+  <item name="android:statusBarColor">@color/sfondo</item>
+  <item name="android:navigationBarColor">@color/sfondo</item>
+ </style>
+</resources>
