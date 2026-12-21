@@ -1,7 +1,7 @@
 // Documenti — archivia un file (foto, PDF, scansione): da qui vanno anche bollette e foto degli album.
 import { useEffect, useRef, useState } from 'react';
 import { archivioDb } from '../../lib/supabasePersonal.js';
-import { caricaDocumento, pagamentoDaDocumento } from '../../lib/archivio.js';
+import { caricaDocumento, pagamentoDaDocumento, aggiornaScadenza } from '../../lib/archivio.js';
 import { catalogaFoto } from '../../lib/foto.js';
 import { mettiInSalute } from '../../lib/salute.js';
 import { collega } from '../../lib/mieCose.js';
@@ -10,6 +10,7 @@ import { tokenSessione } from '../../ui.jsx';
 import { IconaFotocamera, IconaFile, IconaScansiona } from '../../Icone.jsx';
 import { Segmenti } from '../../ui.jsx';
 import { ArchiviaStudio } from './ArchiviaStudio.jsx';
+import { numeroEuro } from '../../pdf/proposte.js';
 import TipoETag, { ricordaTipoETag } from '../../../../shared/documenti/TipoETag.jsx';
 
 export function PaginaCarica({ opzioni, file: fileIniziale, ctx, sostituisci }) {
@@ -26,6 +27,12 @@ export function PaginaCarica({ opzioni, file: fileIniziale, ctx, sostituisci }) 
   // ACQUISISCI-UNICO: dal tasto unico si sceglie dove archiviare (Personale o Studio · paziente).
   const [dove, setDove] = useState('personale');
   const [tag, setTag] = useState([]); // DOCUMENTI-TAG: tag per trovarlo dopo
+  // PDF-PRO fase 2: codice pagoPA / bonifico letto nello scanner → importo e scadenza precompilati, modificabili.
+  // Diventa solo un promemoria nei pagamenti da fare: nessun pagamento parte da qui.
+  const letto = opzioni.pagamentoLetto || null;
+  const [importo, setImporto] = useState(letto?.importo != null ? String(letto.importo).replace('.', ',') : '');
+  const [scadenza, setScadenza] = useState(letto?.scadenza || '');
+  const [daPagare, setDaPagare] = useState(Boolean(letto));
   const fotocamera = useRef(null);
   const archivio = useRef(null);
   const autoAvviato = useRef(false);
@@ -58,6 +65,14 @@ export function PaginaCarica({ opzioni, file: fileIniziale, ctx, sostituisci }) 
       // Da La mia salute: il documento resta lì anche se la lettura cambia categoria.
       if (r.id && opzioni.salute) await mettiInSalute(archivioDb, r.id).catch(() => {});
       aggiorna();
+      // PDF-PRO fase 2: avviso pagoPA / bonifico letto dal codice → promemoria nei pagamenti da fare.
+      if (r.id && letto && daPagare) {
+        const [primo] = await pagamentoDaDocumento(archivioDb, r.id, {});
+        const s = primo ? { ...primo, ...(await aggiornaScadenza(archivioDb, primo.id, { descrizione: descrizione || letto.nome, importo: numeroEuro(importo) ?? '', ...(scadenza ? { data: scadenza } : {}) })) } : null;
+        aggiorna();
+        mostra('Aggiunto ai pagamenti da fare: controlla importo e scadenza');
+        if (s) { sostituisci({ tipo: 'pagamento', s }); return; }
+      }
       // Da Conti: il documento diventa (o si collega a) un pagamento da fare.
       if (r.id && (opzioni.pagamento || opzioni.pagamentoId)) {
         const [primo] = await pagamentoDaDocumento(archivioDb, r.id, { categoria: opzioni.categoriaPagamento || null, pagamentoId: opzioni.pagamentoId || null });
@@ -129,6 +144,14 @@ export function PaginaCarica({ opzioni, file: fileIniziale, ctx, sostituisci }) 
           </select>
         </label>
       </div>
+      {letto && <div className="pp-letto-codice">
+        <p className="pp-riga-meta">{letto.tipo === 'pagopa' ? `Avviso pagoPA${letto.codiceAvviso ? ` · codice ${letto.codiceAvviso}` : ''}` : `Bonifico${letto.iban ? ` · ${letto.iban}` : ''}`}: dati letti dal codice, controllali.</p>
+        <div className="pp-due">
+          <label className="pp-campo"><span>Importo (€)</span><input inputMode="decimal" value={importo} onChange={(e) => setImporto(e.target.value)} placeholder="0,00" /></label>
+          <label className="pp-campo"><span>Scadenza</span><input type="date" value={scadenza} onChange={(e) => setScadenza(e.target.value)} /></label>
+        </div>
+        <label className="pp-interruttore"><input type="checkbox" checked={daPagare} onChange={(e) => setDaPagare(e.target.checked)} /><span>Aggiungi ai pagamenti da fare (solo promemoria, non paga nulla)</span></label>
+      </div>}
       <TipoETag tag={tag} onTag={setTag} />
       <label className="pp-campo"><span>Fascicolo</span>
         <select className="pp-select" value={fascicolo} onChange={(e) => setFascicolo(e.target.value)}>

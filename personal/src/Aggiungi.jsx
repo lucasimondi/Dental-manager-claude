@@ -10,7 +10,8 @@ import { Segmenti } from './ui.jsx';
 import { Angoli } from './Angoli.jsx';
 import { Fotocamera, fotocameraDisponibile } from './scan/Fotocamera.jsx';
 import { ScegliPoliedron } from './scan/ScegliPoliedron.jsx';
-import { conScannerGoogle, ponte } from './pdf/nativo.js';
+import { conScannerGoogle, ponte, capacitaApk, codiceNativo } from './pdf/nativo.js';
+import { propostaTitolo, trovaScadenza, leggiCodicePagamento, euro } from './pdf/proposte.js';
 import { useDocumentiInFinestra } from './lib/portale.js';
 import { preparaFile, comeFile } from './lib/condividi.js';
 import { tokenSessione } from './ui.jsx';
@@ -128,8 +129,35 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
   const [camera, setCamera] = useState(() => Boolean(opzioni.fotocamera && !initialFiles?.length && !ponte() && fotocameraDisponibile()));
   const attesa = useRef([]);
   const [daPoliedron, setDaPoliedron] = useState(false); // SCAN-POLIEDRON: scegli dall'archivio
+  // PDF-PRO fase 2: dopo ogni scansione Google l'OCR (ML Kit, sul telefono) propone il titolo — solo una
+  // proposta da accettare — e ricorda il testo per trovare la scadenza; «Leggi codice» legge pagoPA / bonifico.
+  const [proposta, setProposta] = useState(null);
+  const [codice, setCodice] = useState(null);
+  const [puoCodice, setPuoCodice] = useState(false);
+  const testoLetto = useRef('');
+  useEffect(() => { let vivo = true; capacitaApk().then((c) => vivo && setPuoCodice(c.includes('codice_google'))); return () => { vivo = false; }; }, []);
+  const proponi = async (file) => {
+    try {
+      const { leggiImmagine } = await import('./pdf/ocr.js');
+      const r = await leggiImmagine(file, { soloGoogle: true });
+      if (!r?.testo) return;
+      testoLetto.current = r.testo;
+      const p = propostaTitolo(r.testo);
+      if (p) setProposta(p);
+      setCodice((c) => (c && !c.scadenza ? { ...c, scadenza: trovaScadenza(r.testo) } : c));
+    } catch { /* la proposta è facoltativa */ }
+  };
+  const leggiCodice = async () => {
+    const r = await codiceNativo();
+    if (!r || r.annullata) return;
+    if (r.errore) { mostra('Lettura del codice non riuscita. Riprova.'); return; }
+    const info = leggiCodicePagamento(r.valore);
+    if (!info) { mostra('Codice letto, ma non è un avviso pagoPA né un bonifico.'); return; }
+    setCodice({ ...info, scadenza: info.scadenza || trovaScadenza(testoLetto.current) });
+    setNome((n) => n.trim() || info.nome);
+  };
   const apriScatto = async () => {
-    if (await conScannerGoogle({ onFiles: (files) => aggiungiRef.current(files), mostra })) return;
+    if (await conScannerGoogle({ onFiles: (files) => { aggiungiRef.current(files); if (files[0]) proponi(files[0]); }, mostra })) return;
     if (fotocameraDisponibile()) setCamera(true); else scatto.current.click();
   };
   useEffect(() => { if (opzioni.fotocamera && !initialFiles?.length && ponte()) apriScatto(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -212,7 +240,10 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
     else setDaPoliedron(true);
   };
   useEffect(() => {
-    if (initialFiles?.length && ricevuti.current !== initialFiles) { ricevuti.current = initialFiles; void aggiungi(initialFiles); }
+    if (initialFiles?.length && ricevuti.current !== initialFiles) {
+      ricevuti.current = initialFiles; void aggiungi(initialFiles);
+      if (initialFiles[0]?.giaRitagliata) proponi(initialFiles[0]); // scansione Google partita dalla Home
+    }
   }, [initialFiles]); // eslint-disable-line react-hooks/exhaustive-deps
   const modificaFoto = async (fn) => {
     if (inCorso.current) return;
@@ -242,7 +273,7 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
   const pronta = !lavoro && pronto?.file && pronto.chiave === chiave;
   // SCAN-HUB: in Scan i PDF archiviati, inviati o scaricati restano nei Recenti del telefono.
   const ricorda = (files) => ctx.ricorda?.(files);
-  const archiviaFile = (file) => { ricorda([file]); sostituisci({ tipo: 'carica', file, opzioni: { ...opzioni, descrizione: file.name.replace(/\.pdf$/i, ''), scelto: true, soloArchiviazione: true, nonAnalizzare: true } }); };
+  const archiviaFile = (file) => { ricorda([file]); sostituisci({ tipo: 'carica', file, opzioni: { ...opzioni, descrizione: file.name.replace(/\.pdf$/i, ''), scelto: true, soloArchiviazione: true, nonAnalizzare: true, ...(codice ? { pagamentoLetto: codice } : {}) } }); };
   const archivia = () => { if (pronta) archiviaFile(pronto.file); };
   const modifica = async (elementi) => {
     if (inCorso.current) return;
@@ -281,6 +312,7 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
         <button className="pp-bottone pp-bottone-chiaro" onClick={() => altriFile.current.click()}><IconaFile size={20} /> PDF e file</button>
         <button className="pp-bottone pp-bottone-chiaro" onClick={scegliDaPoliedron}><IconaDocumenti size={20} /> Poliedron</button>
       </div>
+      {puoCodice && <button className="pp-bottone pp-bottone-chiaro pp-bottone-largo pp-leggi-codice" onClick={leggiCodice}><IconaScansiona size={20} /> Leggi codice pagoPA o QR bonifico</button>}
       {pagine.length === 0 && <p className="pp-riga-meta pp-spiegazione">Scatta le pagine: inquadra il foglio su un piano scuro, lo scanner lo riconosce e scatta da solo quando sei fermo. Ombre tolte, foglio raddrizzato; tocca ✂ per sistemare gli angoli.</p>}
       <div className="scan-opzioni">
         <label><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Raddrizza automatico</label>
@@ -319,6 +351,19 @@ export function PaginaScansione({ ctx, sostituisci, opzioni = {}, files: initial
           <label className="pp-campo"><span>Nome (facoltativo)</span>
             <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Es. Referto ecografia" />
           </label>
+          {proposta && proposta !== nome.trim() && (
+            <div className="pp-proposta" role="status">
+              <span>Titolo proposto<strong>{proposta}</strong></span>
+              <button className="pp-bottone pp-bottone-chiaro" onClick={() => { setNome(proposta); setProposta(null); }}>Usa</button>
+              <button className="pp-icona-bottone pp-piccolo" aria-label="Ignora il titolo proposto" onClick={() => setProposta(null)}><IconaChiudi size={16} /></button>
+            </div>
+          )}
+          {codice && (
+            <div className="pp-proposta pp-codice-letto" role="status">
+              <span>{codice.tipo === 'pagopa' ? 'Avviso pagoPA' : 'Bonifico'}<strong>{[codice.importo != null && euro(codice.importo), codice.scadenza && `scadenza ${codice.scadenza.split('-').reverse().join('/')}`].filter(Boolean).join(' · ') || codice.nome}</strong></span>
+              <button className="pp-icona-bottone pp-piccolo" aria-label="Togli il codice letto" onClick={() => setCodice(null)}><IconaChiudi size={16} /></button>
+            </div>
+          )}
           <div className="pp-invio-salute">
             <button disabled={!pronta} onClick={() => invia('mail')}><IconaEmail size={18} /> Mail</button>
             <button className="pp-whatsapp" disabled={!pronta} onClick={() => invia('whatsapp')}><IconaChat size={18} /> WhatsApp</button>

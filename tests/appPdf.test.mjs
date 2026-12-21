@@ -229,7 +229,7 @@ test('PDF-PRO pagina: Scatta, Home PDF e Home Scan usano lo scanner Google; pagi
 
 test('PDF-PRO APK 0.1.3: scanner Google, permesso fotocamera solo VIDEO_CAPTURE, <input capture> con la fotocamera', () => {
   const gradle = readFileSync('android/pdf/app/build.gradle', 'utf8');
-  assert.match(gradle, /versionCode 4; versionName '0\.1\.3'/);
+  assert.ok(Number(/versionCode (\d+);/.exec(gradle)[1]) >= 4, 'versionCode almeno 4 (0.1.3)');
   assert.match(gradle, /play-services-mlkit-document-scanner:16\.0\.0/);
   const man = readFileSync('android/pdf/app/src/main/AndroidManifest.xml', 'utf8');
   assert.match(man, /android\.permission\.CAMERA/);
@@ -253,4 +253,41 @@ test('PDF-PRO APK 0.1.3: scanner Google, permesso fotocamera solo VIDEO_CAPTURE,
   assert.match(java, /params\.isCaptureEnabled\(\) && accettaFoto\(mime\)/);
   assert.match(java, /ACTION_IMAGE_CAPTURE/); assert.match(java, /svuota\("scatti"\)/);
   assert.doesNotMatch(java, /addJavascriptInterface/);
+});
+
+/* ---------- PDF-PRO fase 2: OCR e codici di Google nell'APK ---------- */
+import { ocrNativo, codiceNativo, leggiOcr } from '../personal/src/pdf/nativo.js';
+
+test('PDF-PRO fase 2 ponte: OCR e codice con id; senza capacità → null (Tesseract / niente lettore)', async () => {
+  assert.equal(await ocrNativo(['x'], {}), null); assert.equal(await codiceNativo({}), null);
+  const senza = apkFinto((m, r) => m.tipo === 'capacita' && r({ tipo: 'capacita', elenco: ['scanner_google'] }));
+  assert.equal(await ocrNativo(['x'], senza.win), null); assert.equal(await codiceNativo(senza.win), null);
+  const { win, inviati } = apkFinto((m, r) => {
+    if (m.tipo === 'capacita') r({ tipo: 'capacita', elenco: ['scanner_google', 'ocr_google', 'codice_google'] });
+    if (m.tipo === 'ocr') r({ tipo: 'ocr', id: m.id, pagine: [{ larghezza: 100, altezza: 200, testo: 'Ciao', blocchi: [{ testo: 'Ciao', box: [1, 2, 3, 4], righe: [{ testo: 'Ciao', box: [1, 2, 3, 4], parole: [{ testo: 'Ciao', box: [1, 2, 3, 4] }] }] }] }] });
+    if (m.tipo === 'codice') r({ tipo: 'codice', id: m.id, valore: 'PAGOPA|002|301000000012345678|01234567890|8450', formato: 256 });
+  });
+  const [o, c] = await Promise.all([ocrNativo(['QUJD'], win), codiceNativo(win)]);
+  assert.equal(o.pagine[0].testo, 'Ciao'); assert.deepEqual(o.pagine[0].blocchi[0].righe[0].parole[0].box, [1, 2, 3, 4]);
+  assert.equal(c.valore.startsWith('PAGOPA|'), true); assert.equal(c.formato, 256);
+  const ocr = inviati.find((m) => m.tipo === 'ocr'); assert.deepEqual(ocr.pagine, [{ mime: 'image/jpeg', dati: 'QUJD' }]);
+  assert.notEqual(ocr.id, inviati.find((m) => m.tipo === 'codice').id);
+  assert.deepEqual(leggiOcr({ tipo: 'ocr', errore: 'non_disponibile' }), { errore: 'non_disponibile' });
+  assert.deepEqual(leggiOcr({ tipo: 'ocr', pagine: [{ blocchi: [{ box: 'x', righe: [{ parole: [{ testo: 5, box: [1] }] }] }] }] }).pagine[0].blocchi[0].righe[0].parole[0], { testo: '5', box: null });
+  const annullato = apkFinto((m, r) => r(m.tipo === 'capacita' ? { tipo: 'capacita', elenco: ['codice_google'] } : { tipo: 'codice', id: m.id, annullata: true }));
+  assert.deepEqual(await codiceNativo(annullato.win), { annullata: true });
+});
+
+test('PDF-PRO APK 0.1.4: dipendenze ML Kit OCR e codici, moduli scaricati all\'installazione, ponte ocr/codice', () => {
+  const gradle = readFileSync('android/pdf/app/build.gradle', 'utf8');
+  assert.match(gradle, /versionCode 5; versionName '0\.1\.4'/);
+  assert.match(gradle, /play-services-mlkit-text-recognition:19\.0\.2/);
+  assert.match(gradle, /play-services-code-scanner:16\.1\.0/);
+  assert.match(readFileSync('android/pdf/app/src/main/AndroidManifest.xml', 'utf8'), /com\.google\.mlkit\.vision\.DEPENDENCIES" android:value="ocr,barcode_ui"/);
+  const java = readFileSync('android/pdf/app/src/main/java/it/poliedrasoft/pdf/MainActivity.java', 'utf8');
+  assert.match(java, /"ocr"\.equals\(tipo\)/); assert.match(java, /"codice"\.equals\(tipo\)/);
+  assert.match(java, /TextRecognizerOptions\.DEFAULT_OPTIONS/); assert.match(java, /Tasks\.await\(l\.process\(InputImage\.fromBitmap\(bmp, 0\)\)\)/);
+  assert.match(java, /FORMAT_QR_CODE, Barcode\.FORMAT_DATA_MATRIX/);
+  assert.match(java, /elenco\.put\("ocr_google"\); elenco\.put\("codice_google"\)/);
+  assert.doesNotMatch(java, /addJavascriptInterface|ACTION_PAY|Intent\.ACTION_VIEW, Uri\.parse\("upi/);
 });

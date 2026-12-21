@@ -5550,3 +5550,20 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - RISKS: ML Kit API used from documentation memory, compiled only in CI; the Google scanner module downloads on first use (needs Play Store/Internet once); scan results are base64 over the bridge (up to 40 MB, same as «Apri con»).
 - WHAT THE PO MUST TRY ON THE OPPO: list «0.1.3 — scanner Google e fotocamera» in android/pdf/README.md (Scansiona from Home PDF, cancel, gallery import, Scatta inside the scanner, 25–30 pages, Estrai testo → Scatta opens the phone camera, permission denied → file picker).
 - NEXT ACTION: PO installs the APK from the PR artifact (or after «Mergia» from release pdf-android), runs the list and gives OK; only then phase 2 (OCR and codes, APK 0.1.4) on a new branch.
+
+## Handoff — PDF-PRO fase 2: OCR e codici Google (2026-12-21)
+- TASK PDF-PRO phase 2; OWNER Claude Code (previous: Claude Code, phase 1); BRANCH `claude/pdf-pro-fase2-ocr` (from phase 1 branch).
+- OBJECTIVE: ML Kit OCR and code scanner in the APK (0.1.4), title proposal after scans, pagoPA/bonifico codes prefilling the save sheet. Read only, no payments.
+- COMPLETED: see current-task.md «PDF-PRO fase 2». Files: android/pdf/app/build.gradle, AndroidManifest.xml, MainActivity.java, README.md; personal/src/pdf/nativo.js, ocr.js, testo.js, proposte.js (new), Aggiungi.jsx, sezioni/documenti/Carica.jsx, lib/pdfUnico.js, personal.css; tests/appPdf.test.mjs, tests/pdfProposte.test.mjs (new), tests/visual/personal-app-pdf.mjs.
+- DATABASE: none (scadenze rows created through the existing functions only when the PO ticks the option and archives).
+- TESTS: npm test 2287/2287; build:personal PASS; visual personal-app-pdf, personal-scan, scan-hub, personal-pdf PASS. Android assemble/lint in CI.
+- RISKS: ML Kit API written without a local SDK; play-services-mlkit-text-recognition 19.0.2 version as given in the brief (if it does not exist, CI will say so); pagoPA DataMatrix parsing tested only on synthetic data.
+- PO PHONE TESTS: deferred by PO decision to one install at the end (list will be in the phase 3 handoff; per-version lists in android/pdf/README.md).
+- NEXT ACTION: CI green on PR 2 → phase 3.
+
+## Handoff — PDF-PRO fase 3: verifica licenza EmbedPDF → PRODUCT_OWNER_DECISION_REQUIRED (2026-12-21)
+- TASK PDF-PRO phase 3; OWNER Claude Code; no branch (stopped before starting, as the brief requires on license risk). Recorded on branch `claude/pdf-pro-fase2-ocr` (PR #433).
+- COMPLETED: npm packages of EmbedPDF 2.15.1 and 3.8.0 inspected in the session scratchpad (licenses, NOTICE, wasm strings, network calls). Findings and options A/B/C with recommendation in current-task.md «PDF-PRO fase 3».
+- DATABASE: none. TESTS: none (no code). FILES: docs/coordination only.
+- RISKS: see current-task.md (closed PDFium fork, missing third-party notices in 3.8.0, five-day-old major).
+- NEXT ACTION: PO decision A / B / C. Phone tests of phases 1–2 remain deferred to one install at the end (APK 0.1.4 from PR #433, list «0.1.3» + «0.1.4» in android/pdf/README.md).

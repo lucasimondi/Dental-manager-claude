@@ -22,6 +22,8 @@
     <data android:mimeType="image/*"/>
    </intent-filter>
   </activity>
+  <!-- PDF-PRO fase 2: Play Store scarica subito i moduli OCR e lettore di codici (altrimenti al primo uso) -->
+  <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr,barcode_ui"/>
   <provider android:name="androidx.core.content.FileProvider" android:authorities="it.poliedrasoft.pdf.file" android:exported="false" android:grantUriPermissions="true">
    <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
   </provider>

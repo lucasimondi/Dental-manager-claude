@@ -53,7 +53,9 @@ try {
           window.__inviati = [];
           window.PoliedraPdf = { postMessage(m) { const x = JSON.parse(m); window.__inviati.push(x.tipo);
             const r = (y) => setTimeout(() => window.PoliedraPdf.onmessage({ data: JSON.stringify(y) }), 30);
-            if (x.tipo === 'capacita') r({ tipo: 'capacita', elenco: ['scanner_google'] });
+            if (x.tipo === 'capacita') r({ tipo: 'capacita', elenco: ['scanner_google', 'ocr_google', 'codice_google'] });
+            if (x.tipo === 'ocr') r({ tipo: 'ocr', id: x.id, pagine: [{ larghezza: 400, altezza: 560, testo: '', blocchi: [{ testo: '', box: [40, 50, 360, 90], righe: ['LUCE E GAS ESEMPIO', 'Totale da pagare 84,50 €', 'Scadenza 12/03/2026'].map((t, i) => ({ testo: t, box: [40, 50 + i * 40, 360, 80 + i * 40], parole: t.split(' ').map((w, j) => ({ testo: w, box: [40 + j * 60, 50 + i * 40, 90 + j * 60, 80 + i * 40] })) })) }] }] });
+            if (x.tipo === 'codice') r({ tipo: 'codice', id: x.id, valore: 'PAGOPA|002|301000000012345678|01234567890|8450', formato: 256 });
             if (x.tipo === 'scansiona') r(esito === 'annullata' ? { tipo: 'scansione', annullata: true } : { tipo: 'scansione', files: [1, 2].map((n) => ({ nome: `Scansione ${n}.jpg`, mime: 'image/jpeg', dati })) });
           } };
         }, [jpeg, esito]);
@@ -69,7 +71,20 @@ try {
           await p3.locator('.pp-scansione-pagina img').nth(1).waitFor();
           assert.equal(await p3.locator('.pp-scansione-pagina').count(), 2);
           assert.equal(await p3.locator('.pp-scan-auto').count(), 0, 'pagine Google: nessuna prospettiva rifatta');
+          // PDF-PRO fase 2: l'OCR propone il titolo (non lo applica); «Leggi codice» legge l'avviso pagoPA.
+          await p3.locator('.pp-proposta strong', { hasText: 'LUCE E GAS ESEMPIO - 12-03-2026 - 84,50 euro' }).waitFor();
+          assert.equal(await p3.locator('input[placeholder="Es. Referto ecografia"]').inputValue(), '', 'la proposta non rinomina da sola');
+          await p3.locator('.pp-leggi-codice').click();
+          await p3.locator('.pp-codice-letto strong', { hasText: '84,50 € · scadenza 12/03/2026' }).waitFor();
+          assert.equal(await p3.locator('input[placeholder="Es. Referto ecografia"]').inputValue(), 'Avviso pagoPA 345678');
           await p3.screenshot({ path: `${out}/${schema}-4-scanner-google.png` });
+          await p3.locator('.pp-proposta').first().getByRole('button', { name: 'Usa' }).click();
+          assert.equal(await p3.locator('input[placeholder="Es. Referto ecografia"]').inputValue(), 'LUCE E GAS ESEMPIO - 12-03-2026 - 84,50 euro');
+          await p3.locator('.scan-output-actions .pp-bottone', { hasText: 'Archivia il PDF' }).click();
+          await p3.locator('.pp-letto-codice input[type="date"]').waitFor();
+          assert.equal(await p3.locator('.pp-letto-codice input[type="date"]').inputValue(), '2026-03-12');
+          assert.equal(await p3.locator('.pp-letto-codice input[inputmode="decimal"]').inputValue(), '84,5');
+          await p3.screenshot({ path: `${out}/${schema}-5-salva-pagopa.png` });
         }
         await p3.close();
       }

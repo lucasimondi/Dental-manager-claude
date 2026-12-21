@@ -5,7 +5,7 @@ export const tipoFile = (f) => (f?.type === 'application/pdf' || /\.pdf$/i.test(
   : (f?.type || '').startsWith('image/') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f?.name || '') ? 'immagine' : 'altro');
 
 export function nomePdf(titolo = 'Documenti') {
-  return `${String(titolo).replace(/[^\w\- àèéìòù]+/gi, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Documenti'}.pdf`;
+  return `${String(titolo).replace(/[^\w\-, àèéìòù]+/gi, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Documenti'}.pdf`;
 }
 
 export async function unisciInPdf(files, titolo = 'Documenti', strumenti = {}) {
