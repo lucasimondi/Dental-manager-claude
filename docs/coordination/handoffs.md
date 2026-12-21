@@ -5555,5 +5555,5 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
   4. In «Scanner», «Scatta» and «Scatta un'altra pagina»: Google's scanner again, new pages are appended.
   5. Fallback: in Personal › + › Documento inside the app, if Google's scanner is missing, the live camera asks for the Camera permission once and opens; deny it → the page offers files instead (no crash).
   6. «Apri con», «Condividi», «Salva» still work as in 0.1.2.
-  Web (Vercel preview of the PR, /pdf/ and /scan/ on the phone browser): nothing must change outside the APK — Scansiona still opens the page's live camera.
+  Web (Vercel preview of the PR, phone browser, link valid until 2026-12-22 11:11 UTC): https://dental-manager-git-claude-beautiful-meitn-25e0d9-acmeproduction.vercel.app/poliedron/pdf/?_vercel_share=mALd3tbDCpvayt2CsHwJCQIW8sKaMOij — then /poliedron/scan/ on the same address. Nothing must change outside the APK: Scansiona still opens the page's live camera.
 - NEXT ACTION: PO tries the list above and answers OK (or what is wrong); PO re-sends the text of phases 2–5 from the SCAN icon SVG onward (the message was truncated). Then phase 2 on a new branch.
