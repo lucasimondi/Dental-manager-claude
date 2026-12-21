@@ -5,6 +5,7 @@
 import { useRef, useState } from 'react';
 import { RecentiFile } from './RecentiFile.jsx';
 import { ScegliPoliedron } from './ScegliPoliedron.jsx';
+import { conScannerGoogle } from '../pdf/nativo.js';
 import {
   IconaScansiona, IconaFile, IconaTessera, IconaTesto, IconaFotocamera, IconaFoto, IconaDocumenti,
   IconaPortafoglio, IconaGraffetta,
@@ -25,6 +26,8 @@ export const STRUMENTI_SCAN = [
 export function ScanHome({ ctx, versioneRecenti, onStrumento, onFiles, coperta = false }) {
   const [daPoliedron, setDaPoliedron] = useState(false); // SCAN-POLIEDRON
   const album = useRef(null), daFile = useRef(null), camera = useRef(null);
+  // PDF-PRO fase 1: nell'APK lo scanner Google si apre subito dalla Home; annullato → si resta qui.
+  const scansiona = async () => { if (!(await conScannerGoogle({ onFiles, mostra: ctx.mostra }))) onStrumento('scanner'); };
 
   return (
     <div className="scan-home">
@@ -33,7 +36,7 @@ export function ScanHome({ ctx, versioneRecenti, onStrumento, onFiles, coperta =
       <input ref={daFile} type="file" accept="application/pdf,image/*,.heic,.heif" multiple hidden onChange={(e) => { onFiles([...e.target.files]); e.target.value = ''; }} />
 
       <div className="scan-hero">
-        <button className="scan-hero-grande" onClick={() => onStrumento('scanner')}>
+        <button className="scan-hero-grande" onClick={scansiona}>
           <strong>Scanner</strong><span>Fogli, ricevute, referti → PDF</span>
           <span className="scan-hero-icona" aria-hidden="true"><IconaScansiona size={46} /></span>
         </button>
@@ -62,7 +65,7 @@ export function ScanHome({ ctx, versioneRecenti, onStrumento, onFiles, coperta =
       <RecentiFile ctx={ctx} versione={versioneRecenti} />
 
       {daPoliedron && <ScegliPoliedron onChiudi={() => setDaPoliedron(false)} onScegli={(files) => { setDaPoliedron(false); onFiles(files); }} />}
-      {!coperta && <button className="scan-fab" aria-label="Scatta e scansiona" onClick={() => onStrumento('scanner')}><IconaFotocamera size={28} /></button>}
+      {!coperta && <button className="scan-fab" aria-label="Scatta e scansiona" onClick={scansiona}><IconaFotocamera size={28} /></button>}
     </div>
   );
 }

@@ -1,9 +1,12 @@
 package it.poliedrasoft.pdf;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.IntentSender;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -23,6 +26,11 @@ import androidx.core.content.FileProvider;
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
+import com.google.android.gms.common.ConnectionResult;
+import com.google.android.gms.common.GoogleApiAvailabilityLight;
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions;
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning;
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -43,26 +51,38 @@ import org.json.JSONObject;
  * nessuna copia su disco) e passa alla pagina /pdf/, che lo apre nel gestore PDF. Il salvataggio nell'archivio
  * avviene nella pagina con la sessione di Personal. Per «Condividi» il PDF va in una cartella temporanea della
  * cache (svuotata alla condivisione successiva e a ogni avvio); «Salva» lo scrive dove sceglie l'utente.
+ *
+ * PDF-PRO fase 1 (PO 2026-12-21): {tipo:'capacita'} → elenco ('scanner_google' con Play Services) e
+ * {tipo:'scansiona'} → scanner di documenti Google (ML Kit, modulo di Play Services: nessun dato esce dal
+ * telefono), pagine JPEG già ritagliate restituite alla pagina come i file di «Apri con» (40 MB / 30 pagine).
+ * Senza Play Services la pagina usa la sua fotocamera: permesso CAMERA concesso alla WebView solo per
+ * VIDEO_CAPTURE all'origine trusted, e <input capture> apre la fotocamera di Android (cache/scatti/).
  */
 public final class MainActivity extends Activity {
     static final String ORIGIN = "https://personal.poliedrasoft.it";
     static final String HOME = ORIGIN + "/pdf/";
     static final long MAX_BYTES = 40L * 1024 * 1024; // = MAX_PDF_BYTES della pagina
     static final int MAX_FILES = 20;
+    static final int MAX_PAGINE_SCAN = 30; // pageLimit dello scanner Google
     static final Pattern MIME = Pattern.compile("application/pdf|image/(jpeg|png|webp|heic|heif)");
-    static final int SCEGLI = 1, SALVA = 2;
+    static final int SCEGLI = 1, SALVA = 2, SCANSIONA = 3, SCATTA = 4, PERMESSO_CAMERA = 5;
 
     private WebView web;
     private JavaScriptReplyProxy pagina; // la pagina /pdf/ pronta a ricevere (null durante un caricamento)
     private String inAttesa;              // file ricevuti, in attesa che la pagina sia pronta (JSON)
     private ValueCallback<Uri[]> scelta;  // <input type=file> della pagina
     private byte[] daSalvare;
+    private JavaScriptReplyProxy scansione; // pagina in attesa dello scanner Google
+    private Uri scatto;                     // foto di <input capture> in cache/scatti/
+    private Runnable dopoPermesso, permessoNegato; // azione in attesa del permesso CAMERA
+    private PermissionRequest richiestaCamera;     // getUserMedia della pagina in attesa del permesso
     private final Handler main = new Handler(Looper.getMainLooper());
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         svuotaCondivisi();
+        svuota("scatti");
         web = new WebView(this);
         // Android 15 disegna sotto barra dell'ora e barra di navigazione:
         // il margine va sul contenitore, non sulla WebView (che lo ignora).
@@ -106,9 +126,25 @@ public final class MainActivity extends Activity {
                 if (tipi != null) for (String t : tipi) for (String x : t.split(",")) { x = x.trim(); if (x.contains("/")) mime.add(x); }
                 if (!mime.isEmpty()) i.putExtra(Intent.EXTRA_MIME_TYPES, mime.toArray(new String[0]));
                 if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                try { startActivityForResult(i, SCEGLI); } catch (Exception e) { scelta = null; callback.onReceiveValue(null); return false; }
-                return true;
+                // <input accept="image/*" capture>: la fotocamera di Android (prima apriva sempre i documenti).
+                if (params.isCaptureEnabled() && accettaFoto(mime)) {
+                    conCamera(() -> scatta(i), () -> scegli(i));
+                    return true;
+                }
+                return scegli(i);
             }
+            // getUserMedia (Fotocamera.jsx, scanner dal vivo): solo la videocamera, solo alla pagina trusted,
+            // solo dopo il permesso CAMERA di Android. Microfono e tutto il resto: negati.
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                boolean video = false;
+                for (String r : request.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) video = true;
+                if (!video || !trusted(request.getOrigin())) { request.deny(); return; }
+                if (richiestaCamera != null) richiestaCamera.deny();
+                richiestaCamera = request;
+                conCamera(() -> { if (richiestaCamera == request) { richiestaCamera = null; request.grant(new String[]{ PermissionRequest.RESOURCE_VIDEO_CAPTURE }); } },
+                          () -> { if (richiestaCamera == request) { richiestaCamera = null; request.deny(); } });
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) { if (richiestaCamera == request) richiestaCamera = null; }
         });
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(web, "PoliedraPdf", Collections.singleton(ORIGIN), (view, message, sourceOrigin, mainFrame, reply) -> {
@@ -122,6 +158,46 @@ public final class MainActivity extends Activity {
         apri(getIntent());
     }
 
+    static boolean accettaFoto(List<String> mime) {
+        if (mime.isEmpty()) return true;
+        for (String m : mime) if (m.startsWith("image/")) return true;
+        return false;
+    }
+
+    private boolean scegli(Intent i) {
+        try { startActivityForResult(i, SCEGLI); return true; }
+        catch (Exception e) { if (scelta != null) scelta.onReceiveValue(null); scelta = null; return false; }
+    }
+
+    /** Fotocamera di Android per <input capture>: la foto va in cache/scatti/ (FileProvider, svuotata all'avvio). */
+    private void scatta(Intent ripiego) {
+        try {
+            File cartella = new File(getCacheDir(), "scatti"); cartella.mkdirs();
+            File f = new File(cartella, "Scatto-" + System.currentTimeMillis() + ".jpg");
+            scatto = FileProvider.getUriForFile(this, "it.poliedrasoft.pdf.file", f);
+            Intent i = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, scatto)
+                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(i, SCATTA);
+        } catch (Exception e) { scatto = null; scegli(ripiego); }
+    }
+
+    /** Esegue `ok` con il permesso CAMERA di Android (chiedendolo se serve), altrimenti `no`. */
+    private void conCamera(Runnable ok, Runnable no) {
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { ok.run(); return; }
+        if (permessoNegato != null) permessoNegato.run();
+        dopoPermesso = ok; permessoNegato = no;
+        requestPermissions(new String[]{ Manifest.permission.CAMERA }, PERMESSO_CAMERA);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permessi, int[] esiti) {
+        super.onRequestPermissionsResult(code, permessi, esiti);
+        if (code != PERMESSO_CAMERA) return;
+        Runnable ok = dopoPermesso, no = permessoNegato; dopoPermesso = null; permessoNegato = null;
+        boolean concesso = esiti.length > 0 && esiti[0] == PackageManager.PERMISSION_GRANTED;
+        Runnable r = concesso ? ok : no;
+        if (r != null) r.run();
+    }
+
     static boolean trusted(Uri uri) { return "https".equals(uri.getScheme()) && "personal.poliedrasoft.it".equals(uri.getHost()) && (uri.getPort() == -1 || uri.getPort() == 443); }
 
     /* ---------- dalla pagina ---------- */
@@ -132,6 +208,12 @@ public final class MainActivity extends Activity {
             if ("pronto".equals(tipo)) {
                 pagina = reply;
                 if (inAttesa != null) { reply.postMessage(inAttesa); inAttesa = null; }
+            } else if ("capacita".equals(tipo)) {
+                JSONArray elenco = new JSONArray();
+                if (playServices()) elenco.put("scanner_google");
+                reply.postMessage(new JSONObject().put("tipo", "capacita").put("elenco", elenco).toString());
+            } else if ("scansiona".equals(tipo)) {
+                scansiona(reply);
             } else if ("condividi".equals(tipo)) {
                 condividi(m.getJSONArray("files"), m.optString("titolo", ""));
             } else if ("salva".equals(tipo)) {
@@ -145,6 +227,72 @@ public final class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Operazione non riuscita", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private boolean playServices() {
+        try { return GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(this) == ConnectionResult.SUCCESS; }
+        catch (Throwable t) { return false; }
+    }
+
+    static String esitoScansione(String chiave, Object valore) {
+        try { return new JSONObject().put("tipo", "scansione").put(chiave, valore).toString(); } catch (Exception e) { return "{\"tipo\":\"scansione\",\"errore\":\"errore\"}"; }
+    }
+
+    /** Scanner di documenti Google: modalità completa, galleria, 30 pagine, JPEG + PDF. */
+    private void scansiona(JavaScriptReplyProxy reply) {
+        if (scansione != null) { reply.postMessage(esitoScansione("errore", "occupato")); return; }
+        if (!playServices()) { reply.postMessage(esitoScansione("errore", "non_disponibile")); return; }
+        scansione = reply;
+        GmsDocumentScannerOptions opzioni = new GmsDocumentScannerOptions.Builder()
+            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+            .setGalleryImportAllowed(true)
+            .setPageLimit(MAX_PAGINE_SCAN)
+            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG, GmsDocumentScannerOptions.RESULT_FORMAT_PDF)
+            .build();
+        GmsDocumentScanning.getClient(opzioni).getStartScanIntent(this)
+            .addOnSuccessListener(this, (IntentSender sender) -> {
+                try { startIntentSenderForResult(sender, SCANSIONA, null, 0, 0, 0); }
+                catch (Exception e) { fineScansione(esitoScansione("errore", "non_disponibile")); }
+            })
+            .addOnFailureListener(this, e -> fineScansione(esitoScansione("errore", "non_disponibile")));
+    }
+
+    private void fineScansione(String messaggio) {
+        JavaScriptReplyProxy r = scansione; scansione = null;
+        if (r != null) r.postMessage(messaggio);
+    }
+
+    /** Pagine JPEG dello scanner → stesso formato dei file di «Apri con» (nome, mime, base64). */
+    private String leggiScansione(GmsDocumentScanningResult esito) throws Exception {
+        JSONArray files = new JSONArray(); long totale = 0;
+        List<GmsDocumentScanningResult.Page> pagine = esito == null ? null : esito.getPages();
+        if (pagine == null || pagine.isEmpty()) return esitoScansione("annullata", true);
+        ContentResolver cr = getContentResolver();
+        for (GmsDocumentScanningResult.Page p : pagine) {
+            if (files.length() >= MAX_PAGINE_SCAN) break;
+            Uri u = p.getImageUri();
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            try (InputStream in = cr.openInputStream(u)) {
+                if (in == null) continue;
+                byte[] buf = new byte[65536]; int n;
+                while ((n = in.read(buf)) > 0) { totale += n; if (totale > MAX_BYTES) return esitoScansione("errore", "troppo_grande"); b.write(buf, 0, n); }
+            }
+            togliCopia(u);
+            if (b.size() == 0) continue;
+            files.put(new JSONObject().put("nome", "Scansione " + (files.length() + 1) + ".jpg").put("mime", "image/jpeg").put("dati", Base64.encodeToString(b.toByteArray(), Base64.NO_WRAP)));
+        }
+        if (esito.getPdf() != null) togliCopia(esito.getPdf().getUri());
+        if (files.length() == 0) return esitoScansione("errore", "errore");
+        return esitoScansione("files", files);
+    }
+
+    /** Le copie dello scanner nella cache di questa app si cancellano appena lette. */
+    private void togliCopia(Uri u) {
+        try {
+            if (u == null || !"file".equals(u.getScheme()) || u.getPath() == null) return;
+            File f = new File(u.getPath());
+            if (f.getCanonicalPath().startsWith(getCacheDir().getCanonicalPath())) f.delete();
+        } catch (Exception ignored) { }
     }
 
     private void condividi(JSONArray files, String titolo) throws Exception {
@@ -169,8 +317,10 @@ public final class MainActivity extends Activity {
         startActivity(Intent.createChooser(i, "Condividi").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
     }
 
-    private void svuotaCondivisi() {
-        File[] vecchi = new File(getCacheDir(), "condivisi").listFiles();
+    private void svuotaCondivisi() { svuota("condivisi"); }
+
+    private void svuota(String nome) {
+        File[] vecchi = new File(getCacheDir(), nome).listFiles();
         if (vecchi != null) for (File f : vecchi) f.delete();
     }
 
@@ -231,6 +381,21 @@ public final class MainActivity extends Activity {
                 else if (data.getData() != null) scelti = new Uri[]{ data.getData() };
             }
             scelta.onReceiveValue(scelti); scelta = null;
+        } else if (code == SCATTA) {
+            Uri u = scatto; scatto = null;
+            File f = u == null ? null : new File(new File(getCacheDir(), "scatti"), u.getLastPathSegment() == null ? "" : u.getLastPathSegment());
+            boolean ok = result == RESULT_OK && f != null && f.length() > 0;
+            if (scelta != null) { scelta.onReceiveValue(ok ? new Uri[]{ u } : null); scelta = null; }
+        } else if (code == SCANSIONA) {
+            if (scansione == null) return;
+            if (result == RESULT_CANCELED) { fineScansione(esitoScansione("annullata", true)); return; }
+            if (result != RESULT_OK) { fineScansione(esitoScansione("errore", "errore")); return; }
+            GmsDocumentScanningResult esito = GmsDocumentScanningResult.fromActivityResultIntent(data);
+            new Thread(() -> {
+                String m; try { m = leggiScansione(esito); } catch (Exception e) { m = esitoScansione("errore", "errore"); }
+                final String messaggio = m;
+                main.post(() -> fineScansione(messaggio));
+            }).start();
         } else if (code == SALVA) {
             byte[] b = daSalvare; daSalvare = null;
             if (result != RESULT_OK || data == null || data.getData() == null || b == null) return;
