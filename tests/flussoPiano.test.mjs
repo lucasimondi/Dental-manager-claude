@@ -23,7 +23,8 @@ test('every plan has one next step, from what is already saved', () => {
   assert.equal(passo(ok, []), 'da_iniziare');
   assert.equal(passo({ ...ok, voci: [{ ...ok.voci[0], eseguita: true }, ok.voci[1]] }, []), 'in_corso');
   assert.equal(passo({ ...ok, voci: ok.voci.map((x) => ({ ...x, eseguita: true })) }, []), 'concluso');
-  for (const stato of ['rifiutato', 'annullato', 'archiviato']) assert.equal(passo({ ...piano, stato }, [doc(1, piano)]), 'standby');
+  assert.equal(passo({ ...piano, stato: 'rifiutato' }, [doc(1, piano)]), 'rifiutato');
+  for (const stato of ['standby', 'annullato', 'archiviato']) assert.equal(passo({ ...piano, stato }, [doc(1, piano)]), 'standby');
 });
 
 test('accepting changes only that plan state', () => {
@@ -60,7 +61,7 @@ test('issued quotes are read page by page, for this studio only', async () => {
 
 test('wiring: one form for a new plan, one quote sheet, mascherine kept in «Modifica piano»', () => {
   const piani = read('../src/components/Piani.jsx');
-  assert.doesNotMatch(piani, /Odontogramma|Salva piano/); assert.match(piani, /mode="quote"/);
+  assert.doesNotMatch(piani, /Odontogramma|Salva piano/); assert.match(piani, /<PianiPaziente /);
   assert.match(read('../src/components/PianoDrillDown.jsx'), /Mascherine invisibili/);
   assert.match(read('../src/components/SchedaPaz.jsx'), /const nuovoPiano = \(\) => \(onCreateQuote \? onCreateQuote\(\{\}\) : onNuovoPiano\(paz\.id\)\);/);
   assert.match(read('../src/components/PatientPlanEntry.jsx'), /useState\(!sourcePlan\);/);

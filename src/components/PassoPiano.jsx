@@ -6,12 +6,13 @@ import './PreventivoRapido.css';
 // «Preparato», mai «inviato»: la condivisione del telefono non prova che il paziente l'abbia ricevuto.
 export function notaPasso(passo, noto = true) {
   const q = passo.preventivo, del = q ? ` del ${fmtD(q.data)}` : '';
+  const accettato = q?.accettato_il ? `Accettato il ${new Date(q.accettato_il).toLocaleDateString('it-IT')} con il preventivo N° ${q.numero}` : 'Accettato';
   switch (passo.id) {
     case 'da_inviare': return noto ? 'Preventivo non ancora preparato' : 'Preventivo da mandare al paziente';
     case 'da_rifare': return `Il piano è cambiato dopo il preventivo${del}`;
     case 'in_attesa': return `Preventivo${del}: il paziente deve rispondere`;
-    case 'da_iniziare': return 'Accettato, da iniziare';
-    case 'in_corso': return 'Accettato, cure in corso';
+    case 'da_iniziare': return `${accettato}, da iniziare`;
+    case 'in_corso': return `${accettato}, cure in corso`;
     default: return '';
   }
 }

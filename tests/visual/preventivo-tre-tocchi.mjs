@@ -56,19 +56,19 @@ try {
   await passo.scrollIntoViewIfNeeded();
   await s.screenshot({ path: `${out}/4-scheda.png` });
   assert.match(await s.getByRole('group', { name: 'Prossimo passo: Ponte' }).innerText(), /Il piano è cambiato/);
-  // «Cambia voci o prezzi» su un ponte: resta una voce sola.
+  // «Cambia voci o prezzi»: bozza del piano; il ponte resta una voce sola.
   await s.getByRole('group', { name: 'Prossimo passo: Ponte' }).getByRole('button').click();
   await s.getByRole('button', { name: 'Cambia voci o prezzi' }).click();
-  await s.locator('.patient-entry-summary').waitFor();
-  assert.match(await s.locator('.patient-entry-summary').innerText(), /1 prestazione[\s\S]*1\.500,00/);
-  await s.screenshot({ path: `${out}/5-modulo.png` });
-  await s.locator('.patient-entry-close').click();
+  await s.getByText('1 di 1').waitFor();
+  assert.match(await s.locator('.pdc-piede').innerText(), /1\.500,00/);
+  await s.getByRole('button', { name: 'Indietro', exact: true }).click(); await s.getByRole('button', { name: 'Indietro', exact: true }).click(); await s.getByRole('button', { name: 'Chiudi', exact: true }).last().click();
   await passo.getByRole('button', { name: 'Invia preventivo' }).click();
   await s.getByRole('button', { name: 'Invia PDF' }).click();
   await s.getByText(/condiviso/).waitFor();
   await s.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click();
   await passo.getByRole('button', { name: 'Ha accettato' }).click();
   assert.equal(await s.evaluate(() => window.__plans[0].stato), 'accettato');
+  await passo.getByText(/Accettato il .* con il preventivo N°/).waitFor();
   await passo.getByRole('button', { name: 'Prenota' }).waitFor();
 
   const d = await apri('?tema=dark');

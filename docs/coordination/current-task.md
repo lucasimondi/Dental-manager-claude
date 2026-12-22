@@ -1,3 +1,15 @@
+# Current task — PIANO-DAL-DENTE piano di cura dall'odontogramma, bozza, PDF, stati (2026-12-22)
+- OWNER Claude Code (chat); branch `claude/preventivo-tre-tocchi`, PR #436 (same PR as PREVENTIVO-TRE-TOCCHI below).
+- PO 2026-12-22 (verbatim): "partiamo dal piano di cura , odontogramma poi quando seleziono o denti deve comparire subito il Tab per la prestazione , con prezzo e sconto su singola prestazione"; "Deve esserci anche sconto in euro , poi deve esserci sconto totale , inoltre anche possibilità di inserire a mano con prezzo a mano , inoltre deve esserci la possibiita di scaricare e stampare oltre che inviare"; "il piano di cura esce con un nome piano di cura 1 e poi progressivo"; on recording the accepted quote: "Si per la scelta ok"; on the mockup: "Procedi".
+- MOCKUP approved: https://claude.ai/artifact/S1KpDNuxRS9eSBsf6DruBL
+- DONE: `PianiPaziente.jsx` (list with states, plan with chart and item panel, quote draft, document with Invia/Scarica/Stampa), opened from «Denti e cure», Piani and Preventivi. Every step is saved at once on the plan re-read from the server (`lib/pianoPersistenza.js`). The old PatientPlanEntry stays for quotes inside an appointment and for quotes joining several plans.
+- MONEY: no formula changed. `voce.prezzo` is still the final price; the full price and the discount are display fields next to it (`prezzoListino`, `sconto`, `scontoTipo`). Total discount with all items = existing `plans.sconto`; with some items it belongs only to that document (`plan_snapshot.parziale`).
+- STATES: `standby` is now separate from `rifiutato` (text column, no constraint). Existing plans with `rifiutato` read «Non accettato»; no backfill.
+- DATABASE: migration 20261222110000_preventivi_accettato_il.sql (nullable column + column UPDATE grant; RLS unchanged) APPLIED to production 2026-12-22 with PO approval; verified: authenticated can update it, anon cannot, pdf_base64 still immutable. The version online today ignores the column.
+- DEPLOY AT MERGE: agente-assistente (shared rules in _shared/preventivoValidita.js, state «standby»).
+- NOT VERIFIED: real phone (share sheet, print), real studio data.
+- ROLLBACK: revert the PR; column rollback in the migration header. Plans in `standby` would then show no label in Piani.
+
 # Current task — PREVENTIVO-TRE-TOCCHI flusso preventivo e piano di cura (2026-12-21)
 - OWNER Claude Code (chat); branch `claude/preventivo-tre-tocchi` from master 8964156.
 - REQUEST PO 2026-12-21 (verbatim): "Allora parliamo del workflow preventivo e piano di cura, deve essere rivisto perché troppo macchinoso , proponi un workflow semplice veloce immediato preciso poi diamo istruzioni control come è adesso e risolvi".

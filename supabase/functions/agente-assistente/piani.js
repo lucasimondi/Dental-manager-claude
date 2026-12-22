@@ -29,8 +29,8 @@ export const PIANI_TOOLS = [{
 },
 {
   name:'imposta_stato_piano',
-  description:"Accetta o rifiuta un piano di cura esistente. Prima usa storico_paziente per leggere i piani reali e ottenere il piano_id. Non indovinare l'ID. Se piano e stato sono univoci, esegui direttamente; in caso di dubbio fermati e chiedi.",
-  input_schema:{type:'object',properties:{paziente_id:{type:'integer'},piano_id:{type:'integer'},stato:{type:'string',enum:['accettato','rifiutato']}},required:['paziente_id','piano_id','stato']}
+  description:"Cambia lo stato di un piano di cura esistente: accettato, standby (sospeso per ora) o rifiutato (il paziente non lo fa). Prima usa storico_paziente per leggere i piani reali e ottenere il piano_id. Non indovinare l'ID. Se piano e stato sono univoci, esegui direttamente; in caso di dubbio fermati e chiedi.",
+  input_schema:{type:'object',properties:{paziente_id:{type:'integer'},piano_id:{type:'integer'},stato:{type:'string',enum:['accettato','standby','rifiutato']}},required:['paziente_id','piano_id','stato']}
 },
 {
   name:'segna_prestazione_eseguita',
@@ -151,7 +151,7 @@ export async function preparePiani(client,name,input={},studioId,observed){
   }
 
   if(name==='imposta_stato_piano'){
-    if(!['accettato','rifiutato'].includes(input.stato)) throw new Error('Stato non valido.');
+    if(!['accettato','standby','rifiutato'].includes(input.stato)) throw new Error('Stato non valido.');
     if(plan.stato===input.stato) throw new Error(`Il piano è già ${input.stato}.`);
     const corpo=`Paziente: ${chi}\nPiano: ${plan.titolo}\nStato: ${plan.stato||'attivo'} → ${input.stato}`;
     return {dati:{piano_id:plan.id,stato:input.stato},before:{stato:plan.stato||'attivo'},summary:`Aggiorna piano di cura\n${corpo}`,done:`Piano aggiornato\n${corpo}`};

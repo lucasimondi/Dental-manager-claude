@@ -10,7 +10,7 @@ import { today } from '../lib/utils.js';
 // markTreatmentItemCompleted (stessa regola di Piani e Denti e cure).
 
 export const euro = (n) => Number(n || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
-const PARCHEGGIATI = new Set(['rifiutato', 'annullato', 'archiviato']);
+const PARCHEGGIATI = new Set(['rifiutato', 'standby', 'annullato', 'archiviato']);
 
 export function SaldoPaziente({ patient, plans }) {
   const [saldo, setSaldo] = useState(null);

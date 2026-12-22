@@ -4,6 +4,7 @@
 import { jsPDF } from 'jspdf';
 import { applyConfiguredSignature } from '../pdfSignature.js';
 import { nomeFilePaziente } from './pdfLayout.js';
+import { listinoVoce } from '../domain/pianoDalDente.js';
 
 const BLU = [26, 78, 102];
 const BLU_CHIARO = [74, 144, 196];
@@ -133,7 +134,8 @@ export function buildPreventivoPdf({ si = {}, paziente: pazienteArg, piano: pian
   voci.forEach((v, i) => {
     font('normal', 9.5);
     const righe = doc.splitTextToSize(String(v.prestazione || ''), larghezzaPrest);
-    const h = Math.max(9, 4.5 + righe.length * 4.5);
+    const listino = listinoVoce(v); // PIANO-DAL-DENTE: prezzo pieno e sconto della singola prestazione
+    const h = Math.max(listino.sconto > 0 ? 12.5 : 9, 4.5 + righe.length * 4.5);
     if (y + h > FONDO_PAGINA - 10) { doc.addPage(); y = 20; testata(); }
     if (i % 2 === 1) box(M, y, CW, h, FONDO);
     const base = y + 6;
@@ -147,6 +149,14 @@ export function buildPreventivoPdf({ si = {}, paziente: pazienteArg, piano: pian
     else { colore([224, 128, 64]); txt('Da eseguire', colStato, base); }
     font('normal', 9.5); colore(TESTO);
     txt(euroIt(v.prezzo), colImporto, base, { align: 'right' });
+    if (listino.sconto > 0) {
+      font('normal', 7.5); colore(GRIGIO);
+      const sconto = `  -${listino.tipo === 'pct' ? `${String(listino.sconto).replace('.', ',')}%` : euroIt(listino.sconto)}`, pieno = euroIt(listino.prezzo);
+      txt(sconto, colImporto, base + 4, { align: 'right' });
+      const fine = colImporto - doc.getTextWidth(sconto), largo = doc.getTextWidth(pieno);
+      txt(pieno, fine, base + 4, { align: 'right' });
+      doc.setDrawColor(...GRIGIO); doc.setLineWidth(0.2); doc.line(fine - largo, base + 3, fine, base + 3);
+    }
     y += h;
     doc.setDrawColor(...LINEA); doc.setLineWidth(0.2); doc.line(M, y, W - M, y);
   });
@@ -176,6 +186,7 @@ export function buildPreventivoPdf({ si = {}, paziente: pazienteArg, piano: pian
   applyConfiguredSignature(doc, si.firma_b64, M, yF - 25, 55, 25);
   doc.setDrawColor(...GRIGIO); doc.setLineWidth(0.3); doc.line(M, yF, M + 70, yF);
   font('normal', 8); colore(GRIGIO); txt('Il medico', M, yF + 4.5);
+  doc.line(W - M - 70, yF, W - M, yF); txt('Per accettazione, il paziente', W - M - 70, yF + 4.5);
 
   // ── Piè di pagina su ogni pagina ──
   const piede = [si.tel && `Tel. ${si.tel}`, si.addr1, si.addr2, si.email].filter(Boolean).join('   ·   ');

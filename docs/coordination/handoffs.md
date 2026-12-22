@@ -5598,3 +5598,10 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
 - Database changes: none. Tests: npm test (new tests/flussoPiano.test.mjs), build, visual preventivo-tre-tocchi, piani-standby, preventivi-lineari; results in the PR.
 - Risks: the Piani page reads all non-archived quotes of the studio (without PDFs, 500 per page). Old plans never accepted in the app appear under «Da inviare».
 - Next action: PO tries the preview, then "Mergia".
+
+## Handoff — PIANO-DAL-DENTE (2026-12-22)
+- Task: PIANO-DAL-DENTE. Previous agent: none. Branch: claude/preventivo-tre-tocchi (PR #436).
+- Completed / files / database: see current-task.md. New: PianiPaziente.jsx/.css, AnteprimaPdf.jsx, pianoDalDente.js, pianoPersistenza.js, statoPiano.js, stampaPdf.js, migration 20261222110000.
+- Tests: npm test 2317/2317; build PASS; visual piano-dal-dente (new, light/dark), preventivo-tre-tocchi, piani-standby, preventivi-lineari, appointment-workspace PASS.
+- Unresolved: PDF drawing keeps its petrol-blue layout (not requested). Risks: printing on iPhone not tried on a device.
+- Next action: PO tries the preview, then "Mergia".

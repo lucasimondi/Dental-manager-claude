@@ -4,25 +4,26 @@ import { C, fmt } from '../lib/utils';
 import { cercaPazienti } from '../lib/ricercaPazienti';
 import { pricelistPerPaziente, useListini } from '../lib/listini.js';
 import { planTotals } from '../lib/domain/treatmentPlanService.js';
-import { accettaPiano, passoPiano, PASSI } from '../lib/domain/flussoPiano.js';
+import { passoPiano, PASSI } from '../lib/domain/flussoPiano.js';
 import { usePreventiviEmessi } from '../lib/usePreventiviEmessi.js';
+import { useStatoPiano } from '../lib/statoPiano.js';
 import PassoPiano from './PassoPiano.jsx';
 import PdfView from './PdfView.jsx';
 import PianoDrillDown from './PianoDrillDown.jsx';
 import './PreventivoRapido.css';
 
-const PatientPlanEntry = lazy(() => import('./PatientPlanEntry.jsx'));
+const PianiPaziente = lazy(() => import('./PianiPaziente.jsx'));
 
 /* PREVENTIVO-TRE-TOCCHI (PO 2026-12-21): la pagina è la lista delle cose da fare sui piani, divisa per
    prossimo passo (flussoPiano.js), con il pulsante giusto su ogni riga. «Tutti» è l'elenco dei pazienti
-   di POL-FIN-007 (paziente → piani → prestazioni). «Nuovo» usa lo stesso modulo del preventivo della
+   di POL-FIN-007 (paziente → piani → prestazioni). «Nuovo» apre il piano di cura dal dente (PianiPaziente), lo stesso della
    scheda: niente più secondo modulo con titolo, stato e scadenza da compilare prima di cominciare
    (titolo, data, sconto, scadenza e mascherine restano in «Modifica piano»). */
 const FILTRI = ['da_inviare', 'da_rifare', 'in_attesa', 'da_iniziare', 'in_corso'];
 const totalePiano = (pl) => planTotals(pl.voci, pl.sconto || 0, pl.scontoTipo || 'pct').finale;
 const nomeDi = (p) => [p?.nome, p?.cognome].filter(Boolean).join(' ');
 
-export default function Piani({ patients, plans, setPlans, payments = [], setPayments, pricelist: pricelistBase = [], si, features, initPatId, onClearInitPat, onOpenPaz, onSavePatientEntry, onNuovoAppuntamento, autoOpenNew, onAutoOpenNewHandled, quoteClient }) {
+export default function Piani({ patients, plans, setPlans, payments = [], setPayments, pricelist: pricelistBase = [], si, features, initPatId, onClearInitPat, onOpenPaz, onSalvaPiano, onNuovoAppuntamento, autoOpenNew, onAutoOpenNewHandled, quoteClient }) {
   const listini = useListini();
   const { emessi, errore, ricarica } = usePreventiviEmessi({ client: quoteClient });
   const [scelto, setScelto] = useState(null); // null = primo passo con qualcosa da fare
@@ -54,8 +55,9 @@ export default function Piani({ patients, plans, setPlans, payments = [], setPay
   const data = (r) => String(r.passo.preventivo?.data || r.pl.data || ''), vecchiPrima = ['in_attesa', 'da_rifare'].includes(filtro);
   const inLista = righe.filter((r) => r.passo.id === filtro && (!trovati || trovati.has(String(r.pl.pazienteId)))).sort((a, b) => (vecchiPrima ? data(a).localeCompare(data(b)) : data(b).localeCompare(data(a))));
 
-  const accetta = (pl) => { setPlans((cur) => accettaPiano(cur, pl.id)); setAccettato({ id: String(pl.id), nome: nomeDi(pazientePer.get(String(pl.pazienteId))) }); };
-  const annullaAccettato = () => { setPlans((cur) => cur.map((p) => (String(p.id) === accettato.id ? { ...p, stato: 'attivo' } : p))); setAccettato(null); };
+  const { cambia: cambiaStato, errore: erroreStato } = useStatoPiano({ client: quoteClient, setPlans, plans });
+  const accetta = (pl) => { cambiaStato(pl.id, 'accettato'); setAccettato({ id: String(pl.id), nome: nomeDi(pazientePer.get(String(pl.pazienteId))) }); };
+  const annullaAccettato = () => { cambiaStato(accettato.id, 'attivo'); setAccettato(null); };
   const pianoInvio = invio != null ? plans.find((p) => String(p.id) === invio) : null;
   const pazienteNuovo = nuovoPer ? pazientePer.get(nuovoPer) : null;
   const pazienteAperto = aperto ? pazientePer.get(String(aperto.pazienteId)) : null;
@@ -63,7 +65,7 @@ export default function Piani({ patients, plans, setPlans, payments = [], setPay
 
   return (
     <div className="piani-lavoro">
-      <PageHeader icon="plan" title="Piani di cura" actions={onSavePatientEntry && <Btn ch="Nuovo" ic="plus" onClick={() => { setCercaNuovo(''); setScegliPaziente(true); }} />} />
+      <PageHeader icon="plan" title="Piani di cura" actions={onSalvaPiano && <Btn ch="Nuovo" ic="plus" onClick={() => { setCercaNuovo(''); setScegliPaziente(true); }} />} />
 
       {!pazienteAperto ? (
         <>
@@ -73,6 +75,7 @@ export default function Piani({ patients, plans, setPlans, payments = [], setPay
             <button type="button" aria-pressed={filtro === 'tutti'} onClick={() => setScelto('tutti')}>Tutti</button>
           </div>
           {accettato && <p role="status" className="piani-lavoro-avviso is-ok">Piano di {accettato.nome} accettato: ora è in «Da iniziare». <button type="button" onClick={annullaAccettato}>Annulla</button></p>}
+          {erroreStato && <p role="alert" className="piani-lavoro-avviso">{erroreStato}</p>}
           {errore && <p role="alert" className="piani-lavoro-avviso">Non riesco a leggere i preventivi già preparati: «Da inviare» può contenere piani già mandati. <button type="button" onClick={ricarica}>Riprova</button></p>}
           {filtro !== 'tutti' ? (!pronto ? <p role="status">Caricamento…</p> : <>
             {!inLista.length && <EmptyState icon="plan" title={trovati ? 'Nessun piano per questa ricerca' : `Nessun piano «${PASSI[filtro].nome.toLowerCase()}»`} />}
@@ -119,8 +122,8 @@ export default function Piani({ patients, plans, setPlans, payments = [], setPay
       {scegliPaziente && <Modal title="Per quale paziente?" icon="plan" onClose={() => setScegliPaziente(false)}>
         <SelettorePaziente patients={patients} value="" onChange={(id) => { if (!id) return; setScegliPaziente(false); setNuovoPer(String(id)); }} search={cercaNuovo} onSearchChange={setCercaNuovo} />
       </Modal>}
-      {pazienteNuovo && onSavePatientEntry && <Suspense fallback={<p role="status">Apertura…</p>}>
-        <PatientPlanEntry patient={pazienteNuovo} mode="quote" plans={plans} pricelist={pricelistBase} si={si} documentClient={quoteClient} onSave={(draft) => onSavePatientEntry(pazienteNuovo, draft)} onUpdateSourcePlan={(next) => setPlans((cur) => cur.map((p) => (String(p.id) === String(next.id) ? next : p)))} onClose={() => setNuovoPer(null)} />
+      {pazienteNuovo && onSalvaPiano && <Suspense fallback={<p role="status">Apertura…</p>}>
+        <PianiPaziente patient={pazienteNuovo} plans={plans} setPlans={setPlans} payments={payments} pricelist={pricelistBase} si={si} documentClient={quoteClient} onSalvaPiano={onSalvaPiano} inizio={{ vista: 'piano', pianoId: null, aggiungi: true }} onClose={() => setNuovoPer(null)} />
       </Suspense>}
       {pianoInvio && <PdfView pl={pianoInvio} paz={pazientePer.get(String(pianoInvio.pazienteId))} si={si} documentClient={quoteClient} preventivi={emessi || []} onAccetta={() => accetta(pianoInvio)} onClose={() => setInvio(null)} />}
     </div>

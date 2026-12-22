@@ -3,8 +3,9 @@ import { DENTAL_QUADRANTS, DENTAL_SELECTION_GROUPS, dentalEntryTeeth, isPlanPark
 import { fmt, fmtD } from '../lib/utils';
 import { markTreatmentItemCompleted, paidOnPlan, removeTreatmentItem, treatmentItemRemovalMessage, updateTreatmentItem } from '../lib/domain/treatmentPlanService.js';
 import AvvisoPreventivo, { useAvvisoPreventivo } from './AvvisoPreventivo.jsx';
-import { accettaPiano, passoPiano } from '../lib/domain/flussoPiano.js';
+import { passoPiano } from '../lib/domain/flussoPiano.js';
 import { usePreventiviEmessi } from '../lib/usePreventiviEmessi.js';
+import { STATI_PIANO, useStatoPiano } from '../lib/statoPiano.js';
 import PassoPiano from './PassoPiano.jsx';
 import PdfView from './PdfView.jsx';
 import './PatientDentalOverview.css';
@@ -17,13 +18,11 @@ function ToothGlyph({ tooth }) {
 
 // PIANI-STANDBY (PO 2026-12-03): «quello che non deve essere eseguito ma non cancellato deve potersi
 // chiudere … con etichetta standby o annullato, e quello da fare che abbia etichetta accettato».
-// Solo gli stati che Piani già usa (attivo = In attesa, accettato, rifiutato = Non accettato):
-// qui «rifiutato» si legge «Standby» e il piano si chiude; nessuno stato nuovo, nessun calcolo nuovo.
-const PLAN_STATES = [['accettato','Accettato'],['attivo','In attesa'],['rifiutato','Standby']];
-const PLAN_STATE_LABEL = { attivo:'In attesa', accettato:'Accettato', rifiutato:'Standby', annullato:'Annullato', archiviato:'Archiviato', concluso:'Concluso' };
+// PIANO-DAL-DENTE (PO 2026-12-22): Standby e Non accettato sono due stati diversi (STATI_PIANO, uguali ovunque).
+const PLAN_STATE_LABEL = { attivo:'In attesa', accettato:'Accettato', standby:'Standby', rifiutato:'Non accettato', annullato:'Annullato', archiviato:'Archiviato', concluso:'Concluso' };
 const planStateKey = plan => { const s = String(plan?.stato || 'attivo').toLowerCase(); return PLAN_STATE_LABEL[s] ? s : 'attivo'; };
 
-export default function PatientDentalOverview({ patientId, plans, payments, onAddTreatment, onCreateQuote, onCreateFiscal, onOpenQuotes, setPlans, patient, si, documentClient, onBook }) {
+export default function PatientDentalOverview({ patientId, plans, payments, onAddTreatment, onCreateQuote, onCreateFiscal, onOpenQuotes, setPlans, patient, si, documentClient, onBook, onOpenPlans }) {
   const model = useMemo(()=>patientDentalOverview(plans,patientId),[plans,patientId]);
   // PRESTAZIONI-TUTTE (PO 2026-11-11: "voglio vederle tutte le prestazioni, poi lasciami filtri"):
   // si vedono tutte (niente più «prime 3»), filtri Tutte · Da eseguire · Eseguite, più i denti selezionati.
@@ -40,7 +39,8 @@ export default function PatientDentalOverview({ patientId, plans, payments, onAd
   const { emessi, errore: emessiErrore } = usePreventiviEmessi({ client: documentClient, patientId, attivo: guidato });
   const [invio, setInvio] = useState(null); // id del piano di cui si sta mandando il preventivo
   const pianoInvio = invio != null ? (plans || []).find(p => String(p.id) === invio) : null;
-  const accetta = id => setPlans(cur => accettaPiano(cur, id));
+  const { cambia: cambiaStato, errore: erroreStato } = useStatoPiano({ client: documentClient, setPlans, plans });
+  const accetta = id => cambiaStato(id, 'accettato');
   const canAdd = typeof onAddTreatment === 'function', canQuote = typeof onCreateQuote === 'function';
   // PO 2026-11-10: toccando un dente con prestazioni da fare si vedono subito quelle, ognuna col tasto «Eseguito».
   const toggle = d => { if (!selected.includes(d) && model.teeth[d]?.pending > 0) setFilter('pending'); setSelected(s => s.includes(d) ? s.filter(t=>t!==d) : [...s,d].sort((a,b)=>a-b)); };
@@ -116,7 +116,7 @@ export default function PatientDentalOverview({ patientId, plans, payments, onAd
   const setStatoPiano = (g, stato) => {
     setMenuStato(null);
     setAperti(a => { const { [g.id]: _, ...resto } = a; return resto; }); // lo stato decide di nuovo aperto/chiuso
-    if (planStateKey(g.plan) !== stato) setPlans?.(cur => cur.map(p => String(p.id) === g.id ? { ...p, stato } : p));
+    if (planStateKey(g.plan) !== stato) cambiaStato(g.id, stato);
   };
   const togglePlan = g => { const on = g.rows.every(r => picked.includes(r.key)); setPicked(p => on ? p.filter(k => !g.rows.some(r => r.key === k)) : [...new Set([...p, ...g.rows.map(r => r.key)])]); };
   const planHead = g => {
@@ -137,7 +137,7 @@ export default function PatientDentalOverview({ patientId, plans, payments, onAd
       {/* Finché non si sa se un preventivo c'è già non si mostra niente: il pulsante non deve cambiare sotto il dito. */}
       {guidato && (emessi || emessiErrore) && <PassoPiano passo={passoPiano(g.plan, emessi || [], plans)} noto={!!emessi} titolo={g.title} onInvia={() => setInvio(g.id)} onAccetta={() => accetta(g.id)} onPrenota={onBook} />}
       {menuStato === g.id && <div className="patient-dental-plan-states" role="group" aria-label={`Stato del piano ${g.title}`}>
-        {PLAN_STATES.map(([val, nome]) => <button type="button" key={val} className={`is-${val}`} aria-pressed={stato === val} onClick={() => setStatoPiano(g, val)}><strong>{nome}</strong><small>{val === 'accettato' ? 'Da fare: il paziente ha accettato' : val === 'attivo' ? 'Proposto, da decidere' : 'Non si esegue: si chiude, resta salvato'}</small></button>)}
+        {STATI_PIANO.map(([val, nome, spiega]) => <button type="button" key={val} className={`is-${val}`} aria-pressed={stato === val} onClick={() => setStatoPiano(g, val)}><strong>{nome}</strong><small>{spiega}</small></button>)}
       </div>}
     </li>;
   };
@@ -172,7 +172,8 @@ export default function PatientDentalOverview({ patientId, plans, payments, onAd
         </li>;
   };
   return <section className="patient-dental-home" aria-label="Odontogramma e cure">
-    <div className="patient-dental-heading"><div><span>CARTELLA ODONTOIATRICA</span><h2>Denti e cure</h2></div>{canAdd && <button type="button" className="patient-dental-add-top" onClick={()=>open(onAddTreatment)}>+ Aggiungi</button>}</div>
+    <div className="patient-dental-heading"><div><span>CARTELLA ODONTOIATRICA</span><h2>Denti e cure</h2></div>{onOpenPlans && <button type="button" className="patient-dental-plans-top" onClick={onOpenPlans}>Piani di cura</button>}{canAdd && <button type="button" className="patient-dental-add-top" onClick={()=>open(onAddTreatment)}>+ Aggiungi</button>}</div>
+    {erroreStato && <p role="alert" className="patient-dental-stato-errore">{erroreStato}</p>}
     <div className="patient-dental-groups" role="group" aria-label="Selezione rapida">{DENTAL_SELECTION_GROUPS.map(g=>{
       const all = g.teeth.every(t=>selected.includes(t));
       return <button type="button" key={g.label} title={g.title} aria-pressed={all} onClick={()=>setSelected(s=>toggleDentalGroup(s,g.teeth))}>{g.label}</button>;

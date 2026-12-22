@@ -23,8 +23,8 @@ try {
   // Piano A → Standby: closes, its 3 to-do leave «Da eseguire».
   await page.getByRole('button', { name: /Stato del piano Piano A: In attesa/ }).click();
   await page.locator('.patient-dental-plan-states').screenshot({ path: `${out}/2-menu-stato.png` });
-  await page.locator('.patient-dental-plan-states button.is-rifiutato').click();
-  assert.equal(await page.evaluate(() => window.__plans.find((p) => p.id === 'pA').stato), 'rifiutato');
+  await page.locator('.patient-dental-plan-states button.is-standby').click();
+  assert.equal(await page.evaluate(() => window.__plans.find((p) => p.id === 'pA').stato), 'standby');
   assert.equal(await page.locator('.patient-dental-row').count(), 3);
   assert.match(await page.locator('.patient-dental-plan-head').first().innerText(), /Standby[\s\S]*Apri/);
   assert.equal(await page.getByRole('button', { name: 'Aggiungi prestazione al piano Piano A' }).count(), 0);

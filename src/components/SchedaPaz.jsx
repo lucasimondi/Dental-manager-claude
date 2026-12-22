@@ -8,7 +8,7 @@ import { aggregateSaldi, totalePagatoPaziente } from '../lib/domain/incassiMath.
 import { waAbilitato, waUrl } from './ui/WaAction.jsx';
 import PianoDrillDown from './PianoDrillDown.jsx';
 import PdfView from './PdfView.jsx';
-import { accettaPiano } from '../lib/domain/flussoPiano.js';
+import { useStatoPiano } from '../lib/statoPiano.js';
 import PatientEntryActions from './PatientEntryActions.jsx';
 import PatientDentalOverview from './PatientDentalOverview.jsx';
 import IncassoModal from './IncassoModal.jsx';
@@ -50,7 +50,7 @@ const PatientQuickActions = lazy(() => import('./PatientQuickActions.jsx'));
 const PatientWorkspaceDocuments = lazy(() => import('./PatientWorkspaceDocuments.jsx'));
 const PatientWorkspaceConsentFlow = lazy(() => import('./PatientWorkspaceDocuments.jsx').then((module) => ({ default: module.PatientWorkspaceConsentFlow })));
 
-export default function SchedaPaz({ paz, plans, payments, appointments, si, onClose, onNuovoPiano, setPlans, initTab, documentClient, initialDocumentRequest, onDocumentRequestHandled = () => {}, initialAction, onAddTreatment, onCreateQuote, implants = [], setImplants, setPatients, setPayments, richiami = [], setRichiami, onNuovoAppuntamento, onPatientChange, studioMembership, currentUserId, isStudioAdmin, saldiPiani = {}, pricelist: pricelistBase = [], features }) {
+export default function SchedaPaz({ paz, plans, payments, appointments, si, onClose, onNuovoPiano, setPlans, initTab, documentClient, initialDocumentRequest, onDocumentRequestHandled = () => {}, initialAction, onAddTreatment, onCreateQuote, onOpenPlans, implants = [], setImplants, setPatients, setPayments, richiami = [], setRichiami, onNuovoAppuntamento, onPatientChange, studioMembership, currentUserId, isStudioAdmin, saldiPiani = {}, pricelist: pricelistBase = [], features }) {
   const pricelist = usePricelistPaziente(pricelistBase, paz); // LISTINI-CONVENZIONI
   const nomeListinoPaz = nomeListinoPaziente(paz, useListini());
   const [tab, setTab] = useState(initTab || 'info');
@@ -98,6 +98,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
   const [editOpen, setEditOpen] = useState(false);
   // PO: "metti un tastino preventivo": apre il preventivo del piano (scelto
   // se sono più di uno); senza piani apre la creazione del piano.
+  const { cambia: cambiaStatoPiano } = useStatoPiano({ client: documentClient, setPlans, plans });
   const [preventivo, setPreventivo] = useState(null); // null | 'scegli' | piano
   const [documentsReloadToken, setDocumentsReloadToken] = useState(0);
   // POL-UI-021: Anagrafica/Piani/Pagamenti/Foto nel tab Info partono
@@ -140,7 +141,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
   // plan (piano_id NULL) is in «Pagato» but NOT subtracted from «Da pagare»
   // (get_saldo_piano is plan-scoped). With a single plan App.jsx links it
   // automatically; otherwise it is listed here to be linked with one tap.
-  const pianiCollegabili = patPlans.filter((pl) => pl.stato !== 'rifiutato');
+  const pianiCollegabili = patPlans.filter((pl) => !['rifiutato', 'standby'].includes(pl.stato));
   const pagamentiNonCollegati = patPay.filter((p) => (p.pianoId == null || p.pianoId === '') && String(p.stato || '').toLowerCase() === 'pagato');
   const collegaPagamento = (paymentId, pianoId) => {
     if (!setPayments || !pianoId) return;
@@ -389,7 +390,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
         ])}
       </nav>
 
-      {isDentistico && tab === 'info' ? <PatientDentalOverview patientId={paz.id} plans={patPlans} payments={payments} onAddTreatment={onAddTreatment} onCreateQuote={onCreateQuote} onCreateFiscal={apriFiscaleDaPrestazioni} setPlans={setPlans} patient={paz} si={si} documentClient={documentClient} onBook={onNuovoAppuntamento ? () => onNuovoAppuntamento(paz.id) : undefined} onOpenQuotes={() => apriSezione('preventivi')} /> : <PatientEntryActions onTreatment={onAddTreatment} onQuote={onCreateQuote} />}
+      {isDentistico && tab === 'info' ? <PatientDentalOverview patientId={paz.id} plans={patPlans} payments={payments} onAddTreatment={onAddTreatment} onCreateQuote={onCreateQuote} onCreateFiscal={apriFiscaleDaPrestazioni} setPlans={setPlans} patient={paz} si={si} documentClient={documentClient} onOpenPlans={onOpenPlans} onBook={onNuovoAppuntamento ? () => onNuovoAppuntamento(paz.id) : undefined} onOpenQuotes={() => apriSezione('preventivi')} /> : <PatientEntryActions onTreatment={onAddTreatment} onQuote={onCreateQuote} />}
 
       {onNuovoAppuntamento && <button type="button" className="patient-clean-appointment" onClick={() => onNuovoAppuntamento(paz.id)}>Fissa prossimo nell’agenda</button>}
 
@@ -638,7 +639,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
         </Modal>
       )}
       {preventivo && preventivo !== 'scegli' && (
-        <PdfView pl={patPlans.find((p) => String(p.id) === String(preventivo.id)) || preventivo} paz={paz} si={si} documentClient={documentClient} onAccetta={setPlans ? () => setPlans((cur) => accettaPiano(cur, preventivo.id)) : undefined} onClose={() => setPreventivo(null)} />
+        <PdfView pl={patPlans.find((p) => String(p.id) === String(preventivo.id)) || preventivo} paz={paz} si={si} documentClient={documentClient} onAccetta={setPlans ? () => cambiaStatoPiano(preventivo.id, 'accettato') : undefined} onClose={() => setPreventivo(null)} />
       )}
     </div>
   );

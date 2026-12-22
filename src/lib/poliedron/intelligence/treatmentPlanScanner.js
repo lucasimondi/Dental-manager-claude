@@ -95,7 +95,7 @@ export function scanTreatmentPlans({ plans, hasFuture, today, canReadClinical })
     // Product Owner's "controllare che i dati siano sempre corretti" is an
     // ongoing check, not a one-time migration-day fix.
     const executedCount = voices.filter((voice) => voice.eseguita === true).length;
-    const decided = status === 'accettato' || status === 'accepted' || status === 'rifiutato' || status === 'rejected';
+    const decided = status === 'accettato' || status === 'accepted' || status === 'rifiutato' || status === 'rejected' || status === 'standby';
     if (executedCount > 0 && !decided) {
       signals.push(createSignal({
         type: SIGNAL_TYPE.PLAN_AWAITING_ACCEPTANCE_DECISION,
@@ -115,7 +115,7 @@ export function scanTreatmentPlans({ plans, hasFuture, today, canReadClinical })
     // reasonable explanation. Skipped for rifiutato plans (a declined plan
     // has no reason to ever show progress); the 14-day threshold matches
     // the existing ACCEPTED_QUOTE_FOLLOW_UP convention below.
-    if (voices.length > 0 && executedCount === 0 && status !== 'rifiutato' && status !== 'rejected') {
+    if (voices.length > 0 && executedCount === 0 && status !== 'rifiutato' && status !== 'rejected' && status !== 'standby') {
       const neverStartedAge = daysSince(plan.data, today);
       if (neverStartedAge != null && neverStartedAge >= 14) {
         signals.push(createSignal({

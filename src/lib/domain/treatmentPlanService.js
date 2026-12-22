@@ -17,6 +17,7 @@
 
 import { uid, today, fmt } from '../utils.js';
 import { normalizza } from '../ricercaPazienti.js';
+import { conPrezzo } from './preventivoValidita.js';
 import {
   sameProcedureAndTooth, findExistingTreatmentItem, PRICE_UNRESOLVED,
   pickTargetPlanForNewItem, TARGET_PLAN_STATUS,
@@ -112,10 +113,10 @@ export const removeTreatmentItem = (plan, voceIndex) => ({ ...plan, voci: (plan.
 export const updateTreatmentItem = (plan, voceIndex, patch = {}) => {
   const voce = plan?.voci?.[voceIndex];
   if (!voce) return plan;
-  const next = { ...voce };
+  let next = { ...voce };
   if (patch.prestazione !== undefined) next.prestazione = String(patch.prestazione).trim();
   if (patch.dente !== undefined) next.dente = String(patch.dente).trim();
-  if (patch.prezzo !== undefined) next.prezzo = Number(patch.prezzo) || 0;
+  if (patch.prezzo !== undefined) next = conPrezzo(next, Number(patch.prezzo) || 0);
   return { ...plan, voci: plan.voci.map((v, j) => (j === voceIndex ? next : v)) };
 };
 export const treatmentItemRemovalMessage = (plan, voceIndex, totalePagato) => {

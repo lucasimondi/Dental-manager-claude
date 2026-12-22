@@ -46,7 +46,7 @@ export function buildPatientWorkspaceV2Model({ patient, plans = [], payments = [
   const today = new Date().toISOString().slice(0, 10);
   const lastVisit = sortedVisits.find((row) => (row.data || '') <= today) || null;
   const nextVisit = [...visits].filter((row) => (row.data || '') >= today).sort((a, b) => `${a.data || ''}${a.ora || ''}`.localeCompare(`${b.data || ''}${b.ora || ''}`))[0] || null;
-  const activePlans = patientPlans.filter((plan) => !['concluso', 'rifiutato'].includes(plan.stato));
+  const activePlans = patientPlans.filter((plan) => !['concluso', 'rifiutato', 'standby'].includes(plan.stato));
   const notes = Array.isArray(patient?.annotazioni) ? patient.annotazioni.filter((note) => note?.testo) : [];
   const risks = [patient?.note, ...(Array.isArray(patient?.allergie) ? patient.allergie : [])].filter(Boolean);
   return {

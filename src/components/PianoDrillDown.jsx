@@ -4,14 +4,15 @@ import { C, fmt, fmtD, today, SCADENZA_PRESET, addMesi, rilevaRichiamo } from '.
 import { markTreatmentItemCompleted, isTreatmentPlanCompleted, planTotals, paidOnPlan, removeTreatmentItem, treatmentItemRemovalMessage, updateTreatmentItem } from '../lib/domain/treatmentPlanService.js';
 import IncassoModal from './IncassoModal.jsx';
 import PdfView from './PdfView.jsx';
+import { useStatoPiano } from '../lib/statoPiano.js';
 import AvvisoPreventivo, { useAvvisoPreventivo } from './AvvisoPreventivo.jsx';
 
 const calcTot = planTotals;
 
 const ORTO_VUOTO = { attivo: false, mascherineTotali: '', frequenzaSettimane: 2, dataConsegnaInizio: '', mascherineConsegnate: 0, storico: [] };
 
-const STATO_LABEL = { attivo: 'In attesa', accettato: 'Accettato', rifiutato: 'Non accettato' };
-const STATO_COLOR = { attivo: C.war, accettato: C.acc, rifiutato: C.dan };
+const STATO_LABEL = { attivo: 'In attesa', accettato: 'Accettato', standby: 'Standby', rifiutato: 'Non accettato' };
+const STATO_COLOR = { attivo: C.war, accettato: C.acc, standby: C.txm, rifiutato: C.dan };
 
 const prossimaDataMascherina = (orto) => {
   if (!orto?.dataConsegnaInizio || !orto?.mascherineConsegnate) return null;
@@ -53,7 +54,7 @@ export default function PianoDrillDown({ plans, patients = [], setPlans, payment
 
   const toggleExpand = (planId) => setExpandedId((current) => (current === planId ? null : planId));
 
-  const setStato = (planId, stato) => setPlans((current) => current.map((pl) => (pl.id === planId ? { ...pl, stato } : pl)));
+  const { cambia: setStato, errore: erroreStato } = useStatoPiano({ client: quoteClient, setPlans, plans });
 
   const delPlan = (id) => setConfirmDelId((current) => (current === id ? null : id));
   const confirmDelPlan = (id) => { setPlans((current) => current.filter((pl) => pl.id !== id)); setConfirmDelId(null); };
@@ -172,6 +173,7 @@ export default function PianoDrillDown({ plans, patients = [], setPlans, payment
   return (
     <div>
       {chooseEntryPlan && <Crd style={{ marginBottom: 12 }}><div style={{ marginBottom: 8, color: C.txm }}>A quale piano vuoi aggiungere la prestazione?</div><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{entryPlans.map(plan => <Btn key={plan.id} ch={plan.titolo || 'Piano di cura'} sz="sm" onClick={() => { setExpandedId(plan.id); setAddingVoceFor(plan.id); setChooseEntryPlan(false); }} />)}</div></Crd>}
+      {erroreStato && <p role="alert" style={{ color: C.dan, fontSize: 13 }}>{erroreStato}</p>}
       {plans.map((pl) => {
         const { finale: tot, scontato } = calcTot(pl.voci, pl.sconto || 0, pl.scontoTipo || 'pct');
         const done = pl.voci.filter((v) => v.eseguita).length;
@@ -212,6 +214,7 @@ export default function PianoDrillDown({ plans, patients = [], setPlans, payment
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <div style={{ display: 'flex', background: C.sur, borderRadius: 8, border: `1.5px solid ${C.brd}`, overflow: 'hidden', flexShrink: 0 }}>
                   <button onClick={() => setStato(pl.id, 'accettato')} disabled={stato === 'accettato'} style={{ padding: '7px 11px', border: 'none', background: stato === 'accettato' ? C.suc : 'transparent', color: stato === 'accettato' ? '#fff' : C.txm, fontWeight: 700, fontSize: 11, cursor: stato === 'accettato' ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}><Ic n="ok" s={12} c={stato === 'accettato' ? '#fff' : C.txm} />Accetta</button>
+                  <button onClick={() => setStato(pl.id, 'standby')} disabled={stato === 'standby'} style={{ padding: '7px 11px', border: 'none', borderLeft: `1.5px solid ${C.brd}`, background: stato === 'standby' ? C.txm : 'transparent', color: stato === 'standby' ? '#fff' : C.txm, fontWeight: 700, fontSize: 11, cursor: stato === 'standby' ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}><Ic n="x" s={12} c={stato === 'standby' ? '#fff' : C.txm} />Non accetta</button>
                   <button onClick={() => setStato(pl.id, 'rifiutato')} disabled={stato === 'rifiutato'} style={{ padding: '7px 11px', border: 'none', borderLeft: `1.5px solid ${C.brd}`, background: stato === 'rifiutato' ? C.dan : 'transparent', color: stato === 'rifiutato' ? '#fff' : C.txm, fontWeight: 700, fontSize: 11, cursor: stato === 'rifiutato' ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}><Ic n="x" s={12} c={stato === 'rifiutato' ? '#fff' : C.txm} />Non accetta</button>
                 </div>
                 <button onClick={() => openIncassoPiano(pl, tot)} style={{ background: C.pri, border: 'none', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: '#fff', fontWeight: 700, fontSize: 11 }}><Ic n="eur" s={12} c="#fff" />Incassato</button>

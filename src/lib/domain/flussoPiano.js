@@ -2,6 +2,7 @@
 // perché troppo macchinoso». Un piano ha sempre UN prossimo passo, ricavato da quello che è già
 // salvato (stato del piano, voci eseguite, preventivi archiviati): nessuno stato nuovo nel database.
 import { confrontaPreventivo } from './preventivoValidita.js';
+import { preventivoUguale } from './pianoDalDente.js';
 import { isTreatmentPlanCompleted } from './treatmentPlanService.js';
 
 const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -17,6 +18,7 @@ export const PASSI = {
   in_corso: { nome: 'In corso', azione: 'Prenota' },
   concluso: { nome: 'Concluso' },
   standby: { nome: 'Standby' },
+  rifiutato: { nome: 'Non accettato' },
 };
 
 /** Un preventivo può riunire voci di più piani dello stesso paziente ma è collegato a uno solo:
@@ -41,26 +43,25 @@ export function validitaPreventivo(snapshot, piano, plans = []) {
 const piuRecente = (a, b) => String(b.created_at || b.data || '').localeCompare(String(a.created_at || a.data || ''));
 const delPiano = (preventivi, piano) => (preventivi || []).filter((q) => !q.archiviato && String(q.piano_id) === String(piano?.id)).sort(piuRecente);
 
-/** Il preventivo già pronto che riporta tutto il piano com'è adesso: si rimanda quello, senza doppioni. */
-export function preventivoIdentico(preventivi, piano) {
-  return delPiano(preventivi, piano).find((q) => (q.plan_snapshot?.voci || []).length === (piano?.voci || []).length
-    && String(q.plan_snapshot?.titolo || '') === String(piano?.titolo || '')
-    && q.plan_snapshot.voci.every((v, i) => !!v.eseguita === !!piano.voci[i].eseguita)
-    && confrontaPreventivo(q.plan_snapshot, piano).valido) || null;
-}
+/** Il preventivo già pronto identico al piano com'è adesso: si rimanda quello, senza doppioni. */
+export const preventivoIdentico = (preventivi, piano) => preventivoUguale(preventivi, piano);
 
 /** { id, nome, azione, preventivo } — `preventivo` è l'ultimo preparato che conta per questo passo. */
 export function passoPiano(piano, preventivi = [], plans = []) {
   const passo = (id, preventivo = null) => ({ id, ...PASSI[id], preventivo });
   const stato = String(piano?.stato || 'attivo').toLowerCase(), voci = piano?.voci || [];
-  if (['rifiutato', 'annullato', 'archiviato'].includes(stato)) return passo('standby');
+  if (stato === 'rifiutato') return passo('rifiutato');
+  if (['standby', 'annullato', 'archiviato'].includes(stato)) return passo('standby');
   if (!voci.length) return passo('vuoto');
   if (stato === 'concluso' || isTreatmentPlanCompleted(piano)) return passo('concluso');
   const emessi = delPiano(preventivi, piano);
   const valido = emessi.find((q) => validitaPreventivo(q.plan_snapshot, piano, plans).valido) || null;
-  if (stato === 'accettato') return passo(voci.some((v) => v.eseguita) ? 'in_corso' : 'da_iniziare', valido);
+  if (stato === 'accettato') return passo(voci.some((v) => v.eseguita) ? 'in_corso' : 'da_iniziare', emessi.find((q) => q.accettato_il) || valido);
   if (valido) return passo('in_attesa', valido);
   return emessi.length ? passo('da_rifare', emessi[0]) : passo('da_inviare');
 }
+
+/** Quale preventivo ha accettato il paziente: l'ultimo ancora valido, se c'è. */
+export const preventivoDaAccettare = (preventivi, piano, plans = []) => delPiano(preventivi, piano).find((q) => validitaPreventivo(q.plan_snapshot, piano, plans).valido) || null;
 
 export const accettaPiano = (plans, id) => (plans || []).map((p) => (String(p.id) === String(id) ? { ...p, stato: 'accettato' } : p));
