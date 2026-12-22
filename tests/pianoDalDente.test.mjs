@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { controllaVoce, documentoDaPiano, indiciDaDocumento, leggiImporto, listinoVoce, nettoVoce, pianoPerDenti, preventivoUguale, prossimoNomePiano, voceModificata, vociNuove } from '../src/lib/domain/pianoDalDente.js';
+import { controllaVoce, documentoDaPiano, indiciDaDocumento, leggiImporto, listinoVoce, nettoVoce, pianoPerDenti, preventivoUguale, prossimoNomePiano, suggerisci, voceModificata, vociNuove } from '../src/lib/domain/pianoDalDente.js';
 import { salvaPiano, suVoce } from '../src/lib/pianoPersistenza.js';
 import { registraStato } from '../src/lib/statoPiano.js';
 import { updateTreatmentItem } from '../src/lib/domain/treatmentPlanService.js';
@@ -119,4 +119,13 @@ test('a tooth tapped in the record opens the right plan at once', () => {
   assert.equal(id([p(1, 'accettato', '36', true), p(2, 'attivo', '11')], [36]), 2);
   assert.equal(id([p(1, 'accettato', '11')], [36]), 1); assert.equal(id([p(1, 'standby', '36')], [36]), null);
   assert.equal(pianoPerDenti([p(1, 'accettato', '11'), p(2, 'accettato', '12')], 7, [36]).scegli, true, 'never silently on one of several accepted plans');
+});
+
+test('suggestions only while typing, and only what matches the letters', () => {
+  const l = ['Otturazione', 'Corona in zirconio', 'Corona su impianto', 'Impianto osteointegrato', 'Ricostruzione', 'Igiene orale'].map((nome, id) => ({ id, nome, prezzo: 1 })), n = (t, u) => suggerisci(l, t, u).map((x) => x.nome);
+  assert.deepEqual(n(''), []); assert.deepEqual(n('  '), []);
+  assert.deepEqual(n('o'), ['Otturazione', 'Impianto osteointegrato', 'Igiene orale'], 'words that start with the letters, the name first');
+  assert.deepEqual(n('cor imp'), ['Corona su impianto']); assert.deepEqual(n('IMP'), ['Impianto osteointegrato', 'Corona su impianto']);
+  assert.deepEqual(n('cor', new Map([['Corona su impianto', 9]])), ['Corona su impianto', 'Corona in zirconio'], 'the most used first');
+  assert.deepEqual(n('struz'), ['Ricostruzione'], 'inside a word only when nothing starts with it'); assert.deepEqual(n('xyz'), []);
 });

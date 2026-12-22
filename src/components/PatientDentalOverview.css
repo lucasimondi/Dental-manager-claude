@@ -262,3 +262,4 @@
 .patient-dental-history li.patient-dental-plan-head.is-standby { background:#f2f4f6; }
 .patient-dental-plan-states button[aria-pressed="true"].is-standby { border-color:#8e9eab; background:#eef1f4; }
 .patient-dental-plan-states button[aria-pressed="true"].is-rifiutato { border-color:#c77; background:#fcebeb; }
+.patient-dental-spazio { height:260px; }

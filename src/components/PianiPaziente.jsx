@@ -1,42 +1,34 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Ic from './ui/Ic.jsx';
 import { lockPageScroll } from './ui/Modal.jsx';
+import BarraPrestazione, { ConfermaPrestazione, Tipo } from './BarraPrestazione.jsx';
 import AnteprimaPdf from './AnteprimaPdf.jsx';
 import { DENTAL_QUADRANTS } from '../lib/patientDentalOverview.js';
 import { patientEntryViewport } from '../lib/patientEntryPresentation.js';
 import { euroIt, totaliPreventivo } from '../lib/documenti/preventivoPdf.js';
-import { buildNewPlan, markTreatmentItemCompleted, paidOnPlan, planTotals, treatmentItemRemovalMessage } from '../lib/domain/treatmentPlanService.js';
-import { giaPreventivate, messaggioGiaPreventivate, preventiviResiNonValidi } from '../lib/domain/preventivoValidita.js';
-import { controllaVoce, documentoDaPiano, leggiImporto, listinoVoce, nettoVoce, pianiDi, preventivoUguale, prossimoNomePiano, scriviImporto, voceModificata, vociNuove } from '../lib/domain/pianoDalDente.js';
-import { suVoce } from '../lib/pianoPersistenza.js';
+import { planTotals } from '../lib/domain/treatmentPlanService.js';
+import { preventiviResiNonValidi } from '../lib/domain/preventivoValidita.js';
+import { documentoDaPiano, leggiImporto, listinoVoce, pianiDi, preventivoUguale, prossimoNomePiano, scriviImporto } from '../lib/domain/pianoDalDente.js';
 import { archivePreventivo, loadPreventivo, preventiviEmessiPiano, quoteRequestId } from '../lib/preventivi.js';
 import { quotePdfFile, shareQuoteFiles } from '../lib/quoteFiles.js';
 import { scaricaPdf } from '../lib/condivisionePdf.js';
 import { puoStampare, stampaPdf } from '../lib/stampaPdf.js';
 import { STATI_PIANO, useStatoPiano } from '../lib/statoPiano.js';
 import { nomeListinoPaziente, useListini, usePricelistPaziente } from '../lib/listini.js';
-import { normalizza } from '../lib/ricercaPazienti.js';
-import { fmtD, today } from '../lib/utils.js';
+import { fmtD } from '../lib/utils.js';
 import { supabase } from '../lib/supabase.js';
 import './PianiPaziente.css';
 
 /* PIANO-DAL-DENTE (PO 2026-12-22, mockup approvato): si parte dal piano di cura e dall'odontogramma.
-   Dente toccato → pannello della prestazione (listino o a mano, prezzo, sconto % o €) → bozza del
+   Denti toccati → barra della prestazione (listino o a mano, prezzo, sconto % o €) → bozza del
    preventivo (voci scelte, ritocchi, sconto totale) → PDF da inviare, scaricare o stampare.
    Ogni passo si salva subito sul piano: niente da perdere se l'app si chiude. */
 const MOLARE = 'M5 3Q8 1 12 3Q16 1 19 3Q23 7 19 15L17 25Q16 28 14 24L12 17L10 24Q8 28 7 25L5 15Q1 7 5 3Z';
 const DENTE = 'M7 3Q12 1 17 3Q21 6 18 13L14 25Q12 28 10 25L6 13Q3 6 7 3Z';
-const PANNELLO = { passo: 'scelta', denti: [], cerca: '', nome: '', prezzo: '', sconto: '', tipo: 'pct', unica: false, indice: null, fatto: '', conferma: false, togli: '' };
 const numeri = (sede) => (String(sede || '').match(/\b[1-4][1-8]\b/g) || []).map(Number);
 const dove = (v) => { const n = String(v.dente || '').trim(); return !n ? 'Bocca' : numeri(n).length > 1 ? `Denti ${n}` : `Dente ${n}`; };
 const testoSconto = (l) => (l.tipo === 'pct' ? `${String(l.sconto).replace('.', ',')}%` : euroIt(l.sconto));
-
-function Tipo({ valore, onChange, nome }) {
-  return <span className="pdc-tipo" role="group" aria-label={`Tipo di ${nome}`}>
-    {[['pct', '%', 'in percentuale'], ['eur', '€', 'in euro']].map(([id, segno, voce]) => <button type="button" key={id} aria-pressed={valore === id} aria-label={`${nome} ${voce}`} onClick={() => onChange(id)}>{segno}</button>)}
-  </span>;
-}
 
 export default function PianiPaziente({ patient, plans = [], setPlans, payments = [], pricelist: base = [], si, documentClient, onSalvaPiano, inizio = {}, onClose }) {
   const client = documentClient || supabase;
@@ -47,7 +39,11 @@ export default function PianiPaziente({ patient, plans = [], setPlans, payments 
   const [vista, setVista] = useState(inizio.vista || 'elenco');
   const [pianoId, setPianoId] = useState(inizio.pianoId ?? null);
   const [nome, setNome] = useState(() => suoi.find((p) => String(p.id) === String(inizio.pianoId))?.titolo || prossimoNomePiano(plans, patient.id));
-  const [pannello, setPannello] = useState(() => (inizio.vista === 'piano' && (inizio.denti?.length || (!dentale && inizio.aggiungi)) ? { ...PANNELLO, denti: inizio.denti || [] } : null));
+  // Denti toccati e barra della prestazione: compare con almeno un dente, con «Senza dente» o toccando una voce.
+  const [denti, setDenti] = useState(inizio.vista === 'piano' ? inizio.denti || [] : []);
+  const [barra, setBarra] = useState(!dentale && inizio.vista === 'piano' && inizio.aggiungi ? { nuova: true } : null); // { nuova } | { indice, voce }
+  const [ultima, setUltima] = useState(null);
+  const pannello = barra || denti.length ? barra || { nuova: true } : null;
   const [menu, setMenu] = useState(null), [avviso, setAvviso] = useState(''), [errore, setErrore] = useState(''), [occupato, setOccupato] = useState(false);
   const [fuori, setFuori] = useState([]); // indici delle voci tolte dalla bozza (restano nel piano)
   const [totale, setTotale] = useState({ sconto: '', tipo: 'pct' });
@@ -58,15 +54,15 @@ export default function PianiPaziente({ patient, plans = [], setPlans, payments 
   const piano = pianoId == null ? null : suoi.find((p) => String(p.id) === String(pianoId)) || null;
   const voci = piano?.voci || [], chi = [patient.nome, patient.cognome].filter(Boolean).join(' ');
 
+  const chiudiPannello = () => { setBarra(null); setDenti([]); };
   // Dal «Prepara» alla bozza: tutte le voci, o solo quelle spuntate prima; lo sconto del piano è già scritto.
   const apriBozza = (p, indici) => {
     setFuori(indici ? (p.voci || []).map((_, i) => i).filter((i) => !indici.includes(i)) : []);
     setTotale({ sconto: scriviImporto(p.sconto), tipo: p.scontoTipo === 'eur' ? 'eur' : 'pct' });
-    setErrore(''); setAvviso(''); setPannello(null); setVista('bozza');
+    setErrore(''); setAvviso(''); chiudiPannello(); setUltima(null); setVista('bozza');
   };
   useEffect(() => { if (inizio.vista === 'bozza' && piano) apriBozza(piano, inizio.indici); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const chiudiPannello = () => { setErrore(''); setPannello(null); };
   const indietro = () => {
     if (blocco.current) return;
     if (pannello) return chiudiPannello();
@@ -104,13 +100,11 @@ export default function PianiPaziente({ patient, plans = [], setPlans, payments 
       if (persi.length) setAvviso(`${persi.length === 1 ? `Il preventivo N° ${persi[0].numero} non è più valido` : `I preventivi ${persi.map((q) => `N° ${q.numero}`).join(', ')} non sono più validi`}: prepara quello aggiornato.`);
     } catch { /* il prossimo passo del piano lo dirà comunque */ }
   };
-  const salva = async (trasforma) => { const prima = piano, dopo = await onSalvaPiano({ id: prima.id, trasforma }); avvisaPreventivi(prima, dopo); return dopo; };
-
   // Denti già scelti nella scheda: aspettano che si scelga il piano, poi aprono subito il pannello.
   const attesa = useRef(inizio.vista === 'elenco' ? inizio.denti || [] : []);
-  const conAttesa = () => { const d = attesa.current; attesa.current = []; return d.length ? { ...PANNELLO, denti: d } : null; };
-  const nuovoPiano = () => { setPianoId(null); setNome(prossimoNomePiano(plans, patient.id)); setAvviso(''); setErrore(''); setMenu(null); setPannello(conAttesa() || (dentale ? null : { ...PANNELLO })); setVista('piano'); };
-  const apriPiano = (p) => { setPianoId(p.id); setNome(p.titolo || ''); setAvviso(''); setErrore(''); setMenu(null); setPannello(conAttesa()); setVista('piano'); };
+  const conAttesa = () => { const d = attesa.current; attesa.current = []; setBarra(null); setUltima(null); setDenti(d); return d.length > 0; };
+  const nuovoPiano = () => { setPianoId(null); setNome(prossimoNomePiano(plans, patient.id)); setAvviso(''); setErrore(''); setMenu(null); if (!conAttesa() && !dentale) setBarra({ nuova: true }); setVista('piano'); };
+  const apriPiano = (p) => { setPianoId(p.id); setNome(p.titolo || ''); setAvviso(''); setErrore(''); setMenu(null); conAttesa(); setVista('piano'); };
   const rinomina = () => {
     const pulito = nome.trim();
     if (!piano) { if (!pulito) setNome(prossimoNomePiano(plans, patient.id)); return; }
@@ -118,51 +112,15 @@ export default function PianiPaziente({ patient, plans = [], setPlans, payments 
     if (pulito !== piano.titolo) lavora(() => onSalvaPiano({ id: piano.id, trasforma: (p) => ({ ...p, titolo: pulito }) }));
   };
 
-  // ── Pannello della prestazione ──
-  const agg = (campi) => { setErrore(''); setPannello((p) => ({ ...p, conferma: false, togli: '', ...campi })); };
-  const toccaDente = (n) => {
-    if (occupato) return;
-    setErrore('');
-    setPannello((p) => {
-      if (!p || p.indice != null) return { ...PANNELLO, denti: [n] };
-      const denti = p.denti.includes(n) ? p.denti.filter((d) => d !== n) : [...p.denti, n].sort((a, b) => a - b);
-      return denti.length ? { ...p, denti, fatto: '', conferma: false } : null;
-    });
-  };
-  const scegli = (voce, prezzo) => agg({ passo: 'prezzo', nome: voce, prezzo: scriviImporto(prezzo), sconto: '', tipo: 'pct', cerca: '', fatto: '', unica: /ponte|bridge|protesi|scheletrat|arcata/i.test(voce) });
-  const apriVoce = (i) => { const v = voci[i], l = listinoVoce(v); setErrore(''); setPannello({ ...PANNELLO, passo: 'prezzo', denti: numeri(v.dente), indice: i, voce: v, nome: v.prestazione, prezzo: scriviImporto(l.prezzo), sconto: scriviImporto(l.sconto), tipo: l.tipo, unica: true }); };
-  const gia = pannello?.passo === 'scelta' && pannello.denti.length ? voci.map((v, i) => [v, i]).filter(([v]) => numeri(v.dente).some((d) => pannello.denti.includes(d))) : [];
-  const valori = pannello && { nome: pannello.nome, prezzo: leggiImporto(pannello.prezzo), sconto: leggiImporto(pannello.sconto), tipo: pannello.tipo };
-  const volte = pannello && pannello.indice == null && !pannello.unica ? Math.max(1, pannello.denti.length) : 1;
-  const usate = useMemo(() => { const m = new Map(); for (const p of plans) for (const v of p.voci || []) m.set(v.prestazione, (m.get(v.prestazione) || 0) + 1); return m; }, [plans]);
-  const elencoListino = useMemo(() => {
-    const parole = normalizza(pannello?.cerca || '').split(/\s+/).filter(Boolean);
-    return pricelist.filter((x) => x?.nome && parole.every((w) => normalizza(x.nome).includes(w))).map((x, i) => [x, i]).sort((a, b) => (usate.get(b[0].nome) || 0) - (usate.get(a[0].nome) || 0) || a[1] - b[1]).map(([x]) => x);
-  }, [pricelist, pannello?.cerca, usate]);
-
-  const salvaVoce = (confermato) => lavora(async () => {
-    const problema = controllaVoce(valori);
-    if (problema) throw new Error(problema);
-    if (pannello.indice != null) {
-      await salva(suVoce(pannello.indice, pannello.voce, (vv, i) => vv.map((v, j) => (j === i ? voceModificata(v, valori) : v))));
-      setPannello(null); return;
-    }
-    const nuove = vociNuove({ ...valori, denti: pannello.denti, unica: pannello.unica });
-    const doppie = confermato ? [] : giaPreventivate(plans, patient.id, nuove);
-    if (doppie.length) { setPannello((p) => ({ ...p, conferma: true })); throw new Error(messaggioGiaPreventivate(doppie)); }
-    if (piano) await salva((p) => ({ ...p, voci: [...(p.voci || []), ...nuove] }));
-    else { const creato = await onSalvaPiano({ nuovo: { ...buildNewPlan({ pazienteId: patient.id, titolo: nome.trim() || prossimoNomePiano(plans, patient.id), voci: nuove }), data: today() } }); setPianoId(creato.id); }
-    setPannello({ ...PANNELLO, denti: pannello.denti, fatto: nuove.length > 1 ? `Nel piano: ${nuove.length} prestazioni` : `Nel piano: ${nuove[0].prestazione}` });
-  });
-  const segnaEseguita = (i) => { const v = voci[i]; lavora(async () => { await onSalvaPiano({ id: piano.id, trasforma: (p) => { suVoce(i, v, (x) => x)(p); return markTreatmentItemCompleted(p, i).plan; } }); setPannello((p) => p && { ...p, fatto: `Eseguita: ${v.prestazione}` }); }); };
-  const togliVoce = (confermato) => {
-    const i = pannello.indice;
-    if (!confermato) { setPannello((p) => ({ ...p, togli: treatmentItemRemovalMessage(piano, i, paidOnPlan(payments, piano.id)) })); return; }
-    lavora(async () => {
-      await salva(suVoce(i, pannello.voce, (vv, k) => vv.filter((_, j) => j !== k)));
-      setFuori((f) => f.filter((x) => x !== i).map((x) => (x > i ? x - 1 : x)));
-      setPannello(null);
-    });
+  // ── Barra della prestazione (BarraPrestazione.jsx) ──
+  const toccaDente = (n) => { setBarra(null); setUltima(null); setDenti((d) => (d.includes(n) ? d.filter((x) => x !== n) : [...d, n].sort((a, b) => a - b))); };
+  const senzaDente = () => { setDenti([]); setUltima(null); setBarra({ nuova: true }); };
+  const apriVoce = (i) => { setDenti([]); setUltima(null); setBarra({ indice: i, voce: voci[i] }); };
+  const fatto = ({ testo, denti: su, prima, dopo, tolta }) => {
+    chiudiPannello(); setUltima({ testo, denti: su });
+    if (!piano) setPianoId(dopo.id);
+    if (tolta != null) setFuori((f) => f.filter((x) => x !== tolta).map((x) => (x > tolta ? x - 1 : x)));
+    if (prima) avvisaPreventivi(prima, dopo);
   };
 
   // ── Bozza e documento ──
@@ -226,15 +184,15 @@ export default function PianiPaziente({ patient, plans = [], setPlans, payments 
 
     {vista === 'piano' && <>
       {intestazione(<label className="pdc-nome"><input aria-label="Nome del piano" value={nome} maxLength={120} onChange={(e) => setNome(e.target.value)} onBlur={rinomina} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /><Ic n="edit" s={15} c="currentColor" /></label>, `${chi}${nomeListino ? `, listino ${nomeListino}` : ''}`,
-        <button type="button" className="pdc-secondo" onClick={() => { setErrore(''); setPannello({ ...PANNELLO }); }}>{dentale ? 'Senza dente' : 'Aggiungi'}</button>)}
+        <button type="button" className="pdc-secondo" onClick={senzaDente}>{dentale ? 'Senza dente' : 'Aggiungi'}</button>)}
       <div className="pdc-corpo">
         {!pannello && nota}
         {patient.anamnesiAllarme && !pannello && <p className="pdc-nota is-errore">Allarme anamnesi: verifica le segnalazioni nella scheda paziente.</p>}
         {dentale && <div className="pdc-denti" role="group" aria-label="Odontogramma">{DENTAL_QUADRANTS.map((q) => <div key={q.label} role="group" aria-label={q.label}>{q.teeth.map((n) => {
-          const sue = voci.filter((v) => numeri(v.dente).includes(n)), scelto = !!pannello?.denti.includes(n);
+          const sue = voci.filter((v) => numeri(v.dente).includes(n)), scelto = denti.includes(n) || (barra?.voce ? numeri(barra.voce.dente).includes(n) : false);
           return <button type="button" key={n} aria-pressed={scelto} aria-label={`Dente ${n}${sue.length ? `, ${sue.length === 1 ? '1 prestazione' : `${sue.length} prestazioni`}` : ''}`} className={sue.length ? (sue.every((v) => v.eseguita) ? 'is-fatto' : 'is-pieno') : ''} onClick={() => toccaDente(n)}><svg viewBox="0 0 24 28" aria-hidden="true" focusable="false" style={{ transform: n < 30 ? 'scaleY(-1)' : 'none' }}><path d={n % 10 >= 6 ? MOLARE : DENTE} /></svg><span>{n}</span></button>;
         })}</div>)}</div>}
-        {!voci.length && !pannello && <p className="pdc-vuoto">{dentale ? 'Tocca un dente per aggiungere la prima prestazione. Per un ponte tocca più denti.' : 'Tocca «Aggiungi» per la prima prestazione.'}</p>}
+        {!voci.length && !pannello && <p className="pdc-vuoto">{dentale ? 'Tocca uno o più denti e scrivi la prestazione.' : 'Tocca «Aggiungi» per la prima prestazione.'}</p>}
         {!!voci.length && <><h2>{voci.length === 1 ? '1 prestazione' : `${voci.length} prestazioni`}</h2>
           <ul className="pdc-voci">{voci.map((v, i) => { const l = listinoVoce(v), n = numeri(v.dente); return <li key={i}><button type="button" aria-label={`Modifica ${v.prestazione}, ${dove(v)}`} onClick={() => apriVoce(i)}>
             <span className="pdc-sede">{!String(v.dente || '').trim() ? 'Bocca' : n.length > 2 && n.every((d, k) => !k || d === n[k - 1] + 1) ? `${n[0]}–${n.at(-1)}` : n.length ? n.join(' ') : v.dente}</span>
@@ -254,7 +212,7 @@ export default function PianiPaziente({ patient, plans = [], setPlans, payments 
           <label><input type="checkbox" aria-label={`Nel preventivo: ${v.prestazione}, ${dove(v)}`} checked={si2} onChange={() => setFuori((f) => (si2 ? [...f, i] : f.filter((x) => x !== i)))} /></label>
           <button type="button" aria-label={`Modifica ${v.prestazione}, ${dove(v)}`} onClick={() => apriVoce(i)}><span className="pdc-voce"><strong>{v.prestazione}</strong><small>{dove(v)}{l.sconto > 0 ? `, sconto ${testoSconto(l)}` : ''}{v.eseguita ? ', eseguita' : ''}</small></span><b>{euroIt(v.prezzo)}</b><Ic n="edit" s={16} c="currentColor" /></button>
         </li>; })}</ul>
-        <button type="button" className="pdc-tratto" onClick={() => { setErrore(''); setPannello({ ...PANNELLO }); }}><Ic n="plus" s={16} c="currentColor" />Aggiungi una voce</button>
+        <button type="button" className="pdc-tratto" onClick={senzaDente}><Ic n="plus" s={16} c="currentColor" />Aggiungi una voce</button>
         <div className="pdc-conti"><p><span>Somma delle voci</span><span>{euroIt(conti.subtotale)}</span></p>
           <div><label htmlFor="pdc-totale">Sconto totale</label><span className="pdc-campo"><input id="pdc-totale" inputMode="decimal" placeholder="0" value={totale.sconto} onChange={(e) => { setErrore(''); setTotale((t) => ({ ...t, sconto: e.target.value })); }} /><Tipo nome="Sconto totale" valore={totale.tipo} onChange={(tipo) => setTotale((t) => ({ ...t, tipo }))} /></span></div>
           {!tutte && scontoTotale > 0 && <small>Vale solo per questo preventivo: il totale del piano intero non cambia.</small>}
@@ -274,33 +232,9 @@ export default function PianiPaziente({ patient, plans = [], setPlans, payments 
     </>}
 
     {pannello && (vista === 'piano' || vista === 'bozza') && <>
-      {vista === 'bozza' && <div className="pdc-velo" onClick={() => { if (!occupato) chiudiPannello(); }} />}
-      <div className={`pdc-pannello${vista === 'bozza' ? ' is-sopra' : ''}`} role="group" aria-label="Prestazione">
-        <div className="pdc-pannello-testa"><div><h2>{pannello.indice != null ? dove(pannello.voce) : pannello.denti.length > 1 ? `Denti ${pannello.denti.join(', ')}` : pannello.denti.length ? `Dente ${pannello.denti[0]}` : dentale ? 'Senza dente' : 'Nuova prestazione'}</h2><p role="status" className={pannello.fatto ? 'is-fatto' : ''}>{pannello.fatto || (pannello.indice != null ? 'Modifica prestazione' : pannello.denti.length ? 'Tocca altri denti per aggiungerli' : 'Vale in generale')}</p></div><button type="button" disabled={occupato} onClick={chiudiPannello}>{pannello.fatto ? 'Fatto' : 'Annulla'}</button></div>
-        {pannello.passo === 'scelta' ? <>
-          {errore && <p className="pdc-nota is-errore" role="alert">{errore}</p>}
-          {!!gia.length && !pannello.cerca && <ul className="pdc-gia" aria-label="Già nel piano su questi denti">{gia.map(([v, i]) => <li key={i}><button type="button" aria-label={`Modifica ${v.prestazione}, ${dove(v)}`} onClick={() => apriVoce(i)}><strong>{v.prestazione}</strong><small>{v.eseguita ? `Eseguita${v.dataEsec ? ` il ${fmtD(v.dataEsec)}` : ''}` : 'Da fare'}, {euroIt(v.prezzo)}</small></button>{!v.eseguita && <button type="button" className="pdc-secondo" disabled={occupato} aria-label={`Segna eseguita: ${v.prestazione}`} onClick={() => segnaEseguita(i)}>Eseguita</button>}</li>)}</ul>}
-          <label className="pdc-campo is-cerca"><Ic n="srch" s={18} c="currentColor" /><input aria-label="Cerca nel listino" placeholder="Cerca nel listino o scrivi" value={pannello.cerca} onChange={(e) => agg({ cerca: e.target.value, fatto: '' })} /></label>
-          <button type="button" className="pdc-tratto" onClick={() => scegli(pannello.cerca.trim(), 0)}><Ic n="edit" s={16} c="currentColor" />{pannello.cerca.trim() ? `Scrivi a mano «${pannello.cerca.trim()}»` : 'Scrivi a mano nome e prezzo'}</button>
-          <ul className="pdc-listino">{elencoListino.map((x) => <li key={x.id}><button type="button" onClick={() => scegli(x.nome, x.prezzo)}><span>{x.nome}</span><span>{euroIt(x.prezzo)}</span></button></li>)}</ul>
-        </> : <>
-          <div className="pdc-pannello-corpo">
-            <div className="pdc-campo"><input className="is-nome" aria-label="Nome della prestazione" placeholder="Nome della prestazione" value={pannello.nome} onChange={(e) => agg({ nome: e.target.value })} />{pannello.indice == null && <button type="button" className="pdc-testo" onClick={() => agg({ passo: 'scelta' })}>Listino</button>}</div>
-            {pannello.indice == null && pannello.denti.length > 1 && <div className="pdc-due" role="group" aria-label="Come contare i denti"><button type="button" aria-pressed={!pannello.unica} onClick={() => agg({ unica: false })}>Una per dente</button><button type="button" aria-pressed={pannello.unica} onClick={() => agg({ unica: true })}>Voce unica (ponte)</button></div>}
-            <div className="pdc-due">
-              <label>{volte > 1 ? 'Prezzo per dente' : 'Prezzo'}<span className="pdc-campo"><input inputMode="decimal" placeholder="0" value={pannello.prezzo} onChange={(e) => agg({ prezzo: e.target.value })} /><i>€</i></span></label>
-              <div><label htmlFor="pdc-sconto">Sconto</label><span className="pdc-campo"><input id="pdc-sconto" inputMode="decimal" placeholder="0" value={pannello.sconto} onChange={(e) => agg({ sconto: e.target.value })} /><Tipo nome="Sconto" valore={pannello.tipo} onChange={(tipo) => agg({ tipo })} /></span></div>
-            </div>
-            <div className="pdc-rapidi" role="group" aria-label="Sconti rapidi">{(pannello.tipo === 'pct' ? [0, 5, 10, 20] : [0, 20, 50, 100]).map((n) => <button type="button" key={n} aria-pressed={(valori.sconto || 0) === n} onClick={() => agg({ sconto: n ? String(n) : '' })}>{!n ? 'Nessuno' : pannello.tipo === 'pct' ? `${n}%` : `€ ${n}`}</button>)}</div>
-            {(errore || pannello.togli) && <p className="pdc-nota is-errore" role="alert">{errore || pannello.togli}</p>}
-          </div>
-          <div className="pdc-pannello-piede">
-            <p><span>{volte > 1 ? `${volte} × ` : ''}{euroIt(valori.prezzo || 0)}{valori.sconto > 0 ? ` − ${testoSconto(valori)}` : ''}</span><strong>{euroIt(nettoVoce(valori.prezzo, valori.sconto, valori.tipo) * volte)}</strong></p>
-            <div>{pannello.indice != null && <button type="button" className="pdc-togli" disabled={occupato} onClick={() => togliVoce(!!pannello.togli)}>{pannello.togli ? 'Sì, togli' : 'Togli'}</button>}
-              <button type="button" className="pdc-primo" disabled={occupato || !pannello.nome.trim()} onClick={() => salvaVoce(pannello.conferma)}>{occupato ? 'Salvo…' : pannello.indice != null ? 'Salva' : pannello.conferma ? 'Aggiungi comunque' : volte > 1 ? `Aggiungi ${volte} prestazioni` : 'Aggiungi al piano'}</button></div>
-          </div>
-        </>}
-      </div>
+      {vista === 'bozza' && <div className="pdc-velo" onClick={chiudiPannello} />}
+      <div className={vista === 'bozza' ? 'pdc-sopra' : 'pdc-sotto'}><BarraPrestazione key={pannello.nuova ? 'nuova' : `voce-${pannello.indice}`} denti={denti} etichetta={pannello.voce ? dove(pannello.voce) : ''} patient={patient} plans={plans} payments={payments} pricelist={pricelist} piano={piano} nomeNuovo={nome} modifica={pannello.voce ? pannello : null} onSalvaPiano={onSalvaPiano} onFatto={fatto} onChiudi={chiudiPannello} /></div>
     </>}
+    {ultima && !pannello && (vista === 'piano' || vista === 'bozza') && <div className="pdc-fatto-spazio"><ConfermaPrestazione ultima={vista === 'piano' ? ultima : { ...ultima, denti: [] }} onAltra={(d) => { setUltima(null); setDenti(d); }} onFine={() => setUltima(null)} /></div>}
   </section></div>, document.body);
 }

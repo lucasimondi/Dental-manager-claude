@@ -8,6 +8,7 @@ import { usePreventiviEmessi } from '../lib/usePreventiviEmessi.js';
 import { STATI_PIANO, useStatoPiano } from '../lib/statoPiano.js';
 import PassoPiano from './PassoPiano.jsx';
 import PdfView from './PdfView.jsx';
+import BarraPrestazione, { BarraFissa, ConfermaPrestazione } from './BarraPrestazione.jsx';
 import './PatientDentalOverview.css';
 
 function ToothGlyph({ tooth }) {
@@ -22,7 +23,7 @@ function ToothGlyph({ tooth }) {
 const PLAN_STATE_LABEL = { attivo:'In attesa', accettato:'Accettato', standby:'Standby', rifiutato:'Non accettato', annullato:'Annullato', archiviato:'Archiviato', concluso:'Concluso' };
 const planStateKey = plan => { const s = String(plan?.stato || 'attivo').toLowerCase(); return PLAN_STATE_LABEL[s] ? s : 'attivo'; };
 
-export default function PatientDentalOverview({ patientId, plans, payments, onAddTreatment, onCreateQuote, onCreateFiscal, onOpenQuotes, setPlans, patient, si, documentClient, onBook, onOpenPlans, onTapTooth }) {
+export default function PatientDentalOverview({ patientId, plans, payments, onAddTreatment, onCreateQuote, onCreateFiscal, onOpenQuotes, setPlans, patient, si, documentClient, onBook, onOpenPlans, onSalvaPiano, pricelist }) {
   const model = useMemo(()=>patientDentalOverview(plans,patientId),[plans,patientId]);
   // PRESTAZIONI-TUTTE (PO 2026-11-11: "voglio vederle tutte le prestazioni, poi lasciami filtri"):
   // si vedono tutte (niente più «prime 3»), filtri Tutte · Da eseguire · Eseguite, più i denti selezionati.
@@ -43,9 +44,11 @@ export default function PatientDentalOverview({ patientId, plans, payments, onAd
   const accetta = id => cambiaStato(id, 'accettato');
   const canAdd = typeof onAddTreatment === 'function', canQuote = typeof onCreateQuote === 'function';
   // PO 2026-11-10: toccando un dente con prestazioni da fare si vedono subito quelle, ognuna col tasto «Eseguito».
-  // PO 2026-12-22: «quando seleziono i denti deve comparire subito il Tab per la prestazione». Le cure già da
-  // fare su quel dente, col tasto «Eseguito», sono in cima al pannello.
-  const toggle = d => { if (onTapTooth && !selected.length) { onTapTooth(d); return; } if (!selected.includes(d) && model.teeth[d]?.pending > 0) setFilter('pending'); setSelected(s => s.includes(d) ? s.filter(t=>t!==d) : [...s,d].sort((a,b)=>a-b)); };
+  // PO 2026-12-22: con i denti scelti compare in basso la barra della prestazione, senza coprire l'odontogramma;
+  // salvata la prestazione i denti si deselezionano.
+  const [ultima,setUltima] = useState(null), conBarra = !!(onSalvaPiano && patient);
+  const lasciaDenti = () => { setSelected([]); setFilter('all'); };
+  const toggle = d => { setUltima(null); if (!selected.includes(d) && model.teeth[d]?.pending > 0) setFilter('pending'); setSelected(s => s.includes(d) ? s.filter(t=>t!==d) : [...s,d].sort((a,b)=>a-b)); };
   // Stessa regola canonica di Piani (markTreatmentItemCompleted: eseguita + data di oggi), salvata con setPlans.
   const segnaEseguito = row => setPlans?.(cur => cur.map(p => String(p.id) === String(row.planId) ? markTreatmentItemCompleted(p, row.itemIndex).plan : p));
   // PRESTAZIONI-ELIMINA (PO 2026-11-11): ogni prestazione ha il tasto per cancellarla, con la
@@ -189,7 +192,7 @@ export default function PatientDentalOverview({ patientId, plans, payments, onAd
       <div className="patient-dental-legend"><span><i className="done"/>Eseguita</span><span><i className="pending"/>Da eseguire / proposta</span><span>Bianco: nessuna voce registrata</span></div>
       {/* PO 2026-11-13 ("più semplice ed intuitiva"): la barra dei denti compare solo con denti scelti;
           il preventivo si fa da un solo posto, la barra sopra le prestazioni. */}
-      {canAdd && !!selected.length && <div className="patient-dental-actionbar has-selection" role="region" aria-label="Azioni sui denti selezionati">
+      {canAdd && !conBarra && !!selected.length && <div className="patient-dental-actionbar has-selection" role="region" aria-label="Azioni sui denti selezionati">
         <div className="patient-dental-actionbar-info" aria-live="polite"><strong>{selected.length === 1 ? '1 dente' : `${selected.length} denti`}</strong><span>{selectedLabel}</span></div>
         <div className="patient-dental-actionbar-buttons">
           <button type="button" className="patient-dental-clear" onClick={()=>setSelected([])}>Deseleziona</button>
@@ -209,6 +212,8 @@ export default function PatientDentalOverview({ patientId, plans, payments, onAd
       </div>}
       {!rows.length && !groups.length ? <p className="patient-dental-empty">{filter === 'done' ? 'Nessuna cura eseguita registrata' : filter === 'pending' ? 'Nessuna prestazione da eseguire' : 'Nessuna prestazione registrata'}{selected.length === 1 ? ` sul ${selected[0]}` : selected.length ? ' sui denti selezionati' : ''}.</p> : <ul>{groups.length ? groups.flatMap(g => [planHead(g), ...(isOpen(g) ? g.rows.map(renderRow) : [])]) : rows.map(renderRow)}</ul>}
     </div></div>
+    {conBarra && !!selected.length && <><div className="patient-dental-spazio" aria-hidden="true" /><BarraFissa><BarraPrestazione scegliPiano denti={selected} patient={patient} plans={plans} payments={payments} pricelist={pricelist} onSalvaPiano={onSalvaPiano} onFatto={fatto => { lasciaDenti(); setUltima(fatto); }} onChiudi={lasciaDenti} /></BarraFissa></>}
+    {conBarra && ultima && !selected.length && <BarraFissa><ConfermaPrestazione ultima={ultima} onAltra={denti => { setUltima(null); setSelected(denti); }} onFine={() => setUltima(null)} /></BarraFissa>}
     {pianoInvio && <PdfView pl={pianoInvio} paz={patient} si={si} documentClient={documentClient} preventivi={emessi || []} zIndex={10000} onAccetta={() => accetta(invio)} onModifica={canQuote ? () => { setInvio(null); onCreateQuote({ sourcePlanId: pianoInvio.id }); } : undefined} onClose={() => setInvio(null)} />}
   </section>;
 }

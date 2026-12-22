@@ -2,6 +2,7 @@
 // Lo sconto della singola prestazione NON cambia nessun conto: `prezzo` resta il prezzo finale della
 // voce (quello che già leggono totali, incassi e database); il prezzo pieno e lo sconto restano
 // scritti accanto (`prezzoListino`, `sconto`, `scontoTipo`) solo per mostrarli.
+import { normalizza } from '../ricercaPazienti.js';
 import { implantQuoteRows, isImplantQuoteRequest } from './implantQuote.js';
 
 const centesimi = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -58,6 +59,17 @@ export function prossimoNomePiano(plans, pazienteId) {
   const suoi = pianiDi(plans, pazienteId);
   const usati = suoi.map((p) => Number(/^piano di cura (\d+)$/i.exec(String(p.titolo || '').trim())?.[1]) || 0);
   return `Piano di cura ${Math.max(suoi.length, 0, ...usati) + 1}`;
+}
+
+/** La tendina: solo le prestazioni in cui ogni parola scritta è l'inizio di una parola del nome («cor imp» →
+ *  «Corona su impianto»); se non ce ne sono, quelle che contengono le lettere. Senza lettere: niente. */
+export function suggerisci(pricelist = [], testo = '', usate = new Map(), limite = 5) {
+  const scritto = normalizza(testo).trim(), parole = scritto.split(/\s+/).filter(Boolean);
+  if (!parole.length) return [];
+  const righe = pricelist.filter((x) => String(x?.nome || '').trim()).map((voce, i) => ({ voce, i, nome: normalizza(voce.nome) }));
+  let trovate = righe.filter(({ nome }) => { const inizi = nome.split(/[^a-z0-9]+/); return parole.every((p) => inizi.some((w) => w.startsWith(p))); });
+  if (!trovate.length) trovate = righe.filter(({ nome }) => parole.every((p) => nome.includes(p)));
+  return trovate.sort((a, b) => Number(b.nome.startsWith(scritto)) - Number(a.nome.startsWith(scritto)) || (usate.get(b.voce.nome) || 0) - (usate.get(a.voce.nome) || 0) || a.i - b.i).slice(0, limite).map((x) => x.voce);
 }
 
 /** Dente toccato nella scheda: in quale piano si apre. Quello che ha già una cura da fare su quel dente,
