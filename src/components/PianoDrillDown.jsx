@@ -4,12 +4,15 @@ import { C, fmt, fmtD, today, SCADENZA_PRESET, addMesi, rilevaRichiamo } from '.
 import { markTreatmentItemCompleted, isTreatmentPlanCompleted, planTotals, paidOnPlan, removeTreatmentItem, treatmentItemRemovalMessage, updateTreatmentItem } from '../lib/domain/treatmentPlanService.js';
 import IncassoModal from './IncassoModal.jsx';
 import PdfView from './PdfView.jsx';
+import { useStatoPiano } from '../lib/statoPiano.js';
 import AvvisoPreventivo, { useAvvisoPreventivo } from './AvvisoPreventivo.jsx';
 
 const calcTot = planTotals;
 
-const STATO_LABEL = { attivo: 'In attesa', accettato: 'Accettato', rifiutato: 'Non accettato' };
-const STATO_COLOR = { attivo: C.war, accettato: C.acc, rifiutato: C.dan };
+const ORTO_VUOTO = { attivo: false, mascherineTotali: '', frequenzaSettimane: 2, dataConsegnaInizio: '', mascherineConsegnate: 0, storico: [] };
+
+const STATO_LABEL = { attivo: 'In attesa', accettato: 'Accettato', standby: 'Standby', rifiutato: 'Non accettato' };
+const STATO_COLOR = { attivo: C.war, accettato: C.acc, standby: C.txm, rifiutato: C.dan };
 
 const prossimaDataMascherina = (orto) => {
   if (!orto?.dataConsegnaInizio || !orto?.mascherineConsegnate) return null;
@@ -27,10 +30,10 @@ const prossimaDataMascherina = (orto) => {
    Cancella/Modifica/Accetta/Non accetta/Incassato. Click a name to drill
    into that plan's clean prestazioni list: Eseguito/Modifica/Elimina/
    Incassato per row. */
-export default function PianoDrillDown({ plans, patients = [], setPlans, payments = [], setPayments, pricelist = [], si, features, initialAddTreatment = false, quoteClient }) {
+export default function PianoDrillDown({ plans, patients = [], setPlans, payments = [], setPayments, pricelist = [], si, features, initialAddTreatment = false, quoteClient, openPlanId = null, onApriPiano }) {
   const entryPlans = plans.filter(plan => ['attivo', 'accettato'].includes(plan.stato));
   const initialPlanId = initialAddTreatment && entryPlans.length === 1 ? entryPlans[0].id : null;
-  const [expandedId, setExpandedId] = useState(initialPlanId);
+  const [expandedId, setExpandedId] = useState(initialPlanId ?? openPlanId);
   const [chooseEntryPlan, setChooseEntryPlan] = useState(initialAddTreatment && entryPlans.length > 1);
   const [confirmDelId, setConfirmDelId] = useState(null);
   const [editPlanId, setEditPlanId] = useState(null);
@@ -51,12 +54,12 @@ export default function PianoDrillDown({ plans, patients = [], setPlans, payment
 
   const toggleExpand = (planId) => setExpandedId((current) => (current === planId ? null : planId));
 
-  const setStato = (planId, stato) => setPlans((current) => current.map((pl) => (pl.id === planId ? { ...pl, stato } : pl)));
+  const { cambia: setStato, errore: erroreStato } = useStatoPiano({ client: quoteClient, setPlans, plans });
 
   const delPlan = (id) => setConfirmDelId((current) => (current === id ? null : id));
   const confirmDelPlan = (id) => { setPlans((current) => current.filter((pl) => pl.id !== id)); setConfirmDelId(null); };
 
-  const openEditPlan = (plan) => { setEditForm({ titolo: plan.titolo, data: plan.data, sconto: plan.sconto || 0, scontoTipo: plan.scontoTipo || 'pct', scadenzaPagamento: plan.scadenzaPagamento || '' }); setEditPlanId(plan.id); };
+  const openEditPlan = (plan) => { setEditForm({ titolo: plan.titolo, data: plan.data, sconto: plan.sconto || 0, scontoTipo: plan.scontoTipo || 'pct', scadenzaPagamento: plan.scadenzaPagamento || '', ortodonzia: plan.ortodonzia || null }); setEditPlanId(plan.id); };
   const saveEditPlan = () => {
     if (!editForm?.titolo) return;
     const prima = pianoDa(editPlanId), id = editPlanId;
@@ -165,13 +168,12 @@ export default function PianoDrillDown({ plans, patients = [], setPlans, payment
     return { ...pl, ortodonzia: { ...orto, mascherineConsegnate: nuovoNum, storico: [...(orto.storico || []), { n: nuovoNum, data: today() }] } };
   }));
 
-  if (pdfPlan) return <PdfView pl={pdfPlan} paz={patientOf(pdfPlan)} si={si} features={features} onClose={() => setPdfPlan(null)} />;
-
   if (!plans.length) return <EmptyState icon="plan" title="Nessun piano di cura" />;
 
   return (
     <div>
       {chooseEntryPlan && <Crd style={{ marginBottom: 12 }}><div style={{ marginBottom: 8, color: C.txm }}>A quale piano vuoi aggiungere la prestazione?</div><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{entryPlans.map(plan => <Btn key={plan.id} ch={plan.titolo || 'Piano di cura'} sz="sm" onClick={() => { setExpandedId(plan.id); setAddingVoceFor(plan.id); setChooseEntryPlan(false); }} />)}</div></Crd>}
+      {erroreStato && <p role="alert" style={{ color: C.dan, fontSize: 13 }}>{erroreStato}</p>}
       {plans.map((pl) => {
         const { finale: tot, scontato } = calcTot(pl.voci, pl.sconto || 0, pl.scontoTipo || 'pct');
         const done = pl.voci.filter((v) => v.eseguita).length;
@@ -212,6 +214,7 @@ export default function PianoDrillDown({ plans, patients = [], setPlans, payment
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <div style={{ display: 'flex', background: C.sur, borderRadius: 8, border: `1.5px solid ${C.brd}`, overflow: 'hidden', flexShrink: 0 }}>
                   <button onClick={() => setStato(pl.id, 'accettato')} disabled={stato === 'accettato'} style={{ padding: '7px 11px', border: 'none', background: stato === 'accettato' ? C.suc : 'transparent', color: stato === 'accettato' ? '#fff' : C.txm, fontWeight: 700, fontSize: 11, cursor: stato === 'accettato' ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}><Ic n="ok" s={12} c={stato === 'accettato' ? '#fff' : C.txm} />Accetta</button>
+                  <button onClick={() => setStato(pl.id, 'standby')} disabled={stato === 'standby'} style={{ padding: '7px 11px', border: 'none', borderLeft: `1.5px solid ${C.brd}`, background: stato === 'standby' ? C.txm : 'transparent', color: stato === 'standby' ? '#fff' : C.txm, fontWeight: 700, fontSize: 11, cursor: stato === 'standby' ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}><Ic n="x" s={12} c={stato === 'standby' ? '#fff' : C.txm} />Non accetta</button>
                   <button onClick={() => setStato(pl.id, 'rifiutato')} disabled={stato === 'rifiutato'} style={{ padding: '7px 11px', border: 'none', borderLeft: `1.5px solid ${C.brd}`, background: stato === 'rifiutato' ? C.dan : 'transparent', color: stato === 'rifiutato' ? '#fff' : C.txm, fontWeight: 700, fontSize: 11, cursor: stato === 'rifiutato' ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}><Ic n="x" s={12} c={stato === 'rifiutato' ? '#fff' : C.txm} />Non accetta</button>
                 </div>
                 <button onClick={() => openIncassoPiano(pl, tot)} style={{ background: C.pri, border: 'none', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: '#fff', fontWeight: 700, fontSize: 11 }}><Ic n="eur" s={12} c="#fff" />Incassato</button>
@@ -222,6 +225,8 @@ export default function PianoDrillDown({ plans, patients = [], setPlans, payment
                 <button onClick={() => delPlan(pl.id)} title="Cancella piano" aria-label="Cancella piano" style={{ background: C.bg, border: `1px solid ${C.brd}`, borderRadius: 7, padding: 7, cursor: 'pointer', display: 'flex' }}><Ic n="del" s={13} c={C.dan} /></button>
               </div>
             </div>
+
+            {onApriPiano && <Btn ch="Apri piano e odontogramma" ic="tooth" onClick={() => onApriPiano(pl.id)} full style={{ marginTop: 10 }} />}
 
             {confirmDelId === pl.id && (
               <div style={{ background: C.danL, borderRadius: 9, padding: '10px 12px', margin: '8px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -379,10 +384,21 @@ export default function PianoDrillDown({ plans, patients = [], setPlans, payment
             </div>
             <Fld label="Sconto"><Inp type="number" min="0" value={editForm.sconto} onChange={(e) => setEditForm((f) => ({ ...f, sconto: e.target.value }))} /></Fld>
           </div>
+          {(!si?.vertical || si.vertical === 'dentistico') && (
+            <div style={{ background: C.bg, borderRadius: 10, padding: 11, marginTop: 8 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 9, minHeight: 32, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}><input type="checkbox" checked={!!editForm.ortodonzia?.attivo} onChange={(e) => { const attivo = e.target.checked; setEditForm((f) => ({ ...f, ortodonzia: { ...ORTO_VUOTO, ...f.ortodonzia, attivo } })); }} style={{ width: 20, height: 20, accentColor: C.pri }} />Mascherine invisibili</label>
+              {editForm.ortodonzia?.attivo && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
+                <Fld label="N° totale mascherine"><Inp type="number" min="1" inputMode="numeric" value={editForm.ortodonzia.mascherineTotali} onChange={(e) => { const mascherineTotali = e.target.value; setEditForm((f) => ({ ...f, ortodonzia: { ...f.ortodonzia, mascherineTotali } })); }} placeholder="es. 20" /></Fld>
+                <Fld label="Cambio ogni"><Sel value={editForm.ortodonzia.frequenzaSettimane} onChange={(e) => { const frequenzaSettimane = Number(e.target.value); setEditForm((f) => ({ ...f, ortodonzia: { ...f.ortodonzia, frequenzaSettimane } })); }}><option value={1}>1 settimana</option><option value={2}>2 settimane</option></Sel></Fld>
+              </div>}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}><Btn ch="Annulla" v="sec" onClick={() => { avvisoPrev.annulla(); setEditPlanId(null); }} full /><Btn ch="Salva" onClick={saveEditPlan} full /></div>
           {editPlanId != null && avvisoQui(`piano:${editPlanId}`)}
         </Modal>
       )}
+
+      {pdfPlan && <PdfView pl={pianoDa(pdfPlan.id) || pdfPlan} paz={patientOf(pdfPlan)} si={si} documentClient={quoteClient} onAccetta={() => setStato(pdfPlan.id, 'accettato')} onClose={() => setPdfPlan(null)} />}
 
       {incassoPrefill && (
         <IncassoModal

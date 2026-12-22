@@ -31,7 +31,7 @@ function Fixture(){
  const [patients,setPatients]=useState([patient]);
  window.__patients=patients;
  const [appointments,setAppointments]=useState([{id:3,pazienteId:7,data:'2026-10-23',ora:'10:00',durata:60,tipo:'Visita',stato:'confermato'}]);
- const [plans,setPlans]=useState(new URLSearchParams(location.search).has('empty') ? [] : [{id:20,pazienteId:7,titolo:'Piano test',data:'2026-10-21',stato:'attivo',voci:[],sconto:0,scontoTipo:'pct'}]);
+ const [plans,setPlans]=useState(new URLSearchParams(location.search).has('empty') ? [] : [{id:20,pazienteId:7,titolo:'Piano test',data:'2026-10-21',stato:'attivo',voci:[{prestazione:'Visita di prova',dente:'',prezzo:40,eseguita:false}],sconto:0,scontoTipo:'pct'}]);
  const [payments,setPayments]=useState([]),[record,setRecord]=useState(null);
  window.__plans=plans;window.__payments=payments;window.__appointments=appointments;
  const open=(p,a,action)=>{const target=appointmentPatientAction(p,a,action);if(target)setRecord({...target,patient:p,documentRequest:target.documentType?{type:target.documentType,requestId:'fixture-'+action}:null})};

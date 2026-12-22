@@ -54,7 +54,7 @@ test('the PDF opens inside the app (with Chiudi), never in a new window', () => 
 test('a "Preventivo" button in the patient record and on every plan', () => {
   const scheda = source('src/components/SchedaPaz.jsx');
   assert.match(scheda, /<Btn ch="Preventivo" ic="file" v="sec" sz="sm" onClick=\{apriPreventivo\} \/>/);
-  assert.match(scheda, /<PdfView pl=\{preventivo\} paz=\{paz\}/);
+  assert.match(scheda, /<PdfView pl=\{patPlans\.find\([^}]*\|\| preventivo\} paz=\{paz\}/);
   assert.match(source('src/components/PianoDrillDown.jsx'), /aria-label="Preventivo"/);
 });
 

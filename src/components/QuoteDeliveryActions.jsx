@@ -2,8 +2,9 @@ import React, { useRef, useState } from 'react';
 import { quotePdfFile, quoteJpgFiles, shareQuoteFiles, downloadQuoteFiles } from '../lib/quoteFiles.js';
 import './Preventivi.css';
 
-// First tap persists/prepares. Second tap opens the native file share sheet
-// synchronously, never after a network request or a JPG rendering await.
+// PREVENTIVO-TRE-TOCCHI: un tocco salva, prepara e apre la condivisione. Se il telefono non la
+// permette più (il tocco «scade» mentre il file si prepara) il file resta pronto e basta toccare
+// di nuovo: quel secondo tocco apre la condivisione subito, senza rete in mezzo.
 export default function QuoteDeliveryActions({ prepare, disabled = false, onPreview, onBusyChange }) {
   const [ready, setReady] = useState(null), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const locked = useRef(false), documentRef = useRef(null);
@@ -21,7 +22,13 @@ export default function QuoteDeliveryActions({ prepare, disabled = false, onPrev
         documentRef.current = pdf;
         const files = format === 'pdf' ? [quotePdfFile(pdf)] : await quoteJpgFiles(pdf);
         setReady({ format, files });
-        setMessage(`Salvato nei Preventivi. ${files.length > 1 ? `${files.length} pagine JPG pronte` : `${format.toUpperCase()} pronto`}: tocca Condividi e scegli WhatsApp o un’altra app.`);
+        const pronto = `Salvato nei Preventivi. ${files.length > 1 ? `${files.length} pagine JPG pronte` : `${format.toUpperCase()} pronto`}`;
+        let outcome = 'da-toccare';
+        try { outcome = await shareQuoteFiles(files); } catch { /* tocco scaduto: si condivide con il prossimo */ }
+        setMessage(outcome === 'shared' ? 'Salvato nei Preventivi e condiviso. L’invio al destinatario si completa nell’app scelta.'
+          : outcome === 'cancelled' ? 'Condivisione annullata. Il preventivo resta salvato.'
+          : outcome === 'unsupported' ? `${pronto}: tocca Condividi per scaricarlo.`
+          : `${pronto}: tocca Condividi e scegli WhatsApp o un’altra app.`);
       }
     } catch (error) { setMessage(error.message || 'Operazione non riuscita. Riprova.'); }
     finally { locked.current = false; setBusy(false); onBusyChange?.(false); }
@@ -32,6 +39,6 @@ export default function QuoteDeliveryActions({ prepare, disabled = false, onPrev
       <button type="button" disabled={disabled || busy} onClick={() => action('jpg')}>{ready?.format === 'jpg' ? 'Condividi JPG' : 'Invia JPG'}</button>
     </div>
     {ready && <div className="quote-delivery-secondary"><button type="button" disabled={busy} onClick={() => downloadQuoteFiles(ready.files)}>Scarica {ready.format.toUpperCase()}</button>{onPreview && <button type="button" disabled={busy} onClick={() => onPreview(documentRef.current)}>Anteprima</button>}</div>}
-    <p className="quote-delivery-status" role="status" aria-live="polite">{message || 'Salva e prepara il file · poi condividi al paziente'}</p>
+    <p className="quote-delivery-status" role="status" aria-live="polite">{message || 'Si salva nei Preventivi e si apre la condivisione'}</p>
   </div>;
 }

@@ -8,7 +8,7 @@ const read = (path) => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 // PIANI-STANDBY (PO 2026-12-03): "se ci sono più preventivi (piani cura), quello che non deve essere
 // eseguito ma non cancellato deve potersi chiudere … etichetta standby o annullato, e quello che invece
 // è da fare che abbia etichetta che sia accettato".
-test('a plan in standby (stato rifiutato) keeps its to-do items apart: not pending, not on the teeth', () => {
+test('a refused plan (as one in standby) keeps its to-do items apart: not pending, not on the teeth', () => {
   const plans = [
     { id: 1, pazienteId: 7, stato: 'accettato', voci: [{ prestazione: 'Estrazione', dente: '44' }] },
     { id: 2, pazienteId: 7, stato: 'rifiutato', voci: [{ prestazione: 'Scheletrato', dente: '' }, { prestazione: 'Devitalizzazione', dente: '23', eseguita: true, dataEsec: '2026-12-03' }, { prestazione: 'Estrazione semplice', dente: '23' }] },
@@ -23,10 +23,11 @@ test('a plan in standby (stato rifiutato) keeps its to-do items apart: not pendi
   assert.equal(isPlanParked({ stato: 'attivo' }), false);
 });
 
-test('Denti e cure: each plan header has the state (Accettato · In attesa · Standby), «+ Prestazione» and Apri/Chiudi; only existing states', () => {
+test('Denti e cure: each plan header has the state (Accettato · In attesa · Standby), «+ Prestazione» and Apri/Chiudi', () => {
   const o = read('../src/components/PatientDentalOverview.jsx');
-  assert.match(o, /const PLAN_STATES = \[\['accettato','Accettato'\],\['attivo','In attesa'\],\['rifiutato','Standby'\]\];/);
-  assert.match(o, /setPlans\?\.\(cur => cur\.map\(p => String\(p\.id\) === g\.id \? \{ \.\.\.p, stato \} : p\)\)/);
+  assert.match(o, /STATI_PIANO\.map\(\(\[val, nome, spiega\]\)/);
+  assert.match(read('../src/lib/statoPiano.js'), /\['standby', 'Standby'[\s\S]*\['rifiutato', 'Non accettato'/);
+  assert.match(o, /cambiaStato\(g\.id, stato\)/);
   assert.match(o, /const openPlan = id => aperti\[String\(id\)\] \?\? !isPlanParked/);
   assert.match(o, /isOpen\(g\) \? g\.rows\.map\(renderRow\) : \[\]/);
   assert.match(o, /canAdd && !parked && <button type="button" className="patient-dental-plan-add"/);

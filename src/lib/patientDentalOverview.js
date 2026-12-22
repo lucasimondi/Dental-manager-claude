@@ -33,7 +33,7 @@ export function dentalTeeth(site) {
   return [...new Set((String(site || '').match(/\b[1-4][1-8]\b/g) || []).map(Number))];
 }
 // Stato del piano nella lista «Denti e cure»: gli stati già esistenti di Piani (nessuno nuovo).
-export const PLAN_PARKED_STATES = ['rifiutato','annullato','archiviato'];
+export const PLAN_PARKED_STATES = ['rifiutato','standby','annullato','archiviato'];
 export const isPlanParked = plan => PLAN_PARKED_STATES.includes(String(plan?.stato || '').toLowerCase());
 export function patientDentalOverview(plans, patientId) {
   const scoped = patientId == null || !String(patientId).trim() ? [] : (Array.isArray(plans) ? plans : []).filter(p => p && String(p.pazienteId ?? p.paziente_id ?? '') === String(patientId));

@@ -40,7 +40,7 @@ export function buildContextualPayment({ pazienteId, importo, descrizione, piano
 // the purpose of choosing/auto-assigning a plan at payment-write time. Same
 // convention already used by patientWorkspaceRealAdapter.js's
 // ACTIVE_EXCLUSIONS / PatientWorkspaceV2.jsx's activePlans filter.
-const INACTIVE_PLAN_STATES = new Set(['concluso', 'rifiutato']);
+const INACTIVE_PLAN_STATES = new Set(['concluso', 'rifiutato', 'standby']);
 export const isActivePlan = (plan) => !INACTIVE_PLAN_STATES.has(plan?.stato);
 
 /** POL-FIN-003/004 — shared decision for a generic, no-prestazione-context

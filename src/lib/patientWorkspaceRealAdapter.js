@@ -3,7 +3,7 @@ import { buildClinicalFinancialTimeline, planNetTotal, treatmentsFromPlans } fro
 
 const samePatient = (row, patientId) => String(row?.pazienteId ?? row?.paziente_id ?? '') === String(patientId ?? '');
 const dateValue = (plan) => String(plan?.updated_at || plan?.data || plan?.created_at || '');
-const ACTIVE_EXCLUSIONS = new Set(['concluso', 'rifiutato', 'annullato', 'archiviato']);
+const ACTIVE_EXCLUSIONS = new Set(['concluso', 'rifiutato', 'standby', 'annullato', 'archiviato']);
 
 export function selectActiveClinicalPlan(plans = [], patientId) {
   return plans

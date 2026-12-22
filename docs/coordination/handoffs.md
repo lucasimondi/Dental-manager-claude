@@ -5589,3 +5589,19 @@ Redeploy della versione precedente di `agente-assistente` (v31) e revert del com
   2. Dark mode: bars #16122A with light icons, page dark; switching mode with the app open → bars follow.
   3. Scanner, OCR and codes of 0.1.4 work as before.
 - NEXT ACTION: CI green → PO tries → PO «Mergia» for #434.
+
+
+## Handoff — PREVENTIVO-TRE-TOCCHI (2026-12-21)
+- Task: PREVENTIVO-TRE-TOCCHI. Previous agent: none. Branch: claude/preventivo-tre-tocchi.
+- Objective: quote and treatment-plan flow with one next step per plan.
+- Completed / files: see current-task.md; new flussoPiano.js, usePreventiviEmessi.js, PassoPiano.jsx, PreventivoRapido.css; rewritten Piani.jsx, PdfView.jsx; edited PatientDentalOverview, PatientPlanEntry, PianoDrillDown, Preventivi, QuoteDeliveryActions, SchedaPaz, App, lib/preventivi.js.
+- Database changes: none. Tests: npm test (new tests/flussoPiano.test.mjs), build, visual preventivo-tre-tocchi, piani-standby, preventivi-lineari; results in the PR.
+- Risks: the Piani page reads all non-archived quotes of the studio (without PDFs, 500 per page). Old plans never accepted in the app appear under «Da inviare».
+- Next action: PO tries the preview, then "Mergia".
+
+## Handoff — PIANO-DAL-DENTE (2026-12-22)
+- Task: PIANO-DAL-DENTE. Previous agent: none. Branch: claude/preventivo-tre-tocchi (PR #436).
+- Completed / files / database: see current-task.md. New: PianiPaziente.jsx/.css, AnteprimaPdf.jsx, pianoDalDente.js, pianoPersistenza.js, statoPiano.js, stampaPdf.js, migration 20261222110000.
+- Tests: npm test 2317/2317; build PASS; visual piano-dal-dente (new, light/dark), preventivo-tre-tocchi, piani-standby, preventivi-lineari, appointment-workspace PASS.
+- Unresolved: PDF drawing keeps its petrol-blue layout (not requested). Risks: printing on iPhone not tried on a device.
+- Next action: PO tries the preview, then "Mergia".

@@ -13,7 +13,8 @@ const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 const GENERICHE = new Set(['con', 'del', 'della', 'dei', 'delle', 'per', 'sul', 'sulla', 'dente', 'denti', 'semplice', 'complessa',
   'complesso', 'canale', 'canali', 'uno', 'due', 'tre', 'quattro', 'superiore', 'inferiore', 'sup', 'inf', 'arcata', 'arcate',
   'elemento', 'elementi', 'provvisoria', 'provvisorio', 'definitiva', 'definitivo', 'nuova', 'nuovo', 'singola', 'singolo']);
-const paroleChiave = (nome) => norm(nome).split(' ').filter((p) => p.length >= 4 && !GENERICHE.has(p));
+// «Corona su impianto» è una corona, non un impianto: il sostegno non dice che cura è.
+const paroleChiave = (nome) => norm(nome).replace(/\bsu (?:impiant[oi]|monconi?|perni?o?)\b/g, ' ').split(' ').filter((p) => p.length >= 4 && !GENERICHE.has(p));
 
 const PIANI_APERTI = new Set(['attivo', 'accettato']);
 const statoPiano = (p) => p?.stato || 'attivo';
@@ -27,6 +28,9 @@ export function stessaCura(a, b) {
   const na = norm(a), nb = norm(b);
   if (!na || !nb) return false;
   if (na === nb) return true;
+  // Togliere una corona e farne una nuova sono due cure.
+  const toglie = (n) => /\b(?:rimozione|rimuovere|decementazione)\b/.test(n);
+  if (toglie(na) !== toglie(nb)) return false;
   const pb = new Set(paroleChiave(b));
   return paroleChiave(a).some((p) => pb.has(p));
 }
@@ -85,7 +89,8 @@ export function confrontaPreventivo(snapshot, piano) {
   // Uno sconto vale solo per il documento che lo riporta: confrontarlo solo se il preventivo
   // riportava tutto il piano (gli estratti di singole prestazioni non hanno sconto).
   const prima = scontoDi(snapshot), ora = scontoDi(piano);
-  if ((prima.sconto > 0 || (snapshot?.voci || []).length === (piano.voci || []).length) && (prima.sconto !== ora.sconto || (prima.sconto > 0 && prima.tipo !== ora.tipo))) {
+  // Un documento con solo alcune voci (`parziale`) può avere un suo sconto totale: quello del piano non c'entra.
+  if (snapshot?.parziale !== true && (prima.sconto > 0 || (snapshot?.voci || []).length === (piano.voci || []).length) && (prima.sconto !== ora.sconto || (prima.sconto > 0 && prima.tipo !== ora.tipo))) {
     motivi.push(`Sconto: ${prima.sconto ? (prima.tipo === 'pct' ? `${prima.sconto}%` : euro(prima.sconto)) : 'nessuno'} → ${ora.sconto ? (ora.tipo === 'pct' ? `${ora.sconto}%` : euro(ora.sconto)) : 'nessuno'}`);
   }
   return { valido: motivi.length === 0, motivi };
@@ -104,6 +109,13 @@ export function messaggioPreventiviNonValidi(preventivi) {
     ? `Questa voce è già nel preventivo ${elenco}, già preparato per il paziente: con questa modifica quel preventivo non sarà più valido e andrà rifatto.`
     : `Questa voce è già nei preventivi ${elenco}: con questa modifica non saranno più validi e andranno rifatti.`;
 }
+
+/** Un prezzo riscritto a mano sostituisce anche lo sconto della voce (prezzo pieno e sconto erano di prima). */
+export const conPrezzo = (voce, prezzo) => {
+  if (prezzoDi(voce) === prezzoDi({ prezzo })) return { ...voce, prezzo };
+  const { prezzoListino, sconto, scontoTipo, ...resto } = voce; // eslint-disable-line no-unused-vars
+  return { ...resto, prezzo };
+};
 
 /**
  * «Modifica / nuova versione» di un preventivo: le righe del nuovo documento diventano il piano.
@@ -130,7 +142,7 @@ export function applicaVociAlPiano(piano, voci) {
     }
     usate.add(i);
     const v = nuove[i], prestazione = String(voce.prestazione).trim(), prezzo = Number(voce.prezzo) || 0;
-    if (v.prestazione !== prestazione || prezzoDi(v) !== prezzoDi(voce)) { nuove[i] = { ...v, prestazione, prezzo }; cambiate++; }
+    if (v.prestazione !== prestazione || prezzoDi(v) !== prezzoDi(voce)) { nuove[i] = conPrezzo({ ...v, prestazione }, prezzo); cambiate++; }
   }
   return { piano: { ...piano, voci: nuove }, cambiate, aggiunte };
 }

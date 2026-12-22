@@ -9,7 +9,10 @@ export function quoteRequestId() {
   const hex = [...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }
-export const QUOTE_FIELDS = 'id,piano_id,paziente_id,paziente_nome,titolo,data,numero,plan_snapshot,archiviato,created_at';
+// Chi mostra il prossimo passo dei piani si aggiorna quando un preventivo viene preparato o archiviato.
+export const EVENTO_PREVENTIVI = 'poliedra:preventivi';
+const avvisa = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_PREVENTIVI)); };
+export const QUOTE_FIELDS = 'id,piano_id,paziente_id,paziente_nome,titolo,data,numero,plan_snapshot,archiviato,created_at,accettato_il';
 export async function quoteIdentity(client) {
   const { data, error } = await client.auth.getSession();
   const user = data?.session?.user, studioId = user?.app_metadata?.studio_id;
@@ -47,19 +50,52 @@ export async function archivePreventivo(client, { id, piano, paziente, si }) {
     titolo: piano.titolo || 'Preventivo', data, numero, plan_snapshot: snapshot, pdf_base64: pdf.dataUrl,
   }, { onConflict: 'id', ignoreDuplicates: true });
   if (error) throw new Error('Preventivo nel piano, ma documento non archiviato. Riprova: il piano non verrà duplicato.');
+  avvisa();
   return loadPreventivo(client, id);
 }
 export async function archiveQuoteRow(client, id, archived) {
   const { studioId } = await quoteIdentity(client);
   const { data, error } = await client.from('preventivi').update({ archiviato: archived }).eq('studio_id', studioId).eq('id', id).select('id').single();
   if (error || !data) throw new Error('Archiviazione non riuscita. Riprova.');
+  avvisa();
+}
+// PREVENTIVO-ACCETTATO (PO 2026-12-22): un solo preventivo accettato per piano, con data e ora.
+export async function annullaPreventivoAccettato(client, pianoId) {
+  const { studioId } = await quoteIdentity(client);
+  const { error } = await client.from('preventivi').update({ accettato_il: null }).eq('studio_id', studioId).eq('piano_id', pianoId).not('accettato_il', 'is', null);
+  if (error) throw new Error('Accettazione non aggiornata. Riprova.');
+  avvisa();
+}
+export async function segnaPreventivoAccettato(client, { id, pianoId }) {
+  const { studioId } = await quoteIdentity(client);
+  const { data: gia, error: lettura } = await client.from('preventivi').select('id,accettato_il').eq('studio_id', studioId).eq('id', id).single();
+  if (lettura || !gia) throw new Error('Preventivo non trovato.');
+  if (gia.accettato_il) return; // la prima data resta
+  await annullaPreventivoAccettato(client, pianoId);
+  const { data, error } = await client.from('preventivi').update({ accettato_il: new Date().toISOString() }).eq('studio_id', studioId).eq('id', id).eq('piano_id', pianoId).select('id').single();
+  if (error || !data) throw new Error('Accettazione non registrata. Riprova.');
+  avvisa();
 }
 // PREVENTIVI-LINEARI: i preventivi emessi (non archiviati) di un piano, per avvisare prima di
 // cambiare una voce già preventivata. Solo lettura.
 export async function preventiviEmessiPiano(client, pianoId) {
   const { studioId } = await quoteIdentity(client);
-  const { data, error } = await client.from('preventivi').select('id,piano_id,numero,data,plan_snapshot,archiviato').eq('studio_id', studioId).eq('piano_id', pianoId).eq('archiviato', false);
+  const { data, error } = await client.from('preventivi').select('id,piano_id,numero,data,created_at,plan_snapshot,archiviato,accettato_il').eq('studio_id', studioId).eq('piano_id', pianoId).eq('archiviato', false);
   if (error) throw new Error('Non riesco a leggere i preventivi già preparati per questo piano.');
   return data || [];
+}
+// PREVENTIVO-TRE-TOCCHI: tutti i preventivi non archiviati del paziente (o dello studio), senza PDF,
+// a pagine: PostgREST taglia in silenzio a 1000 righe.
+export async function elencoPreventiviEmessi(client, { patientId, pagina = 500 } = {}) {
+  const { studioId } = await quoteIdentity(client);
+  const tutti = [];
+  for (let da = 0; ; da += pagina) {
+    let query = client.from('preventivi').select('id,piano_id,paziente_id,numero,data,created_at,plan_snapshot,archiviato,accettato_il').eq('studio_id', studioId).eq('archiviato', false);
+    if (patientId != null) query = query.eq('paziente_id', patientId);
+    const { data, error } = await query.order('created_at', { ascending: false }).order('id').range(da, da + pagina - 1);
+    if (error) throw new Error('Non riesco a leggere i preventivi già preparati.');
+    tutti.push(...(data || []));
+    if ((data || []).length < pagina) return tutti;
+  }
 }
 export function quoteTotal(row) { return totaliPreventivo(row.plan_snapshot).totale; }

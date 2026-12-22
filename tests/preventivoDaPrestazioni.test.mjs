@@ -79,7 +79,7 @@ test('simpler «Denti e cure»: one-line rows, actions on tap, one quote entry p
   const overview = read('../src/components/PatientDentalOverview.jsx');
   assert.match(overview, /onClick=\{\(\)=>setAzioni\(a => a === row\.key \? null : row\.key\)\}/);
   assert.match(overview, /\{aperta && <div className="patient-dental-row-actions">/);
-  assert.match(overview, /\{canAdd && !!selected\.length && <div className="patient-dental-actionbar has-selection"/);
+  assert.match(overview, /\{canAdd && !conBarra && !!selected\.length && <div className="patient-dental-actionbar has-selection"/);
   assert.doesNotMatch(overview, /className="patient-dental-quote" /);
   assert.match(overview, /className="patient-dental-add-top" onClick=\{\(\)=>open\(onAddTreatment\)\}/);
 });

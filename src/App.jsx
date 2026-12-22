@@ -668,6 +668,11 @@ export default function App() {
     } });
     return { ...result, savedPlan };
   };
+  // PIANO-DAL-DENTE: salva subito sul piano riletto dal server e aggiorna lo stato locale con la riga vera.
+  const salvaPianoCura = async (richiesta) => {
+    const { salvaPiano } = await import('./lib/pianoPersistenza.js');
+    return salvaPiano({ ...richiesta, db: DB, onApplied: (row) => setPlans((current) => current.some((p) => String(p.id) === String(row.id)) ? current.map((p) => String(p.id) === String(row.id) ? row : p) : [...current, row]) });
+  };
   const goNuovoPiano = (id) => { setInitPatId(id); setPage('piani'); };
   const goNuovoElemento = (target) => { const page = target === 'piani' ? 'preventivi' : target; setAutoOpenNew(page); setPage(page); };
   // POL-AI-007: Poliedron chat's "payment.create" — same shape as
@@ -898,7 +903,7 @@ export default function App() {
           <PatientWorkspaceBoundary
             key={schedaDashPaz.paz.id}
             paz={schedaDashPaz.paz}
-            onSavePatientEntry={savePatientEntry}
+            onSavePatientEntry={savePatientEntry} onSalvaPiano={salvaPianoCura}
             initTab={schedaDashPaz.tab}
             plans={plans} setPlans={setPlansSync}
             payments={payments}
@@ -1009,7 +1014,7 @@ export default function App() {
             {page === 'paz' && (
               <Pazienti
                 patients={patients} setPatients={setPatientsSync}
-                onSavePatientEntry={savePatientEntry}
+                onSavePatientEntry={savePatientEntry} onSalvaPiano={salvaPianoCura}
                 plans={plans} setPlans={setPlansSync}
                 payments={payments} setPayments={setPaymentsSync} appointments={appointments} si={studioInfo}
                 richiami={richiami} setRichiami={setRichiamiSync}
@@ -1027,13 +1032,13 @@ export default function App() {
                 autoOpenNew={autoOpenNew === 'paz'} onAutoOpenNewHandled={() => setAutoOpenNew(null)}
               />
             )}
-            {page === 'preventivi' && <Preventivi patients={patients} plans={plans} setPlans={setPlansSync} pricelist={pricelist} si={studioInfo} onSave={savePatientEntry} autoOpenNew={autoOpenNew === 'preventivi'} onAutoOpenNewHandled={()=>setAutoOpenNew(null)} />}
+            {page === 'preventivi' && <Preventivi patients={patients} plans={plans} setPlans={setPlansSync} pricelist={pricelist} si={studioInfo} onSave={savePatientEntry} onSalvaPiano={salvaPianoCura} autoOpenNew={autoOpenNew === 'preventivi'} onAutoOpenNewHandled={()=>setAutoOpenNew(null)} />}
             {page === 'piani' && (
               <Piani
                 patients={patients} plans={plans} setPlans={setPlansSync} payments={payments} setPayments={setPaymentsSync}
                 pricelist={pricelist} templates={templates} si={studioInfo} features={features}
                 initPatId={initPatId} onClearInitPat={() => setInitPatId(null)}
-                onOpenPaz={goSchedaPaz}
+                onOpenPaz={goSchedaPaz} onSalvaPiano={salvaPianoCura} onNuovoAppuntamento={goAgendaPaz}
                 autoOpenNew={autoOpenNew === 'piani'} onAutoOpenNewHandled={() => setAutoOpenNew(null)}
               />
             )}

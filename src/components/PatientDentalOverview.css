@@ -253,3 +253,13 @@
 .patient-dental-fiscal button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:40px; padding:0 10px; border:1px solid #d3cfe7; border-radius:12px; background:#fff; color:#4a30cc; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
 .patient-dental-fiscal button:disabled { color:#8aa0b0; background:#f7f6fb; cursor:default; }
 .patient-dental-fiscal svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+/* PIANO-DAL-DENTE */
+.patient-dental-plans-top { flex:none; min-height:40px; margin-left:auto; padding:0 14px; border:1px solid var(--pol-line-strong); border-radius:999px; background:var(--pol-surface); color:var(--pol-brand-pri); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+.patient-dental-stato-errore { margin:0 0 10px; padding:10px 12px; border-radius:10px; background:#fcebeb; color:#791f1f; font-size:13px; }
+.patient-dental-plan-stato.is-standby { border-color:#b8c4cd; background:#eef1f4; color:#55697a; }
+.patient-dental-plan-stato.is-rifiutato { border-color:#c99; background:#fcebeb; color:#791f1f; }
+.patient-dental-history li.patient-dental-plan-head.is-standby { background:#f2f4f6; }
+.patient-dental-plan-states button[aria-pressed="true"].is-standby { border-color:#8e9eab; background:#eef1f4; }
+.patient-dental-plan-states button[aria-pressed="true"].is-rifiutato { border-color:#c77; background:#fcebeb; }
+.patient-dental-spazio { height:260px; }
