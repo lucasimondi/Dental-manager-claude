@@ -145,3 +145,8 @@
 .pdc-foglio img { display:block; width:100%; height:auto; margin-bottom:12px; background:#fff; box-shadow:0 8px 24px rgba(30,27,46,.18); }
 @media (prefers-reduced-motion:no-preference) { .pdc-pannello { animation:pdc-su .18s ease-out; } @keyframes pdc-su { from { transform:translateY(32px); } } }
 .pdc-freccia { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.pdc .pdc-gia { flex:none; max-height:132px; overflow-y:auto; margin-top:8px; padding:0 6px 0 12px; border-radius:10px; background:var(--pdc-tinta); }
+.pdc-gia li { display:flex; align-items:center; gap:8px; min-height:56px; }
+.pdc-gia li + li { border-top:1px solid var(--pol-line,rgba(90,67,192,.12)); }
+.pdc-gia li > button:first-child { flex:1; min-width:0; display:flex; flex-direction:column; min-height:52px; justify-content:center; padding:4px 0; border:0; background:none; text-align:left; }
+.pdc-gia strong { font-size:15px; line-height:20px; overflow-wrap:anywhere; }

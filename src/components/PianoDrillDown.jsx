@@ -30,7 +30,7 @@ const prossimaDataMascherina = (orto) => {
    Cancella/Modifica/Accetta/Non accetta/Incassato. Click a name to drill
    into that plan's clean prestazioni list: Eseguito/Modifica/Elimina/
    Incassato per row. */
-export default function PianoDrillDown({ plans, patients = [], setPlans, payments = [], setPayments, pricelist = [], si, features, initialAddTreatment = false, quoteClient, openPlanId = null }) {
+export default function PianoDrillDown({ plans, patients = [], setPlans, payments = [], setPayments, pricelist = [], si, features, initialAddTreatment = false, quoteClient, openPlanId = null, onApriPiano }) {
   const entryPlans = plans.filter(plan => ['attivo', 'accettato'].includes(plan.stato));
   const initialPlanId = initialAddTreatment && entryPlans.length === 1 ? entryPlans[0].id : null;
   const [expandedId, setExpandedId] = useState(initialPlanId ?? openPlanId);
@@ -225,6 +225,8 @@ export default function PianoDrillDown({ plans, patients = [], setPlans, payment
                 <button onClick={() => delPlan(pl.id)} title="Cancella piano" aria-label="Cancella piano" style={{ background: C.bg, border: `1px solid ${C.brd}`, borderRadius: 7, padding: 7, cursor: 'pointer', display: 'flex' }}><Ic n="del" s={13} c={C.dan} /></button>
               </div>
             </div>
+
+            {onApriPiano && <Btn ch="Apri piano e odontogramma" ic="tooth" onClick={() => onApriPiano(pl.id)} full style={{ marginTop: 10 }} />}
 
             {confirmDelId === pl.id && (
               <div style={{ background: C.danL, borderRadius: 9, padding: '10px 12px', margin: '8px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>

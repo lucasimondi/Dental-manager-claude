@@ -60,6 +60,16 @@ export function prossimoNomePiano(plans, pazienteId) {
   return `Piano di cura ${Math.max(suoi.length, 0, ...usati) + 1}`;
 }
 
+/** Dente toccato nella scheda: in quale piano si apre. Quello che ha già una cura da fare su quel dente,
+ *  poi l'ultimo in attesa, poi l'unico accettato; più piani accettati → si sceglie (`scegli`). */
+export function pianoPerDenti(plans, pazienteId, denti = []) {
+  const aperti = pianiDi(plans, pazienteId).filter((p) => ['attivo', 'accettato'].includes(p.stato || 'attivo'));
+  const suDente = aperti.filter((p) => (p.voci || []).some((v) => !v.eseguita && (String(v.dente || '').match(/\b[1-4][1-8]\b/g) || []).some((d) => denti.map(String).includes(d))));
+  const attesa = aperti.filter((p) => (p.stato || 'attivo') === 'attivo');
+  const piano = suDente.at(-1) || attesa.at(-1) || (aperti.length === 1 ? aperti[0] : null);
+  return { piano, scegli: !piano && aperti.length > 1 };
+}
+
 /** Il documento: le voci scelte con lo sconto totale scritto nella bozza. */
 export function documentoDaPiano(piano, indici, { sconto = 0, tipo = 'pct' } = {}) {
   const dentro = new Set(indici), voci = (piano.voci || []).filter((_, i) => dentro.has(i)).map((v) => ({ ...v }));

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { controllaVoce, documentoDaPiano, indiciDaDocumento, leggiImporto, listinoVoce, nettoVoce, preventivoUguale, prossimoNomePiano, voceModificata, vociNuove } from '../src/lib/domain/pianoDalDente.js';
+import { controllaVoce, documentoDaPiano, indiciDaDocumento, leggiImporto, listinoVoce, nettoVoce, pianoPerDenti, preventivoUguale, prossimoNomePiano, voceModificata, vociNuove } from '../src/lib/domain/pianoDalDente.js';
 import { salvaPiano, suVoce } from '../src/lib/pianoPersistenza.js';
 import { registraStato } from '../src/lib/statoPiano.js';
 import { updateTreatmentItem } from '../src/lib/domain/treatmentPlanService.js';
@@ -110,4 +110,13 @@ test('standby and refused are two states, both out of the active plans; migratio
   const sql = read('../supabase/migrations/20261222110000_preventivi_accettato_il.sql').replace(/^--.*$/gm, '');
   assert.match(sql, /ADD COLUMN accettato_il timestamptz;/); assert.match(sql, /GRANT UPDATE \(accettato_il\)/); assert.doesNotMatch(sql, /DROP|POLICY|NOT NULL|anon/);
   assert.match(read('../src/App.jsx'), /onSalvaPiano=\{salvaPianoCura\}/);
+});
+
+test('a tooth tapped in the record opens the right plan at once', () => {
+  const p = (id, stato, dente, eseguita = false) => ({ id, pazienteId: 7, stato, voci: [{ prestazione: 'X', dente, prezzo: 1, eseguita }] }), id = (plans, d) => pianoPerDenti(plans, 7, d).piano?.id ?? null;
+  assert.equal(id([], [36]), null); assert.equal(pianoPerDenti([], 7, [36]).scegli, false, 'no plan: a new one');
+  assert.equal(id([p(1, 'accettato', '36'), p(2, 'attivo', '11')], [36]), 1, 'the plan with a cure still to do on that tooth');
+  assert.equal(id([p(1, 'accettato', '36', true), p(2, 'attivo', '11')], [36]), 2);
+  assert.equal(id([p(1, 'accettato', '11')], [36]), 1); assert.equal(id([p(1, 'standby', '36')], [36]), null);
+  assert.equal(pianoPerDenti([p(1, 'accettato', '11'), p(2, 'accettato', '12')], 7, [36]).scegli, true, 'never silently on one of several accepted plans');
 });

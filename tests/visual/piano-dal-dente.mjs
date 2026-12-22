@@ -16,6 +16,12 @@ try {
     await p.goto(`${base}/tests/visual/preventivo-tre-tocchi.html?vista=scheda&tema=${tema}`);
     const foto = (n) => p.screenshot({ path: `${out}/${n}-${tema}.png` }), b = (name, exact = true) => p.locator('.pdc').getByRole('button', { name, exact }), dente = (n) => p.locator('.pdc-denti').getByRole('button', { name: new RegExp(`^Dente ${n}`) });
     const nuovo = () => p.evaluate(() => window.__plans.at(-1));
+    // From the record: one tap on a tooth opens the item panel; what is already to do on it is on top.
+    await p.locator('.patient-dental-chart').getByRole('button', { name: /^Dente 21 / }).click();
+    await p.locator('.pdc').getByRole('heading', { name: 'Dente 21' }).waitFor(); await b('Annulla').click(); await b('Indietro').click(); await b('Chiudi').click();
+    await p.locator('.patient-dental-chart').getByRole('button', { name: /^Dente 14 / }).click(); await p.getByText('Da fare, € 1.500,00').waitFor(); await foto('0-dalla-scheda');
+    assert.equal(await p.getByLabel('Nome del piano').inputValue(), 'Ponte');
+    await b(/^Segna eseguita/, false).click(); await p.waitForFunction(() => window.__plans.find((x) => x.id === 2).voci[0].eseguita); await b('Fatto').click(); await b('Indietro').click(); await b('Chiudi').click();
     await p.getByRole('button', { name: 'Piani di cura', exact: true }).click();
     await b('Nuovo piano di cura').waitFor(); await foto('1-elenco');
     await b('Nuovo piano di cura').click();

@@ -3,6 +3,7 @@ import './SchedaTelefono.css';
 import { dentalEntryTeeth } from '../lib/patientDentalOverview.js';
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import SchedaPaz from './SchedaPaz.jsx';
+import { pianoPerDenti } from '../lib/domain/pianoDalDente.js';
 import { updateTreatmentItem } from '../lib/domain/treatmentPlanService.js';
 import { createPatientWorkspaceRealAdapter, isPatientWorkspaceV2Enabled } from '../lib/patientWorkspaceRealAdapter.js';
 
@@ -20,12 +21,11 @@ export default function PatientWorkspaceBoundary(props) {
   // Con il salvataggio diretto dei piani si lavora nel piano di cura dal dente; il vecchio modulo resta
   // solo per un preventivo che riunisce voci di piani diversi.
   const dalDente = typeof props.onSalvaPiano === 'function';
-  const pianiAperti = (props.plans || []).filter(p => String(p.pazienteId) === String(props.paz.id) && ['attivo','accettato'].includes(p.stato || 'attivo'));
   const denti = options => dentalEntryTeeth(options?.tooth).split(', ').filter(Boolean).map(Number);
   const aggiungi = options => {
-    const id = options?.planId ?? (pianiAperti.length === 1 ? pianiAperti[0].id : null);
-    // Più piani aperti: si sceglie, mai in silenzio (un piano accettato conta in «Da incassare»).
-    setPiani(id == null && pianiAperti.length > 1 ? { vista:'elenco', scegli:true, denti:denti(options) } : { vista:'piano', pianoId:id, denti:denti(options), aggiungi:true });
+    const scelti = denti(options), { piano, scegli } = options?.planId != null ? { piano: { id: options.planId } } : pianoPerDenti(props.plans, props.paz.id, scelti);
+    // Più piani accettati e nessuno in attesa: si sceglie, mai in silenzio (contano in «Da incassare»).
+    setPiani(scegli ? { vista:'elenco', scegli:true, denti:scelti } : { vista:'piano', pianoId:piano?.id ?? null, denti:scelti, aggiungi:true });
   };
   const preventivo = options => {
     const refs = Array.isArray(options?.sourceRefs) ? options.sourceRefs : null;
@@ -34,7 +34,7 @@ export default function PatientWorkspaceBoundary(props) {
     setPiani(id == null ? { vista:'piano', pianoId:null, aggiungi:true } : { vista:'bozza', pianoId:id, indici:refs?.map(r => r.index) });
     return true;
   };
-  const actions = dalDente ? { onAddTreatment: aggiungi, onOpenPlans: () => setPiani({ vista:'elenco' }), onCreateQuote: options => { if (!preventivo(options)) setEntry({mode:'quote',tooth:dentalEntryTeeth(options?.tooth),sourcePlanId:options.sourceRefs[0].planId,sourceRefs:options.sourceRefs}); } } : canSave ? { onAddTreatment: options => setEntry({mode:'treatment',tooth:dentalEntryTeeth(options?.tooth),targetPlanId:options?.planId ?? null}), onCreateQuote: options => setEntry({mode:'quote',tooth:dentalEntryTeeth(options?.tooth),sourcePlanId:options?.sourcePlanId ?? null,sourceRefs:Array.isArray(options?.sourceRefs) ? options.sourceRefs : null}) } : {};
+  const actions = dalDente ? { onAddTreatment: aggiungi, onTapTooth: tooth => aggiungi({ tooth }), onOpenPlans: id => setPiani(id == null ? { vista:'elenco' } : { vista:'piano', pianoId:id }), onCreateQuote: options => { if (!preventivo(options)) setEntry({mode:'quote',tooth:dentalEntryTeeth(options?.tooth),sourcePlanId:options.sourceRefs[0].planId,sourceRefs:options.sourceRefs}); } } : canSave ? { onAddTreatment: options => setEntry({mode:'treatment',tooth:dentalEntryTeeth(options?.tooth),targetPlanId:options?.planId ?? null}), onCreateQuote: options => setEntry({mode:'quote',tooth:dentalEntryTeeth(options?.tooth),sourcePlanId:options?.sourcePlanId ?? null,sourceRefs:Array.isArray(options?.sourceRefs) ? options.sourceRefs : null}) } : {};
   const sourcePlan = entry?.sourcePlanId != null ? (props.plans || []).find(p => String(p.id) === String(entry.sourcePlanId) && String(p.pazienteId) === String(props.paz.id)) : undefined;
   // Un prezzo cambiato nel preventivo cambia la voce del piano con la stessa regola di «Modifica»,
   // solo se la voce in quella posizione è ancora la stessa prestazione.

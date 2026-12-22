@@ -7,6 +7,7 @@
 - STATES: `standby` is now separate from `rifiutato` (text column, no constraint). Existing plans with `rifiutato` read «Non accettato»; no backfill.
 - DATABASE: migration 20261222110000_preventivi_accettato_il.sql (nullable column + column UPDATE grant; RLS unchanged) APPLIED to production 2026-12-22 with PO approval; verified: authenticated can update it, anon cannot, pdf_base64 still immutable. The version online today ignores the column.
 - DEPLOY AT MERGE: agente-assistente (shared rules in _shared/preventivoValidita.js, state «standby»).
+- PO 2026-12-22 on the first preview (verbatim): "Ma l'anteprima e sempre uguale a prima non ci son ole cose che ci siamo chiesti" → the new screen was behind a button. FIX: one tap on a tooth of the record chart opens the item panel in the right plan (`pianoPerDenti`), with the cures already on that tooth and «Eseguita» on top; tab Piani: «Apri piano e odontogramma» on every plan.
 - NOT VERIFIED: real phone (share sheet, print), real studio data.
 - ROLLBACK: revert the PR; column rollback in the migration header. Plans in `standby` would then show no label in Piani.
 

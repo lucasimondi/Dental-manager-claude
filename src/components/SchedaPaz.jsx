@@ -50,7 +50,7 @@ const PatientQuickActions = lazy(() => import('./PatientQuickActions.jsx'));
 const PatientWorkspaceDocuments = lazy(() => import('./PatientWorkspaceDocuments.jsx'));
 const PatientWorkspaceConsentFlow = lazy(() => import('./PatientWorkspaceDocuments.jsx').then((module) => ({ default: module.PatientWorkspaceConsentFlow })));
 
-export default function SchedaPaz({ paz, plans, payments, appointments, si, onClose, onNuovoPiano, setPlans, initTab, documentClient, initialDocumentRequest, onDocumentRequestHandled = () => {}, initialAction, onAddTreatment, onCreateQuote, onOpenPlans, implants = [], setImplants, setPatients, setPayments, richiami = [], setRichiami, onNuovoAppuntamento, onPatientChange, studioMembership, currentUserId, isStudioAdmin, saldiPiani = {}, pricelist: pricelistBase = [], features }) {
+export default function SchedaPaz({ paz, plans, payments, appointments, si, onClose, onNuovoPiano, setPlans, initTab, documentClient, initialDocumentRequest, onDocumentRequestHandled = () => {}, initialAction, onAddTreatment, onCreateQuote, onOpenPlans, onTapTooth, implants = [], setImplants, setPatients, setPayments, richiami = [], setRichiami, onNuovoAppuntamento, onPatientChange, studioMembership, currentUserId, isStudioAdmin, saldiPiani = {}, pricelist: pricelistBase = [], features }) {
   const pricelist = usePricelistPaziente(pricelistBase, paz); // LISTINI-CONVENZIONI
   const nomeListinoPaz = nomeListinoPaziente(paz, useListini());
   const [tab, setTab] = useState(initTab || 'info');
@@ -200,6 +200,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
         {bottoneStatoCure}
       </div>
       <PianoDrillDown
+        onApriPiano={onOpenPlans}
         initialAddTreatment={initialAction === 'treatment'}
         plans={patPlans}
         patients={[paz]}
@@ -390,7 +391,7 @@ export default function SchedaPaz({ paz, plans, payments, appointments, si, onCl
         ])}
       </nav>
 
-      {isDentistico && tab === 'info' ? <PatientDentalOverview patientId={paz.id} plans={patPlans} payments={payments} onAddTreatment={onAddTreatment} onCreateQuote={onCreateQuote} onCreateFiscal={apriFiscaleDaPrestazioni} setPlans={setPlans} patient={paz} si={si} documentClient={documentClient} onOpenPlans={onOpenPlans} onBook={onNuovoAppuntamento ? () => onNuovoAppuntamento(paz.id) : undefined} onOpenQuotes={() => apriSezione('preventivi')} /> : <PatientEntryActions onTreatment={onAddTreatment} onQuote={onCreateQuote} />}
+      {isDentistico && tab === 'info' ? <PatientDentalOverview patientId={paz.id} plans={patPlans} payments={payments} onAddTreatment={onAddTreatment} onCreateQuote={onCreateQuote} onCreateFiscal={apriFiscaleDaPrestazioni} setPlans={setPlans} patient={paz} si={si} documentClient={documentClient} onOpenPlans={onOpenPlans} onTapTooth={onTapTooth} onBook={onNuovoAppuntamento ? () => onNuovoAppuntamento(paz.id) : undefined} onOpenQuotes={() => apriSezione('preventivi')} /> : <PatientEntryActions onTreatment={onAddTreatment} onQuote={onCreateQuote} />}
 
       {onNuovoAppuntamento && <button type="button" className="patient-clean-appointment" onClick={() => onNuovoAppuntamento(paz.id)}>Fissa prossimo nell’agenda</button>}
 
